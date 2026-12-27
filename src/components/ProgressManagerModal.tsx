@@ -113,8 +113,8 @@ export const ProgressManagerModal: React.FC<ProgressManagerModalProps> = ({
           </button>
         </div>
 
-        <div className="space-y-5 p-5">
-          <p className="m-0 text-[16px] leading-[1.55] text-[var(--grafite)]">
+        <div className="pilha-bloco p-5">
+          <p className="text-[16px] leading-[1.55] text-[var(--grafite)]">
             Seu progresso fica salvo só neste navegador (
             <code className="rounded-[4px] border border-[var(--linha)] bg-[var(--inline-code-bg)] px-1.5 py-0.5 font-mono text-[0.9em] text-[var(--tinta)]">
               localStorage
@@ -122,7 +122,7 @@ export const ProgressManagerModal: React.FC<ProgressManagerModalProps> = ({
             ). Exporte um arquivo JSON para guardar uma cópia ou continuar em outro aparelho.
           </p>
 
-          <dl className="m-0 grid grid-cols-3 gap-4 border-y border-[var(--linha)] py-3.5 text-left">
+          <dl className="grid grid-cols-3 gap-4 border-y border-[var(--linha)] py-4 text-left">
             <div>
               <dt className="text-[15px] text-[var(--grafite)]">Aulas feitas</dt>
               <dd className="m-0 mt-0.5 text-[22px] font-extrabold tabular-nums text-[var(--tinta)]">
@@ -182,7 +182,7 @@ export const ProgressManagerModal: React.FC<ProgressManagerModalProps> = ({
             </div>
           )}
 
-          <div className="border-t border-[var(--linha)] pt-4">
+          <div className="border-t border-[var(--linha)] pt-5">
             {!confirmReset ? (
               <button
                 type="button"
@@ -192,8 +192,8 @@ export const ProgressManagerModal: React.FC<ProgressManagerModalProps> = ({
                 Zerar todo o progresso
               </button>
             ) : (
-              <div className="space-y-3 border-l-[3px] border-[var(--corretor)] pl-4">
-                <p className="m-0 text-[15px] leading-[1.55] text-[var(--tinta)]">
+              <div className="flex flex-col gap-3 border-l-[3px] border-[var(--corretor)] pl-4">
+                <p className="text-[15px] leading-[1.55] text-[var(--tinta)]">
                   Confirme antes de apagar. Esta ação remove aulas concluídas, notas de quizzes e
                   da prova final, autoavaliação do projeto final, cartões de revisão e rascunhos de
                   código. Exporte uma cópia antes se quiser guardar.

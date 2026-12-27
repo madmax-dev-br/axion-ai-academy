@@ -57,6 +57,11 @@ const ViewLoader = ({ message }: { message: string }) => (
   </div>
 );
 
+function scrollToTop() {
+  if (typeof window === 'undefined') return;
+  window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+}
+
 export default function App() {
   const {
     progress,
@@ -119,6 +124,24 @@ export default function App() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [progressModalOpen, setProgressModalOpen] = useState(false);
+
+  const screenKey =
+    activeTab === 'curriculum'
+      ? `curriculum:${selectedLessonId}`
+      : activeTab === 'vm'
+      ? `vm:${vmSubTab}`
+      : activeTab === 'study'
+      ? `study:${studySubTab}`
+      : activeTab === 'exam'
+      ? `exam:${examShowCert ? 'certificate' : 'exam'}`
+      : activeTab === 'playgrounds'
+      ? `playgrounds:${activePlayground}`
+      : 'home';
+
+  // Toda troca de tela começa no topo da página
+  useEffect(() => {
+    scrollToTop();
+  }, [screenKey]);
 
   // Sync dark theme class and browser theme-color meta tag
   useEffect(() => {
@@ -250,6 +273,8 @@ export default function App() {
       } else if (parsed.tab === 'exam') {
         setExamShowCert(parsed.examMode === 'certificate');
       }
+
+      scrollToTop();
     };
 
     window.addEventListener('hashchange', onHashChange);
@@ -285,7 +310,7 @@ export default function App() {
           ? buildHashRoute({ tab: 'curriculum', lessonId: targetLessonId })
           : buildHashRoute({ tab: 'curriculum', weekId: targetWeekId })
       );
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToTop();
     },
     [allWeeks, setLastOpenedLesson]
   );
@@ -295,7 +320,7 @@ export default function App() {
     setActiveTab('playgrounds');
     setMobileNavOpen(false);
     setWindowHash(buildHashRoute({ tab: 'playgrounds', playgroundId: pgId }));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop();
   }, []);
 
   const handleLaunchPythonLab = useCallback((labId: string) => {
@@ -304,7 +329,7 @@ export default function App() {
     setActiveTab('vm');
     setMobileNavOpen(false);
     setWindowHash(buildHashRoute({ tab: 'vm', vmSubTab: 'python', pythonLabId: labId }));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop();
   }, []);
 
   const handleLaunchClusterVm = useCallback((vmId: string) => {
@@ -313,7 +338,7 @@ export default function App() {
     setActiveTab('vm');
     setMobileNavOpen(false);
     setWindowHash(buildHashRoute({ tab: 'vm', vmSubTab: 'cluster', clusterVmId: vmId }));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop();
   }, []);
 
   const handleNavClick = useCallback(
@@ -353,7 +378,7 @@ export default function App() {
         setWindowHash(buildHashRoute({ tab: 'home' }));
       }
 
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToTop();
     },
     [
       selectedLessonId,
@@ -373,7 +398,7 @@ export default function App() {
     setActiveTab('study');
     setMobileNavOpen(false);
     setWindowHash(buildHashRoute({ tab: 'study', studySubTab: sub }));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop();
   }, []);
 
   const handleOpenCertificate = useCallback(() => {
@@ -381,7 +406,7 @@ export default function App() {
     setActiveTab('exam');
     setMobileNavOpen(false);
     setWindowHash(buildHashRoute({ tab: 'exam', examMode: 'certificate' }));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop();
   }, []);
 
   const headerContainerClass =

@@ -56,19 +56,19 @@ export const ScalingKvCalculator: React.FC = () => {
   const chinchillaFlops = 6 * (model.paramsB * 1e9) * (chinchillaTokensB * 1e9);
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-1">
-        <h2 className="m-0 text-[24px] font-extrabold leading-[1.2] text-[var(--tinta)]">
+    <div className="pilha-bloco">
+      <div className="pilha-compacta">
+        <h2 className="text-[24px] font-extrabold leading-[1.2] text-[var(--tinta)]">
           Memória de GPU, KV Cache e escala
         </h2>
-        <p className="m-0 max-w-[66ch] text-[16px] leading-[1.6] text-[var(--grafite)]">
+        <p className="max-w-[66ch] text-[16px] leading-[1.6] text-[var(--grafite)]">
           Estime quanta VRAM um LLM consome na inferência e veja o efeito de GQA, quantização em
           FP8 ou INT4, tamanho de contexto e número de requisições simultâneas.
         </p>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-        <div className="space-y-5 lg:col-span-6 min-w-0">
+        <div className="pilha-bloco lg:col-span-6 min-w-0">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label
@@ -206,7 +206,7 @@ export const ScalingKvCalculator: React.FC = () => {
             />
           </div>
 
-          <p className="m-0 border-l-[3px] border-[var(--linha-forte)] pl-4 text-[15px] leading-[1.55] text-[var(--grafite)]">
+          <p className="border-l-[3px] border-[var(--linha-forte)] pl-4 text-[15px] leading-[1.55] text-[var(--grafite)]">
             Proporção GQA: {model.qHeads} cabeças de Query para {model.kvHeads} cabeças de KV. Isso
             reduz o KV Cache em{' '}
             <strong className="font-bold text-[var(--tinta)]">
@@ -216,9 +216,9 @@ export const ScalingKvCalculator: React.FC = () => {
           </p>
         </div>
 
-        <div className="space-y-6 lg:col-span-6 min-w-0">
+        <div className="pilha-bloco lg:col-span-6 min-w-0">
           <div
-            className={`space-y-4 border-l-[3px] pl-4 py-1 ${
+            className={`flex flex-col gap-4 border-l-[3px] pl-4 py-1 ${
               fits ? 'border-[var(--acerto-borda)]' : 'border-[var(--corretor)]'
             }`}
             aria-live="polite"
@@ -301,7 +301,7 @@ export const ScalingKvCalculator: React.FC = () => {
             </dl>
           </div>
 
-          <dl className="m-0 grid grid-cols-1 gap-5 border-y border-[var(--linha)] py-4 sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-5 border-y border-[var(--linha)] py-5 sm:grid-cols-2">
             <div>
               <dt className="text-[15px] font-semibold text-[var(--grafite)]">
                 Velocidade estimada (limite de banda HBM)

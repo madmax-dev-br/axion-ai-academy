@@ -104,26 +104,22 @@ export const DiffusionFlowPlayground: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <h2 className="m-0 text-[24px] font-extrabold leading-[1.2] text-[var(--tinta)]">
+    <div className="pilha-bloco">
+      <div className="cabecalho-pagina">
+        <h2 className="text-[24px] font-extrabold leading-[1.2] text-[var(--tinta)]">
           Difusão (DDPM) e Flow Matching
         </h2>
-        <p className="m-0 max-w-[66ch] text-[16px] leading-[1.6] text-[var(--grafite)]">
+        <p className="max-w-[66ch] text-[16px] leading-[1.6] text-[var(--grafite)]">
           Mova o tempo t entre 1 e 0 para acompanhar o ruído gaussiano virar imagem e veja o efeito
           da escala de orientação (CFG).
         </p>
 
-        <div
-          className="flex flex-wrap gap-x-6 gap-y-2 border-b border-[var(--linha)] pt-1"
-          role="group"
-          aria-label="Escolher método de difusão"
-        >
+        <div className="abas-secao" role="group" aria-label="Escolher método de difusão">
           <button
             type="button"
             aria-pressed={mode === 'flow'}
             onClick={() => setMode('flow')}
-            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2 text-[16px] ${
+            className={`aba-btn cursor-pointer border-0 border-b-2 bg-transparent text-[16px] ${
               mode === 'flow'
                 ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
                 : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
@@ -135,7 +131,7 @@ export const DiffusionFlowPlayground: React.FC = () => {
             type="button"
             aria-pressed={mode === 'ddpm'}
             onClick={() => setMode('ddpm')}
-            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2 text-[16px] ${
+            className={`aba-btn cursor-pointer border-0 border-b-2 bg-transparent text-[16px] ${
               mode === 'ddpm'
                 ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
                 : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
@@ -147,7 +143,7 @@ export const DiffusionFlowPlayground: React.FC = () => {
       </div>
 
       <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-        <div className="space-y-5 lg:col-span-6 min-w-0">
+        <div className="pilha-bloco lg:col-span-6 min-w-0">
           <div className="flex flex-col items-center rounded-[4px] border border-[var(--codigo-borda)] bg-[var(--chart-bg)] p-4">
             <canvas
               ref={canvasRef}
@@ -208,7 +204,7 @@ export const DiffusionFlowPlayground: React.FC = () => {
           </div>
         </div>
 
-        <div className="space-y-5 lg:col-span-6 min-w-0">
+        <div className="pilha-bloco lg:col-span-6 min-w-0">
           <div>
             <label
               htmlFor="diff-t"
@@ -290,7 +286,7 @@ export const DiffusionFlowPlayground: React.FC = () => {
             </button>
           </div>
 
-          <div className="space-y-3 border-t border-[var(--linha)] pt-4">
+          <div className="flex flex-col gap-3 border-t border-[var(--linha)] pt-5">
             <div className="text-[15px] font-bold text-[var(--tinta)]">
               {mode === 'flow'
                 ? 'Equação do Flow Matching (Rectified Flow)'
@@ -312,7 +308,7 @@ export const DiffusionFlowPlayground: React.FC = () => {
                 display
               />
             </div>
-            <p className="m-0 text-[15px] leading-[1.55] text-[var(--grafite)]">
+            <p className="text-[15px] leading-[1.55] text-[var(--grafite)]">
               No Flow Matching, a interpolação entre dado e ruído é uma linha reta. O campo de
               velocidade <MathFormula latex={String.raw`v_\theta`} /> varia pouco ao longo do
               caminho, o que permite gerar imagens em 8–20 passos em vez de centenas.

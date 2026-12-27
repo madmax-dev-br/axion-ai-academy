@@ -3,6 +3,7 @@ import { Search, X } from 'lucide-react';
 import type { FormulaItem, GlossaryEntry, PythonLab, Week } from '../types/course';
 import { loadPythonLabs, loadStudyBundle } from '../hooks/useCourseData';
 import { InlineMathText, stripLeadingNumber } from './MathText';
+import { formatCategoryLabel } from './labelFormat';
 
 interface GlobalSearchModalProps {
   open: boolean;
@@ -164,7 +165,10 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
     }
 
     for (const g of glossary) {
-      const score = matchScore(g.term, `${g.definition} ${g.category}`);
+      const score = matchScore(
+        g.term,
+        `${g.definition} ${g.category} ${formatCategoryLabel(g.category)}`
+      );
       if (score > 0) {
         hits.push({
           id: `gl-${g.id}`,
@@ -182,7 +186,10 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
     }
 
     for (const f of formulas) {
-      const score = matchScore(f.name, `${f.meaning} ${f.whenUsed} ${f.category}`);
+      const score = matchScore(
+        f.name,
+        `${f.meaning} ${f.whenUsed} ${f.category} ${formatCategoryLabel(f.category)}`
+      );
       if (score > 0) {
         hits.push({
           id: `fm-${f.id}`,

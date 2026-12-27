@@ -412,19 +412,19 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
 
         {/* Abertura, analogia (condicional) e pontos principais */}
         <section className="mt-8 max-w-[68ch] border-t border-[var(--linha)] pt-7">
-          <p className="m-0 text-[18px] leading-[1.6] text-[var(--tinta)]">
+          <p className="text-[18px] leading-[1.6] text-[var(--tinta)]">
             <InlineMathText text={currentLesson.intuition.hook} />
           </p>
 
           {showAnalogy && (
-            <div className="mt-6 border-l-[3px] border-[var(--linha-forte)] pl-4 space-y-1.5">
+            <div className="mt-6 flex flex-col gap-2 border-l-[3px] border-[var(--linha-forte)] pl-4">
               {analogyTitle && (
-                <p className="m-0 text-[18px] font-bold leading-[1.45] text-[var(--tinta)]">
+                <p className="text-[18px] font-bold leading-[1.45] text-[var(--tinta)]">
                   <InlineMathText text={analogyTitle} />
                 </p>
               )}
               {analogyBody && (
-                <p className="m-0 text-[18px] leading-[1.6] text-[var(--tinta)]">
+                <p className="text-[18px] leading-[1.6] text-[var(--tinta)]">
                   <InlineMathText text={analogyBody} />
                 </p>
               )}
@@ -490,10 +490,10 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
 
         {/* A conta por trás */}
         <section className="mt-14 max-w-[68ch] border-t border-[var(--linha)] pt-10 min-w-0">
-          <h2 className="m-0 text-[25px] sm:text-[27px] font-extrabold leading-[1.2] tracking-[-0.01em] text-[var(--tinta)]">
+          <h2 className="text-[25px] sm:text-[27px] font-extrabold leading-[1.2] tracking-[-0.01em] text-[var(--tinta)]">
             A conta por trás
           </h2>
-          <p className="mt-1.5 mb-0 text-[17px] font-semibold text-[var(--grafite)]">
+          <p className="mt-3 text-[17px] font-semibold text-[var(--grafite)]">
             <InlineMathText text={currentLesson.mathDeepDive.title} />
           </p>
 
@@ -527,18 +527,20 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
             ))}
           </dl>
 
-          <h3 className="mt-8 mb-3 text-[20px] font-bold text-[var(--tinta)]">
-            Exemplo com números:{' '}
-            <InlineMathText text={currentLesson.mathDeepDive.workedExample.title} />
+          <h3 className="mt-8 text-[20px] font-bold leading-[1.3] text-[var(--tinta)]">
+            Exemplo com números
           </h3>
-          <ol className="m-0 list-decimal space-y-2.5 pl-6 text-[17px] leading-[1.6] text-[var(--tinta)]">
+          <p className="mt-2 mb-3 text-[17px] font-semibold leading-[1.45] text-[var(--grafite)]">
+            <InlineMathText text={currentLesson.mathDeepDive.workedExample.title} />
+          </p>
+          <ol className="list-decimal space-y-2.5 pl-6 text-[17px] leading-[1.6] text-[var(--tinta)]">
             {currentLesson.mathDeepDive.workedExample.steps.map((step, i) => (
               <li key={i}>
                 <InlineMathText text={step} />
               </li>
             ))}
           </ol>
-          <p className="mt-4 mb-0 border-l-[3px] border-[var(--acerto-borda)] pl-4 text-[17px] leading-[1.55] font-semibold text-[var(--tinta)]">
+          <p className="mt-4 border-l-[3px] border-[var(--acerto-borda)] pl-4 text-[17px] leading-[1.55] font-semibold text-[var(--tinta)]">
             Resultado:{' '}
             <InlineMathText text={currentLesson.mathDeepDive.workedExample.conclusion} />
           </p>
@@ -546,25 +548,25 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
 
         {/* Rode o código */}
         <section className="mt-14 max-w-[68ch] border-t border-[var(--linha)] pt-10 min-w-0">
-          <h2 className="m-0 text-[25px] sm:text-[27px] font-extrabold leading-[1.2] tracking-[-0.01em] text-[var(--tinta)]">
+          <h2 className="text-[25px] sm:text-[27px] font-extrabold leading-[1.2] tracking-[-0.01em] text-[var(--tinta)]">
             Rode o código
           </h2>
-          <p className="mt-1.5 mb-0 text-[17px] font-semibold text-[var(--tinta)]">
+          <p className="mt-3 text-[17px] font-semibold text-[var(--tinta)]">
             <InlineMathText text={currentLesson.codeExample.title} />
           </p>
-          <p className="mt-1.5 mb-5 text-[17px] leading-[1.6] text-[var(--grafite)]">
+          <p className="mt-2 text-[17px] leading-[1.6] text-[var(--grafite)]">
             <InlineMathText text={currentLesson.codeExample.description} />
           </p>
 
           {isLocalRuntime && (
-            <p className="mb-4 border-l-[3px] border-[var(--linha-forte)] pl-4 text-[16px] leading-[1.55] text-[var(--grafite)]">
+            <p className="mt-4 border-l-[3px] border-[var(--linha-forte)] pl-4 text-[16px] leading-[1.55] text-[var(--grafite)]">
               Este exemplo depende de pacotes ou recursos fora do navegador, como PyTorch ou rede.
               Copie o código para rodar no Google Colab ou no seu computador. A saída abaixo é um
               exemplo.
             </p>
           )}
 
-          <div className="codigo-caixa overflow-hidden rounded-[4px] border border-[var(--codigo-borda)] bg-[var(--codigo-bg)] text-[var(--codigo-texto)]">
+          <div className="codigo-caixa antes-codigo overflow-hidden rounded-[4px] border border-[var(--codigo-borda)] bg-[var(--codigo-bg)] text-[var(--codigo-texto)]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--codigo-borda)] bg-[var(--codigo-cabecalho)] px-4 py-2.5">
               <span className="text-[15px] text-[var(--codigo-suave)]">
                 {isLocalRuntime ? 'Rode no Colab ou localmente' : vm.statusMessage}
@@ -620,7 +622,7 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
 
             {/* Saída dentro da mesma caixa de código (sem cartão dentro de cartão) */}
             <div
-              className="border-t border-[var(--codigo-borda)] bg-[#0b1d18] p-4 space-y-4"
+              className="flex flex-col gap-4 border-t border-[var(--codigo-borda)] bg-[#0b1d18] p-4"
               aria-live="polite"
             >
               {!isLocalRuntime && (
@@ -697,14 +699,14 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
             Erros comuns
           </h2>
 
-          <ul className="m-0 list-none divide-y divide-[var(--linha)] border-y border-[var(--linha)] p-0">
+          <ul className="list-none divide-y divide-[var(--linha)] border-y border-[var(--linha)] p-0">
             {currentLesson.commonPitfalls.map((pit, idx) => (
-              <li key={idx} className="space-y-2 py-4 text-[17px] leading-[1.6]">
-                <p className="m-0 text-[var(--grafite)]">
+              <li key={idx} className="flex flex-col gap-2.5 py-5 text-[17px] leading-[1.6]">
+                <p className="text-[var(--grafite)]">
                   <strong className="font-bold text-[var(--corretor)]">Erro comum:</strong>{' '}
                   <InlineMathText text={pit.myth} />
                 </p>
-                <p className="m-0 text-[var(--tinta)]">
+                <p className="text-[var(--tinta)]">
                   <strong className="font-bold text-[var(--ok-text)]">Na prática:</strong>{' '}
                   <InlineMathText text={pit.reality} />
                 </p>
@@ -716,16 +718,16 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
         {/* Exercícios */}
         {currentLesson.exercises && currentLesson.exercises.length > 0 && (
           <section className="mt-14 max-w-[68ch] border-t border-[var(--linha)] pt-10 min-w-0">
-            <h2 className="m-0 mb-5 text-[25px] sm:text-[27px] font-extrabold leading-[1.2] tracking-[-0.01em] text-[var(--tinta)]">
+            <h2 className="mb-5 text-[25px] sm:text-[27px] font-extrabold leading-[1.2] tracking-[-0.01em] text-[var(--tinta)]">
               Exercícios
             </h2>
 
-            <ol className="m-0 list-none divide-y divide-[var(--linha)] border-y border-[var(--linha)] p-0">
+            <ol className="list-none divide-y divide-[var(--linha)] border-y border-[var(--linha)] p-0">
               {currentLesson.exercises.map((ex, idx) => {
                 const hintOpen = Boolean(openHints[idx]);
                 const solOpen = Boolean(openSolutions[idx]);
                 return (
-                  <li key={idx} className="py-5 space-y-3">
+                  <li key={idx} className="flex flex-col gap-3.5 py-6">
                     <div className="grid grid-cols-[auto_1fr] gap-x-2.5 text-[18px] leading-[1.6] text-[var(--tinta)]">
                       <span className="tabular-nums font-bold text-[var(--grafite)]">
                         {idx + 1}.
@@ -794,7 +796,7 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
             )}
           </div>
 
-          <div className="mt-6 space-y-8">
+          <div className="mt-6 flex flex-col gap-8">
             {currentLesson.miniQuiz.map((q, qIdx) => {
               const selectedOrigIdx = quizAnswers[qIdx];
               const order =
@@ -802,13 +804,13 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
                 q.options.map((_, i) => i);
 
               return (
-                <div key={`${currentLesson.id}-${qIdx}`} className="space-y-2.5">
-                  <p className="m-0 text-[18px] font-semibold leading-[1.55] text-[var(--tinta)]">
+                <div key={`${currentLesson.id}-${qIdx}`}>
+                  <p className="text-[18px] font-semibold leading-[1.55] text-[var(--tinta)]">
                     {qIdx + 1}. <InlineMathText text={q.question} />
                   </p>
 
                   <div
-                    className="space-y-2"
+                    className="questao-opcoes"
                     role="group"
                     aria-label={`Opções da questão ${qIdx + 1}`}
                   >
@@ -854,7 +856,7 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
 
                   {quizSubmitted && (
                     <p
-                      className="m-0 mt-2 border-l-[3px] border-[var(--linha-forte)] pl-4 text-[16px] leading-[1.55] text-[var(--grafite)]"
+                      className="mt-4 border-l-[3px] border-[var(--linha-forte)] pl-4 text-[16px] leading-[1.55] text-[var(--grafite)]"
                       aria-live="polite"
                     >
                       <strong className="font-bold text-[var(--tinta)]">Explicação:</strong>{' '}
@@ -921,14 +923,14 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
         {/* Autoavaliação do projeto final (Semana 14) */}
         {currentWeek.id === 14 && capstoneRubric.length > 0 && (
           <section className="mt-14 max-w-[68ch] border-t border-[var(--linha)] pt-10 min-w-0">
-            <h2 className="m-0 text-[25px] sm:text-[27px] font-extrabold leading-[1.2] tracking-[-0.01em] text-[var(--tinta)]">
+            <h2 className="text-[25px] sm:text-[27px] font-extrabold leading-[1.2] tracking-[-0.01em] text-[var(--tinta)]">
               Autoavaliação do projeto final
             </h2>
-            <p className="mt-2 mb-2 text-[17px] leading-[1.6] text-[var(--grafite)]">
+            <p className="mt-3 text-[17px] leading-[1.6] text-[var(--grafite)]">
               Avalie seu projeto em cada critério abaixo. Para emitir o certificado, preencha todos
               os critérios e some pelo menos 70 de {capstoneMaxPoints} pontos.
             </p>
-            <p className="m-0 mb-6 text-[16px] font-semibold text-[var(--tinta)] tabular-nums">
+            <p className="mt-3 mb-6 text-[16px] font-semibold text-[var(--tinta)] tabular-nums">
               Pontuação atual: {capstoneTotalPoints} de {capstoneMaxPoints} pontos (
               {capstoneEvaluatedCount} de {capstoneRubric.length} critérios avaliados)
             </p>
@@ -937,9 +939,9 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
               {capstoneRubric.map((criterion) => {
                 const chosenPoints = capstoneScores[criterion.id];
                 return (
-                  <div key={criterion.id} className="py-5 space-y-3">
+                  <div key={criterion.id} className="flex flex-col gap-3.5 py-6">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h3 className="m-0 text-[19px] font-bold text-[var(--tinta)]">
+                      <h3 className="text-[19px] font-bold text-[var(--tinta)]">
                         <InlineMathText text={criterion.title} />
                       </h3>
                       <span className="tabular-nums text-[15px] text-[var(--grafite)]">
@@ -947,7 +949,7 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
                         pontos
                       </span>
                     </div>
-                    <p className="m-0 text-[16px] leading-[1.55] text-[var(--grafite)]">
+                    <p className="text-[16px] leading-[1.55] text-[var(--grafite)]">
                       <InlineMathText text={criterion.description} />
                     </p>
 
@@ -988,11 +990,13 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
                 capstonePassed ? 'border-[var(--acerto-borda)]' : 'border-[var(--linha-forte)]'
               }`}
             >
-              <p className="m-0">
+              <p>
                 {capstonePassed
                   ? 'Requisito do projeto final cumprido: todos os critérios avaliados com soma de 70 pontos ou mais.'
                   : capstoneEvaluatedCount < capstoneRubric.length
-                  ? `Falta avaliar ${capstoneRubric.length - capstoneEvaluatedCount} critério(s).`
+                  ? capstoneRubric.length - capstoneEvaluatedCount === 1
+                    ? 'Falta avaliar 1 critério.'
+                    : `Faltam avaliar ${capstoneRubric.length - capstoneEvaluatedCount} critérios.`
                   : `Soma atual: ${capstoneTotalPoints} pontos. Revise seu projeto até atingir pelo menos 70 pontos.`}
               </p>
               {capstonePassed && onOpenCertificate && (

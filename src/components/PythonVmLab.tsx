@@ -122,17 +122,17 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
   const displayedError = execError || (vm.status === 'error' ? vm.statusMessage : null);
 
   return (
-    <div className="space-y-6">
+    <div className="pilha-pagina">
       {/* Estado do Python no navegador */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-[var(--linha)] py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-[var(--linha)] py-4">
         <p
-          className={`m-0 text-[15px] leading-[1.5] ${
+          className={`text-[15px] leading-[1.5] ${
             vm.status === 'error'
               ? 'font-semibold text-[var(--corretor)]'
               : 'text-[var(--grafite)]'
           }`}
         >
-          <strong className="font-bold text-[var(--tinta)]">Python 3.12 (Pyodide):</strong>{' '}
+          <strong className="font-bold text-[var(--tinta)]">Python 3.12:</strong>{' '}
           {vm.statusMessage}
         </p>
 
@@ -156,8 +156,32 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
         </div>
       </div>
 
-      {/* Seletor de exercício por semana */}
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Escolher exercício por semana">
+      {/* Seletor de exercício por semana (select nativo no celular, botões no desktop) */}
+      <div className="seletor-celular">
+        <label htmlFor="select-lab-semana">Escolher exercício por semana</label>
+        <select
+          id="select-lab-semana"
+          value={currentLab.id}
+          onChange={(e) => handleSelectLab(e.target.value)}
+          className="select-nativo"
+        >
+          {labs.map((lab) => {
+            const done = passedLabs.includes(lab.id);
+            return (
+              <option key={lab.id} value={lab.id}>
+                Semana {lab.weekId}. {lab.title}
+                {done ? ' ✓' : ''}
+              </option>
+            );
+          })}
+        </select>
+      </div>
+
+      <div
+        className="seletor-desktop flex flex-wrap gap-2"
+        role="group"
+        aria-label="Escolher exercício por semana"
+      >
         {labs.map((lab) => {
           const done = passedLabs.includes(lab.id);
           const active = lab.id === currentLab.id;
@@ -184,38 +208,38 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
 
       {/* Enunciado à esquerda, editor e saída à direita */}
       <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-        <div className="space-y-5 lg:col-span-5 min-w-0">
+        <div className="pilha-bloco lg:col-span-5 min-w-0">
           <div>
-            <p className="m-0 text-[15px] text-[var(--grafite)]">
+            <p className="text-[15px] text-[var(--grafite)]">
               Semana {currentLab.weekId}, {currentLab.difficulty.toLowerCase()}
               {isPassed && (
                 <span className="font-semibold text-[var(--ok-text)]"> (validado ✓)</span>
               )}
             </p>
-            <h2 className="m-0 mt-1 text-[24px] font-extrabold leading-[1.2] tracking-[-0.01em] text-[var(--tinta)]">
+            <h2 className="mt-1.5 text-[24px] font-extrabold leading-[1.2] tracking-[-0.01em] text-[var(--tinta)]">
               <InlineMathText text={currentLab.title} />
             </h2>
-            <p className="m-0 mt-1.5 text-[16px] leading-[1.55] text-[var(--grafite)]">
+            <p className="mt-3 text-[16px] leading-[1.55] text-[var(--grafite)]">
               <InlineMathText text={currentLab.subtitle} />
             </p>
           </div>
 
-          <p className="m-0 text-[17px] leading-[1.6] text-[var(--tinta)]">
+          <p className="text-[17px] leading-[1.6] text-[var(--tinta)]">
             <InlineMathText text={currentLab.scenario} />
           </p>
 
-          <div className="border-y border-[var(--linha)] py-3.5">
-            <div className="mb-1 text-[15px] font-bold text-[var(--grafite)]">
+          <div className="faixa-divisoria">
+            <div className="faixa-rotulo text-[15px] font-bold text-[var(--grafite)]">
               Fórmula de referência
             </div>
             <MathFormula latex={currentLab.mathReminderLatex} display />
           </div>
 
-          <div className="space-y-2">
-            <h3 className="m-0 text-[17px] font-bold text-[var(--tinta)]">
+          <div className="flex flex-col gap-3">
+            <h3 className="text-[17px] font-bold text-[var(--tinta)]">
               O que o código precisa fazer
             </h3>
-            <ul className="m-0 list-disc space-y-2 pl-5 text-[16px] leading-[1.55] text-[var(--tinta)]">
+            <ul className="list-disc space-y-2 pl-5 text-[16px] leading-[1.55] text-[var(--tinta)]">
               {currentLab.requirements.map((req, idx) => (
                 <li key={idx}>
                   <InlineMathText text={req} />
@@ -225,7 +249,7 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
           </div>
 
           {/* Dicas progressivas e solução */}
-          <div className="space-y-3 border-t border-[var(--linha)] pt-4">
+          <div className="flex flex-col gap-3.5 border-t border-[var(--linha)] pt-5">
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
@@ -250,11 +274,11 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
             </div>
 
             {hintLevel > 0 && (
-              <div className="space-y-3">
+              <div className="flex flex-col gap-3">
                 {currentLab.hints.slice(0, hintLevel).map((hint, idx) => (
                   <p
                     key={idx}
-                    className="m-0 border-l-[3px] border-[var(--linha-forte)] pl-4 text-[16px] leading-[1.55] text-[var(--tinta)]"
+                    className="border-l-[3px] border-[var(--linha-forte)] pl-4 text-[16px] leading-[1.55] text-[var(--tinta)]"
                   >
                     <strong className="font-bold">Dica {idx + 1}:</strong>{' '}
                     <InlineMathText text={hint} />
@@ -316,7 +340,7 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
             />
 
             <div
-              className="space-y-3 border-t border-[var(--codigo-borda)] bg-[#0b1d18] p-4"
+              className="flex flex-col gap-3 border-t border-[var(--codigo-borda)] bg-[#0b1d18] p-4"
               aria-live="polite"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 text-[15px] text-[var(--codigo-suave)]">

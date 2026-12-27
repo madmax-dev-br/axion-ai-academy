@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import type { Flashcard, FormulaItem, GlossaryEntry, UserProgress } from '../types/course';
 import type { StudySubTab } from '../hooks/useHashRoute';
 import { InlineMathText, MathFormula } from './MathText';
+import { formatCategoryInline, formatCategoryLabel } from './labelFormat';
 
 interface StudyHubProps {
   flashcards: Flashcard[];
@@ -113,7 +114,9 @@ export const StudyHub: React.FC<StudyHubProps> = ({
         setLastAnnouncement(
           remaining <= 0
             ? 'Cartão avaliado. Todos os cartões pendentes foram revisados.'
-            : `Cartão avaliado. Restam ${remaining} cartão(ões) para revisar.`
+            : remaining === 1
+            ? 'Cartão avaliado. Resta 1 cartão para revisar.'
+            : `Cartão avaliado. Restam ${remaining} cartões para revisar.`
         );
       } else {
         const nextIdx = (safeIndex + 1) % Math.max(1, filteredCards.length);
@@ -178,7 +181,8 @@ export const StudyHub: React.FC<StudyHubProps> = ({
         !q ||
         normalizeText(f.name).includes(q) ||
         normalizeText(f.meaning).includes(q) ||
-        normalizeText(f.whenUsed).includes(q);
+        normalizeText(f.whenUsed).includes(q) ||
+        normalizeText(formatCategoryLabel(f.category)).includes(q);
       return catOk && qOk;
     });
   }, [formulas, formulaCategory, searchQuery]);
@@ -191,7 +195,8 @@ export const StudyHub: React.FC<StudyHubProps> = ({
         !q ||
         normalizeText(g.term).includes(q) ||
         normalizeText(g.definition).includes(q) ||
-        normalizeText(g.category).includes(q);
+        normalizeText(g.category).includes(q) ||
+        normalizeText(formatCategoryLabel(g.category)).includes(q);
       return weekOk && qOk;
     });
   }, [glossary, glossaryQuery, glossaryWeek]);
@@ -207,26 +212,22 @@ export const StudyHub: React.FC<StudyHubProps> = ({
   const reviewedCount = flashcards.filter((c) => Boolean(progress.flashcardSm2[c.id])).length;
 
   return (
-    <div className="space-y-7">
-      <header className="space-y-3">
-        <h1 className="m-0 text-[32px] sm:text-[40px] font-extrabold leading-[1.12] tracking-[-0.015em] text-[var(--tinta)]">
+    <div className="pilha-pagina">
+      <header className="cabecalho-pagina">
+        <h1 className="text-[32px] sm:text-[40px] font-extrabold leading-[1.12] tracking-[-0.015em] text-[var(--tinta)]">
           Revisão
         </h1>
-        <p className="m-0 max-w-[68ch] text-[17px] leading-[1.6] text-[var(--grafite)]">
+        <p className="max-w-[68ch] text-[17px] leading-[1.6] text-[var(--grafite)]">
           Pratique os conceitos com cartões de repetição espaçada (SM-2), consulte fórmulas do curso
           e procure termos no glossário.
         </p>
 
-        <div
-          className="flex flex-wrap gap-x-6 gap-y-2 border-b border-[var(--linha)] pt-2"
-          role="group"
-          aria-label="Ferramentas de revisão"
-        >
+        <div className="abas-secao" role="group" aria-label="Ferramentas de revisão">
           <button
             type="button"
             onClick={() => handleSelectSubTab('flashcards')}
             aria-pressed={subTab === 'flashcards'}
-            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2.5 text-[16px] tabular-nums ${
+            className={`aba-btn cursor-pointer border-0 border-b-2 bg-transparent text-[16px] tabular-nums ${
               subTab === 'flashcards'
                 ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
                 : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
@@ -238,7 +239,7 @@ export const StudyHub: React.FC<StudyHubProps> = ({
             type="button"
             onClick={() => handleSelectSubTab('formulas')}
             aria-pressed={subTab === 'formulas'}
-            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2.5 text-[16px] tabular-nums ${
+            className={`aba-btn cursor-pointer border-0 border-b-2 bg-transparent text-[16px] tabular-nums ${
               subTab === 'formulas'
                 ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
                 : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
@@ -250,7 +251,7 @@ export const StudyHub: React.FC<StudyHubProps> = ({
             type="button"
             onClick={() => handleSelectSubTab('glossary')}
             aria-pressed={subTab === 'glossary'}
-            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2.5 text-[16px] tabular-nums ${
+            className={`aba-btn cursor-pointer border-0 border-b-2 bg-transparent text-[16px] tabular-nums ${
               subTab === 'glossary'
                 ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
                 : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
@@ -262,9 +263,49 @@ export const StudyHub: React.FC<StudyHubProps> = ({
       </header>
 
       {subTab === 'flashcards' && (
-        <div className="max-w-[68ch] space-y-6">
-          {/* Filtros de cartões */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="pilha-bloco max-w-[68ch]">
+          {/* Filtros de cartões (select nativo no celular, botões no desktop) */}
+          <div className="seletor-celular">
+            <label htmlFor="select-cartoes-semana">Filtrar cartões</label>
+            <div className="flex items-stretch gap-2.5">
+              <select
+                id="select-cartoes-semana"
+                value={String(weekFilter)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setWeekFilter(val === 'all' || val === 'due' ? val : Number(val));
+                }}
+                className="select-nativo flex-1"
+              >
+                <option value="all">Todos ({flashcards.length})</option>
+                <option value="due">Para revisar ({dueCount})</option>
+                {flashcardWeekIds.map((w) => (
+                  <option key={w} value={String(w)}>
+                    Semana {w}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const ids = [...flashcards.map((c) => c.id)];
+                  for (let i = ids.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [ids[i], ids[j]] = [ids[j], ids[i]];
+                  }
+                  setShuffledOrder(ids);
+                  setCardIndex(0);
+                  setFlipped(false);
+                }}
+                className="shrink-0 cursor-pointer rounded-[4px] border border-[var(--linha-forte)] bg-transparent px-3.5 py-2 text-[15px] font-semibold text-[var(--tinta)] hover:border-[var(--caneta)]"
+              >
+                Embaralhar
+              </button>
+            </div>
+          </div>
+
+          <div className="seletor-desktop flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar cartões">
               <button
                 type="button"
@@ -330,11 +371,11 @@ export const StudyHub: React.FC<StudyHubProps> = ({
           </div>
 
           {currentCard ? (
-            <div className="space-y-5">
+            <div className="pilha-bloco">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[15px] text-[var(--grafite)]">
                 <span className="tabular-nums">
                   Cartão {safeIndex + 1} de {filteredCards.length}, semana {currentCard.weekId} (
-                  {currentCard.category})
+                  {formatCategoryInline(currentCard.category)})
                 </span>
                 <div className="flex items-center gap-2">
                   <button
@@ -408,7 +449,7 @@ export const StudyHub: React.FC<StudyHubProps> = ({
               </div>
 
               {/* Avaliação SM-2 */}
-              <div className="space-y-2.5">
+              <div className="flex flex-col gap-3">
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   {[
                     {
@@ -454,7 +495,7 @@ export const StudyHub: React.FC<StudyHubProps> = ({
                     </button>
                   ))}
                 </div>
-                <p className="m-0 text-[15px] leading-[1.5] text-[var(--grafite)]">
+                <p className="text-[15px] leading-[1.5] text-[var(--grafite)]">
                   Atalhos de teclado: Espaço ou Enter vira o cartão, setas mudam de cartão e as
                   teclas 1 a 4 avaliam depois que a resposta aparece.
                 </p>
@@ -474,8 +515,8 @@ export const StudyHub: React.FC<StudyHubProps> = ({
       )}
 
       {subTab === 'formulas' && (
-        <div className="space-y-6">
-          <div className="space-y-3">
+        <div className="pilha-bloco">
+          <div className="flex flex-col gap-4">
             <div className="max-w-xl">
               <label htmlFor="busca-formulas" className="block text-[15px] font-semibold text-[var(--tinta)]">
                 Buscar fórmula
@@ -491,7 +532,27 @@ export const StudyHub: React.FC<StudyHubProps> = ({
               />
             </div>
 
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar fórmulas por tema">
+            <div className="seletor-celular max-w-xl">
+              <label htmlFor="select-formulas-categoria">Filtrar fórmulas por tema</label>
+              <select
+                id="select-formulas-categoria"
+                value={formulaCategory}
+                onChange={(e) => setFormulaCategory(e.target.value)}
+                className="select-nativo"
+              >
+                {categories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat === 'Todas' ? 'Todas' : formatCategoryLabel(cat)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div
+              className="seletor-desktop flex flex-wrap gap-2"
+              role="group"
+              aria-label="Filtrar fórmulas por tema"
+            >
               {categories.map((cat) => (
                 <button
                   type="button"
@@ -504,14 +565,14 @@ export const StudyHub: React.FC<StudyHubProps> = ({
                       : 'border border-[var(--linha-forte)] bg-transparent text-[var(--grafite)] hover:border-[var(--caneta)] hover:text-[var(--tinta)]'
                   }`}
                 >
-                  {cat}
+                  {cat === 'Todas' ? 'Todas' : formatCategoryLabel(cat)}
                 </button>
               ))}
             </div>
           </div>
 
           {filteredFormulas.length === 0 ? (
-            <p className="m-0 py-6 text-[16px] text-[var(--grafite)]">
+            <p className="py-6 text-[16px] text-[var(--grafite)]">
               Nenhuma fórmula encontrada para &quot;{searchQuery}&quot;.
             </p>
           ) : (
@@ -519,10 +580,10 @@ export const StudyHub: React.FC<StudyHubProps> = ({
               {filteredFormulas.map((f) => (
                 <section
                   key={f.id}
-                  className="space-y-3 border-t border-[var(--linha)] py-6 min-w-0"
+                  className="flex flex-col gap-3.5 border-t border-[var(--linha)] py-6 min-w-0"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 className="m-0 text-[19px] font-bold leading-[1.3] text-[var(--tinta)]">
+                    <h2 className="text-[19px] font-bold leading-[1.3] text-[var(--tinta)]">
                       <InlineMathText text={f.name} />
                     </h2>
                     <button
@@ -530,19 +591,19 @@ export const StudyHub: React.FC<StudyHubProps> = ({
                       onClick={() => onOpenWeek(f.weekId)}
                       className="cursor-pointer border-0 bg-transparent p-0 text-[15px] text-[var(--caneta)] underline underline-offset-[3px] hover:opacity-80"
                     >
-                      Semana {f.weekId}, {f.category}
+                      Semana {f.weekId}, {formatCategoryInline(f.category)}
                     </button>
                   </div>
 
-                  <div className="max-w-full overflow-x-auto border-y border-[var(--linha)] py-3">
+                  <div className="max-w-full overflow-x-auto border-y border-[var(--linha)] py-4">
                     <MathFormula latex={f.latex} display />
                   </div>
 
-                  <p className="m-0 text-[16px] leading-[1.6] text-[var(--tinta)]">
+                  <p className="text-[16px] leading-[1.6] text-[var(--tinta)]">
                     <InlineMathText text={f.meaning} />
                   </p>
 
-                  <p className="m-0 text-[15px] leading-[1.55] text-[var(--grafite)]">
+                  <p className="text-[15px] leading-[1.55] text-[var(--grafite)]">
                     <strong className="font-bold text-[var(--tinta)]">Onde aparece:</strong>{' '}
                     <InlineMathText text={f.whenUsed} />
                   </p>
@@ -554,8 +615,8 @@ export const StudyHub: React.FC<StudyHubProps> = ({
       )}
 
       {subTab === 'glossary' && (
-        <div className="space-y-6">
-          <div className="space-y-3">
+        <div className="pilha-bloco">
+          <div className="flex flex-col gap-4">
             <div className="max-w-xl">
               <label htmlFor="busca-glossario" className="block text-[15px] font-semibold text-[var(--tinta)]">
                 Buscar termo no glossário
@@ -571,7 +632,31 @@ export const StudyHub: React.FC<StudyHubProps> = ({
               />
             </div>
 
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar glossário por semana">
+            <div className="seletor-celular max-w-xl">
+              <label htmlFor="select-glossario-semana">Filtrar glossário por semana</label>
+              <select
+                id="select-glossario-semana"
+                value={String(glossaryWeek)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setGlossaryWeek(val === 'all' ? 'all' : Number(val));
+                }}
+                className="select-nativo"
+              >
+                <option value="all">Todas as semanas ({glossary.length})</option>
+                {glossaryWeekIds.map((w) => (
+                  <option key={w} value={String(w)}>
+                    Semana {w}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div
+              className="seletor-desktop flex flex-wrap gap-2"
+              role="group"
+              aria-label="Filtrar glossário por semana"
+            >
               <button
                 type="button"
                 aria-pressed={glossaryWeek === 'all'}
@@ -602,12 +687,12 @@ export const StudyHub: React.FC<StudyHubProps> = ({
             </div>
           </div>
 
-          <p className="m-0 text-[15px] text-[var(--grafite)] tabular-nums">
+          <p className="text-[15px] text-[var(--grafite)] tabular-nums">
             Mostrando {filteredGlossary.length} de {glossary.length} termos.
           </p>
 
           {filteredGlossary.length === 0 ? (
-            <p className="m-0 py-6 text-[16px] text-[var(--grafite)]">
+            <p className="py-6 text-[16px] text-[var(--grafite)]">
               Nenhum termo encontrado para &quot;{glossaryQuery}&quot;.
             </p>
           ) : (
@@ -615,18 +700,18 @@ export const StudyHub: React.FC<StudyHubProps> = ({
               {filteredGlossary.map((entry) => (
                 <div
                   key={entry.id}
-                  className="flex flex-col justify-between gap-2.5 border-t border-[var(--linha)] py-5 min-w-0"
+                  className="flex flex-col justify-between gap-3 border-t border-[var(--linha)] py-5 min-w-0"
                 >
-                  <div className="space-y-1.5">
+                  <div className="flex flex-col gap-2">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h2 className="m-0 text-[19px] font-bold leading-[1.3] text-[var(--tinta)]">
+                      <h2 className="text-[19px] font-bold leading-[1.3] text-[var(--tinta)]">
                         <InlineMathText text={entry.term} />
                       </h2>
                       <span className="shrink-0 text-[15px] text-[var(--grafite)] tabular-nums">
-                        Semana {entry.weekId}, {entry.category}
+                        Semana {entry.weekId}, {formatCategoryInline(entry.category)}
                       </span>
                     </div>
-                    <p className="m-0 text-[16px] leading-[1.6] text-[var(--tinta)]">
+                    <p className="text-[16px] leading-[1.6] text-[var(--tinta)]">
                       <InlineMathText text={entry.definition} />
                     </p>
                   </div>

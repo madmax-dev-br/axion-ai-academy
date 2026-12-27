@@ -187,26 +187,22 @@ export const TransformerXRayPlayground: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <h2 className="m-0 text-[24px] font-extrabold leading-[1.2] text-[var(--tinta)]">
+    <div className="pilha-bloco">
+      <div className="cabecalho-pagina">
+        <h2 className="text-[24px] font-extrabold leading-[1.2] text-[var(--tinta)]">
           Atenção, amostragem e tokens
         </h2>
-        <p className="m-0 max-w-[66ch] text-[16px] leading-[1.6] text-[var(--grafite)]">
+        <p className="max-w-[66ch] text-[16px] leading-[1.6] text-[var(--grafite)]">
           Veja os pesos da matriz de Self-Attention, teste temperatura com Top-k e Top-p e observe
           como uma frase é dividida em subpalavras no BPE.
         </p>
 
-        <div
-          className="flex flex-wrap gap-x-6 gap-y-2 border-b border-[var(--linha)] pt-1"
-          role="group"
-          aria-label="Modo do simulador Transformer"
-        >
+        <div className="abas-secao" role="group" aria-label="Modo do simulador Transformer">
           <button
             type="button"
             aria-pressed={tab === 'attention'}
             onClick={() => setTab('attention')}
-            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2 text-[16px] ${
+            className={`aba-btn cursor-pointer border-0 border-b-2 bg-transparent text-[16px] ${
               tab === 'attention'
                 ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
                 : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
@@ -218,7 +214,7 @@ export const TransformerXRayPlayground: React.FC = () => {
             type="button"
             aria-pressed={tab === 'sampling'}
             onClick={() => setTab('sampling')}
-            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2 text-[16px] ${
+            className={`aba-btn cursor-pointer border-0 border-b-2 bg-transparent text-[16px] ${
               tab === 'sampling'
                 ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
                 : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
@@ -230,7 +226,7 @@ export const TransformerXRayPlayground: React.FC = () => {
             type="button"
             aria-pressed={tab === 'bpe'}
             onClick={() => setTab('bpe')}
-            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2 text-[16px] ${
+            className={`aba-btn cursor-pointer border-0 border-b-2 bg-transparent text-[16px] ${
               tab === 'bpe'
                 ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
                 : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
@@ -337,8 +333,8 @@ export const TransformerXRayPlayground: React.FC = () => {
             </div>
           </div>
 
-          <div className="space-y-5 lg:col-span-5 min-w-0">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--linha)] pb-4">
+          <div className="pilha-bloco lg:col-span-5 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--linha)] pb-5">
               <div className="min-w-0 flex-1">
                 <div className="text-[16px] font-bold text-[var(--tinta)]">
                   Máscara causal (modo decoder)
@@ -381,7 +377,7 @@ export const TransformerXRayPlayground: React.FC = () => {
               />
             </div>
 
-            <div className="space-y-2.5 border-t border-[var(--linha)] pt-4">
+            <div className="flex flex-col gap-3 border-t border-[var(--linha)] pt-5">
               <div className="text-[16px] font-bold text-[var(--tinta)]">
                 Distribuição do token Query:{' '}
                 <span className="font-mono text-[var(--caneta)]">
@@ -423,7 +419,7 @@ export const TransformerXRayPlayground: React.FC = () => {
 
       {tab === 'sampling' && (
         <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-          <div className="space-y-5 lg:col-span-7 min-w-0">
+          <div className="pilha-bloco lg:col-span-7 min-w-0">
             <div className="border-l-[3px] border-[var(--caneta)] pl-4 py-1 text-[17px] leading-[1.55] text-[var(--tinta)]">
               <span className="text-[var(--grafite)]">Frase: </span>
               &quot;A inteligência artificial vai{' '}
@@ -469,7 +465,7 @@ export const TransformerXRayPlayground: React.FC = () => {
             </div>
           </div>
 
-          <div className="space-y-5 lg:col-span-5 min-w-0">
+          <div className="pilha-bloco lg:col-span-5 min-w-0">
             <div>
               <label
                 htmlFor="samp-temp"
@@ -488,7 +484,7 @@ export const TransformerXRayPlayground: React.FC = () => {
                 onChange={(e) => setTemperature(parseFloat(e.target.value))}
                 className="mt-1.5 block h-8 w-full cursor-pointer accent-[var(--caneta)]"
               />
-              <p className="m-0 mt-1 text-[15px] leading-[1.5] text-[var(--grafite)]">
+              <p className="mt-1 text-[15px] leading-[1.5] text-[var(--grafite)]">
                 Perto de 0 a escolha fica quase determinística. Acima de 1,2 as probabilidades se
                 achatam e palavras raras ganham chance.
               </p>
@@ -500,7 +496,9 @@ export const TransformerXRayPlayground: React.FC = () => {
                 className="flex justify-between text-[15px] font-bold text-[var(--tinta)]"
               >
                 <span>Top-k</span>
-                <span className="tabular-nums text-[var(--caneta)]">{topK} tokens</span>
+                <span className="tabular-nums text-[var(--caneta)]">
+                  {topK === 1 ? '1 token' : `${topK} tokens`}
+                </span>
               </label>
               <input
                 id="samp-topk"
@@ -564,7 +562,7 @@ export const TransformerXRayPlayground: React.FC = () => {
       )}
 
       {tab === 'bpe' && (
-        <div className="max-w-[68ch] space-y-5">
+        <div className="pilha-bloco max-w-[68ch]">
           <div>
             <label htmlFor="bpe-input" className="block text-[15px] font-bold text-[var(--tinta)]">
               Frase para dividir em tokens (simulador BPE)
@@ -578,7 +576,7 @@ export const TransformerXRayPlayground: React.FC = () => {
             />
           </div>
 
-          <dl className="m-0 flex flex-wrap gap-x-8 gap-y-2 border-y border-[var(--linha)] py-3 text-[16px] tabular-nums">
+          <dl className="flex flex-wrap gap-x-8 gap-y-2 border-y border-[var(--linha)] py-4 text-[16px] tabular-nums">
             <div>
               <dt className="inline text-[var(--grafite)]">Caracteres: </dt>
               <dd className="m-0 inline font-bold text-[var(--tinta)]">{bpeText.length}</dd>
@@ -610,7 +608,7 @@ export const TransformerXRayPlayground: React.FC = () => {
             ))}
           </div>
 
-          <p className="m-0 text-[16px] leading-[1.6] text-[var(--grafite)]">
+          <p className="text-[16px] leading-[1.6] text-[var(--grafite)]">
             LLMs erram com frequência quantas letras &quot;r&quot; existem em &quot;strawberry&quot;
             porque não recebem letras soltas: recebem códigos numéricos de subpalavras, como{' '}
             <code className="rounded-[4px] border border-[var(--linha)] bg-[var(--inline-code-bg)] px-1.5 py-0.5 font-mono text-[0.9em] text-[var(--tinta)]">

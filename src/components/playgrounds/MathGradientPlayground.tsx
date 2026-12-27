@@ -234,26 +234,22 @@ export const MathGradientPlayground: React.FC = () => {
   const svgMap = (x: number, y: number) => ({ sx: 180 + x * 42, sy: 180 - y * 42 });
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <h2 className="m-0 text-[24px] font-extrabold leading-[1.2] text-[var(--tinta)]">
+    <div className="pilha-bloco">
+      <div className="cabecalho-pagina">
+        <h2 className="text-[24px] font-extrabold leading-[1.2] text-[var(--tinta)]">
           Matrizes e gradiente descendente
         </h2>
-        <p className="m-0 max-w-[66ch] text-[16px] leading-[1.6] text-[var(--grafite)]">
+        <p className="max-w-[66ch] text-[16px] leading-[1.6] text-[var(--grafite)]">
           Compare otimizadores descendo uma superfície de erro ou observe como uma matriz 2×2
           deforma vetores no plano.
         </p>
 
-        <div
-          className="flex flex-wrap gap-x-6 gap-y-2 border-b border-[var(--linha)] pt-1"
-          role="group"
-          aria-label="Modo do simulador matemático"
-        >
+        <div className="abas-secao" role="group" aria-label="Modo do simulador matemático">
           <button
             type="button"
             aria-pressed={subTab === 'gradient'}
             onClick={() => setSubTab('gradient')}
-            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2 text-[16px] ${
+            className={`aba-btn cursor-pointer border-0 border-b-2 bg-transparent text-[16px] ${
               subTab === 'gradient'
                 ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
                 : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
@@ -265,7 +261,7 @@ export const MathGradientPlayground: React.FC = () => {
             type="button"
             aria-pressed={subTab === 'matrix'}
             onClick={() => setSubTab('matrix')}
-            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2 text-[16px] ${
+            className={`aba-btn cursor-pointer border-0 border-b-2 bg-transparent text-[16px] ${
               subTab === 'matrix'
                 ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
                 : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
@@ -278,7 +274,7 @@ export const MathGradientPlayground: React.FC = () => {
 
       {subTab === 'gradient' ? (
         <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-          <div className="space-y-4 lg:col-span-7 min-w-0">
+          <div className="pilha-bloco lg:col-span-7 min-w-0">
             <div className="overflow-hidden rounded-[4px] border border-[var(--codigo-borda)] bg-[var(--chart-bg)]">
               <canvas
                 ref={canvasRef}
@@ -288,12 +284,12 @@ export const MathGradientPlayground: React.FC = () => {
                 aria-label="Superfície de erro interativa. Clique para escolher o ponto inicial."
                 className="block h-[300px] sm:h-[340px] w-full cursor-crosshair"
               />
-              <p className="m-0 border-t border-[var(--codigo-borda)] bg-[var(--codigo-cabecalho)] px-3.5 py-2 text-[15px] text-[var(--codigo-suave)]">
+              <p className="border-t border-[var(--codigo-borda)] bg-[var(--codigo-cabecalho)] px-3.5 py-2 text-[15px] text-[var(--codigo-suave)]">
                 Clique em qualquer ponto do mapa para escolher os pesos iniciais (w₁, w₂).
               </p>
             </div>
 
-            <dl className="m-0 grid grid-cols-1 gap-4 border-y border-[var(--linha)] py-3.5 sm:grid-cols-3">
+            <dl className="grid grid-cols-1 gap-4 border-y border-[var(--linha)] py-4 sm:grid-cols-3">
               <div>
                 <dt className="flex items-center gap-2 text-[15px] font-bold text-[var(--chart-4)]">
                   <span
@@ -342,8 +338,8 @@ export const MathGradientPlayground: React.FC = () => {
             </dl>
           </div>
 
-          <div className="space-y-5 lg:col-span-5 min-w-0">
-            <div className="space-y-2">
+          <div className="pilha-bloco lg:col-span-5 min-w-0">
+            <div className="flex flex-col gap-2">
               <div className="text-[15px] font-bold text-[var(--tinta)]">Superfície de erro</div>
               <div className="grid grid-cols-3 gap-2" role="group" aria-label="Escolher superfície">
                 {(
@@ -426,7 +422,7 @@ export const MathGradientPlayground: React.FC = () => {
               </button>
             </div>
 
-            <div className="space-y-2 border-t border-[var(--linha)] pt-4">
+            <div className="flex flex-col gap-2.5 border-t border-[var(--linha)] pt-5">
               <div className="text-[15px] font-bold text-[var(--tinta)]">
                 Regra de atualização do Adam
               </div>
@@ -436,7 +432,7 @@ export const MathGradientPlayground: React.FC = () => {
                   display
                 />
               </div>
-              <p className="m-0 text-[15px] leading-[1.55] text-[var(--grafite)]">
+              <p className="text-[15px] leading-[1.55] text-[var(--grafite)]">
                 O SGD anda proporcionalmente ao gradiente atual. O Momentum acumula velocidade ao
                 longo dos passos. O Adam ajusta o tamanho do passo em cada coordenada pela média
                 móvel dos gradientes e dos seus quadrados.
@@ -549,7 +545,7 @@ export const MathGradientPlayground: React.FC = () => {
             </svg>
           </div>
 
-          <div className="space-y-5 lg:col-span-6 min-w-0">
+          <div className="pilha-bloco lg:col-span-6 min-w-0">
             <div className="flex flex-wrap gap-2">
               {[
                 { label: 'Identidade', m: { a: 1, b: 0, c: 0, d: 1 } },
@@ -650,11 +646,11 @@ export const MathGradientPlayground: React.FC = () => {
               </div>
             </div>
 
-            <dl className="m-0 grid grid-cols-3 gap-3 border-y border-[var(--linha)] py-3.5">
+            <dl className="grid grid-cols-3 gap-3 border-y border-[var(--linha)] py-4">
               <div>
                 <dt className="text-[15px] text-[var(--grafite)]">det(A) (área)</dt>
                 <dd
-                  className={`m-0 mt-0.5 text-[20px] font-extrabold tabular-nums ${
+                  className={`mt-0.5 text-[20px] font-extrabold tabular-nums ${
                     Math.abs(det) < 0.05 ? 'text-[var(--corretor)]' : 'text-[var(--chart-2)]'
                   }`}
                 >
@@ -663,7 +659,7 @@ export const MathGradientPlayground: React.FC = () => {
               </div>
               <div>
                 <dt className="text-[15px] text-[var(--grafite)]">Produto u · v</dt>
-                <dd className="m-0 mt-0.5 text-[20px] font-extrabold tabular-nums text-[var(--tinta)]">
+                <dd className="mt-0.5 text-[20px] font-extrabold tabular-nums text-[var(--tinta)]">
                   {dotUV.toFixed(2)}
                 </dd>
               </div>
@@ -671,13 +667,13 @@ export const MathGradientPlayground: React.FC = () => {
                 <dt className="text-[15px] text-[var(--grafite)]">
                   Cosseno ({angleDeg.toFixed(0)}°)
                 </dt>
-                <dd className="m-0 mt-0.5 text-[20px] font-extrabold tabular-nums text-[var(--chart-1)]">
+                <dd className="mt-0.5 text-[20px] font-extrabold tabular-nums text-[var(--chart-1)]">
                   {cosSim.toFixed(3)}
                 </dd>
               </div>
             </dl>
 
-            <p className="m-0 text-[15px] leading-[1.55] text-[var(--grafite)]">
+            <p className="text-[15px] leading-[1.55] text-[var(--grafite)]">
               Linha tracejada:{' '}
               <span className="font-mono font-semibold text-[var(--chart-4)]">
                 A·u = ({transformedU.x.toFixed(2)}, {transformedU.y.toFixed(2)})

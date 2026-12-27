@@ -51,7 +51,7 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
   const [histCursor, setHistCursor] = useState<number>(-1);
   const [showHints, setShowHints] = useState(false);
 
-  const termEndRef = useRef<HTMLDivElement | null>(null);
+  const termScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (initialVmId && vms.some((v) => v.id === initialVmId)) {
@@ -65,16 +65,24 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
     (currentVm ? statesByVm[currentVm.id] : null) ||
     (currentVm ? createInitialVmState(currentVm) : null);
 
-  const lines = (currentVm ? historyByVm[currentVm.id] : undefined) || [
+  const currentHistory = currentVm ? historyByVm[currentVm.id] : undefined;
+  const lines = currentHistory || [
     {
       kind: 'sys' as const,
       text: `Simulador guiado com saídas gravadas. Cenário ${currentVm?.hostname} (${currentVm?.gpuSummary}).\nDigite "help" para listar os comandos simulados ou clique em um comando sugerido ao lado.`,
     },
   ];
 
+  // Rola somente a área interna do terminal após comandos, sem mover a página nem roubar foco
   useEffect(() => {
-    termEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [lines.length, selectedId]);
+    const el = termScrollRef.current;
+    if (!el) return;
+    if (!currentHistory) {
+      el.scrollTop = 0;
+      return;
+    }
+    el.scrollTop = el.scrollHeight;
+  }, [currentHistory, selectedId]);
 
   if (!currentVm || !vmState) return null;
 
@@ -155,8 +163,8 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
   };
 
   return (
-    <div className="space-y-6">
-      <p className="m-0 max-w-[68ch] border-l-[3px] border-[var(--caneta)] pl-4 text-[16px] leading-[1.55] text-[var(--tinta)]">
+    <div className="pilha-pagina">
+      <p className="max-w-[68ch] border-l-[3px] border-[var(--caneta)] pl-4 text-[16px] leading-[1.55] text-[var(--tinta)]">
         <strong className="font-bold">Aviso sobre este simulador:</strong> este terminal mostra
         saídas gravadas de{' '}
         <code className="rounded-[4px] border border-[var(--linha)] bg-[var(--inline-code-bg)] px-1.5 py-0.5 font-mono text-[0.9em]">
@@ -217,24 +225,24 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
 
       {/* Etapas do diagnóstico e terminal simulado */}
       <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-        <div className="space-y-5 lg:col-span-4 min-w-0">
-          <div>
-            <p className="m-0 text-[15px] text-[var(--grafite)]">
+        <div className="pilha-bloco lg:col-span-4 min-w-0">
+          <div className="flex flex-col gap-1.5">
+            <p className="text-[15px] text-[var(--grafite)]">
               Cenário simulado, {currentVm.os}
               {isVmValidated && (
                 <span className="font-semibold text-[var(--ok-text)]"> (concluído ✓)</span>
               )}
             </p>
-            <h2 className="m-0 mt-1 text-[22px] font-extrabold leading-[1.25] text-[var(--tinta)]">
+            <h2 className="text-[22px] font-extrabold leading-[1.25] text-[var(--tinta)]">
               {currentVm.role}
             </h2>
           </div>
 
-          <p className="m-0 text-[16px] leading-[1.6] text-[var(--tinta)]">{currentVm.briefing}</p>
+          <p className="text-[16px] leading-[1.6] text-[var(--tinta)]">{currentVm.briefing}</p>
 
-          <div className="space-y-3 border-t border-[var(--linha)] pt-4">
+          <div className="flex flex-col gap-3 border-t border-[var(--linha)] pt-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="m-0 text-[17px] font-bold text-[var(--tinta)]">
+              <h3 className="text-[17px] font-bold text-[var(--tinta)]">
                 Etapas do diagnóstico
               </h3>
               <button
@@ -247,7 +255,7 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
               </button>
             </div>
 
-            <ol className="m-0 list-none divide-y divide-[var(--linha)] border-y border-[var(--linha)] p-0">
+            <ol className="list-none divide-y divide-[var(--linha)] border-y border-[var(--linha)] p-0">
               {currentVm.objectives.map((obj, idx) => {
                 const done = doneObjIds.includes(obj.id);
                 return (
@@ -282,7 +290,7 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
             </ol>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="flex flex-col gap-3">
             <div className="text-[15px] font-bold text-[var(--tinta)]">
               Comandos sugeridos (clique para rodar)
             </div>
@@ -318,13 +326,14 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
             </div>
 
             <div
+              ref={termScrollRef}
               className="h-[420px] flex-1 space-y-2.5 overflow-y-auto bg-[#0b1d18] p-4 font-mono text-[15px] leading-[1.55]"
               aria-live="polite"
             >
               {lines.map((line, idx) => (
                 <div key={idx}>
                   {line.kind === 'sys' && (
-                    <pre className="m-0 whitespace-pre-wrap text-[#f5d765]">{line.text}</pre>
+                    <pre className="whitespace-pre-wrap text-[#f5d765]">{line.text}</pre>
                   )}
                   {line.kind === 'cmd' && (
                     <div className="flex flex-wrap items-baseline gap-x-2">
@@ -333,13 +342,12 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
                     </div>
                   )}
                   {line.kind === 'out' && (
-                    <pre className="m-0 overflow-x-auto whitespace-pre-wrap text-[#e2ece6]">
+                    <pre className="overflow-x-auto whitespace-pre-wrap text-[#e2ece6]">
                       {line.text}
                     </pre>
                   )}
                 </div>
               ))}
-              <div ref={termEndRef} />
             </div>
 
             <div className="flex flex-wrap items-center gap-2 border-t border-[var(--codigo-borda)] bg-[var(--codigo-cabecalho)] px-4 py-3 sm:flex-nowrap">

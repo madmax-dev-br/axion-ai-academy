@@ -245,7 +245,7 @@ async function importPyodideModule(): Promise<PyodideModule> {
   } catch {
     mjsImportRetryCount += 1;
     throw new PackageDownloadError(
-      'Não foi possível baixar o ambiente Python (Pyodide). Verifique a conexão e tente de novo.',
+      'Não foi possível baixar o Python no navegador. Verifique a conexão e tente de novo.',
       true
     );
   }
@@ -259,7 +259,7 @@ async function bootPyodide(reqId: string): Promise<PyodideInstance> {
     self.postMessage({
       id: reqId,
       type: 'status',
-      message: 'Baixando kernel Python 3.12 WebAssembly (Pyodide)...',
+      message: 'Baixando o Python 3.12 para o navegador...',
     } satisfies WorkerResponse);
 
     const mod = await importPyodideModule();
@@ -267,7 +267,7 @@ async function bootPyodide(reqId: string): Promise<PyodideInstance> {
     self.postMessage({
       id: reqId,
       type: 'status',
-      message: 'Inicializando ambiente Python e carregando NumPy...',
+      message: 'Preparando o Python e carregando o NumPy...',
     } satisfies WorkerResponse);
 
     let instance: PyodideInstance;
@@ -277,7 +277,7 @@ async function bootPyodide(reqId: string): Promise<PyodideInstance> {
       });
     } catch {
       throw new PackageDownloadError(
-        'Não foi possível baixar o ambiente Python (Pyodide). Verifique a conexão e tente de novo.',
+        'Não foi possível baixar o Python no navegador. Verifique a conexão e tente de novo.',
         true
       );
     }
@@ -312,7 +312,7 @@ async function bootPyodide(reqId: string): Promise<PyodideInstance> {
       await instance.runPythonAsync(HARNESS_RUN);
     } catch {
       throw new PackageDownloadError(
-        'Não foi possível inicializar o ambiente Python (Pyodide). Verifique a conexão e tente de novo.',
+        'Não foi possível preparar o Python no navegador. Verifique a conexão e tente de novo.',
         true
       );
     }
@@ -334,7 +334,7 @@ async function bootPyodide(reqId: string): Promise<PyodideInstance> {
       throw err;
     }
     throw new PackageDownloadError(
-      'Não foi possível baixar ou inicializar o ambiente Python (Pyodide). Verifique a conexão e tente de novo.',
+      'Não foi possível baixar ou preparar o Python no navegador. Verifique a conexão e tente de novo.',
       true
     );
   }
@@ -378,7 +378,7 @@ def _axion_exec(user_code, test_code=None):
                         tests_out.append({
                             "name": str(test_name),
                             "passed": True,
-                            "detail": "OK — validado matematicamente na VM."
+                            "detail": "Passou no teste."
                         })
                     except AssertionError as ae:
                         tests_out.append({
@@ -399,7 +399,7 @@ def _axion_exec(user_code, test_code=None):
             tests_out.append({
                 "name": "Execução do código do aluno",
                 "passed": False,
-                "detail": "Erro de sintaxe ou runtime antes dos testes. Veja o stderr."
+                "detail": "Erro ao rodar o código antes dos testes. Veja a mensagem de erro acima."
             })
             all_passed = False
     finally:
@@ -552,9 +552,9 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
 
     if (type === 'init') {
       self.postMessage({
-        id,
+        id: id,
         type: 'ready',
-        message: 'Python 3.12 (Pyodide) pronto!',
+        message: 'Python 3.12 pronto no navegador.',
       } satisfies WorkerResponse);
       return;
     }
@@ -566,7 +566,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     self.postMessage({
       id,
       type: 'status',
-      message: 'Executando código Python...',
+      message: 'Rodando código Python...',
     } satisfies WorkerResponse);
 
     const t0 = performance.now();

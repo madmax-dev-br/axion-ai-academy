@@ -422,7 +422,7 @@ export const RichMathText: React.FC<{ text: string; className?: string }> = ({
             return (
               <div
                 key={`code-${idx}`}
-                className="codigo-caixa rounded-[4px] bg-[var(--codigo-bg)] border border-[var(--codigo-borda)] overflow-hidden"
+                className="codigo-caixa antes-codigo mb-5 rounded-[4px] bg-[var(--codigo-bg)] border border-[var(--codigo-borda)] overflow-hidden"
               >
                 {block.lang && (
                   <div className="px-4 py-1.5 text-[15px] font-mono text-[var(--codigo-suave)] bg-[var(--codigo-cabecalho)] border-b border-[var(--codigo-borda)]">

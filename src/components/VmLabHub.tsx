@@ -99,27 +99,23 @@ export const VmLabHub: React.FC<VmLabHubProps> = ({
   const clusterTotal = clusterVms ? clusterVms.length : totalClusterVmsHint;
 
   return (
-    <div className="space-y-7">
-      <header className="space-y-3">
-        <h1 className="m-0 text-[32px] sm:text-[40px] font-extrabold leading-[1.12] tracking-[-0.015em] text-[var(--tinta)]">
+    <div className="pilha-pagina">
+      <header className="cabecalho-pagina">
+        <h1 className="text-[32px] sm:text-[40px] font-extrabold leading-[1.12] tracking-[-0.015em] text-[var(--tinta)]">
           Exercícios
         </h1>
-        <p className="m-0 max-w-[68ch] text-[17px] leading-[1.6] text-[var(--grafite)]">
-          Rode Python 3.12 no navegador em {pythonTotal} exercícios com testes automáticos
-          (Pyodide), treine diagnóstico em {clusterTotal} simuladores de cluster com saídas
-          gravadas ou execute o ambiente Linux no Docker em sua máquina.
+        <p className="max-w-[68ch] text-[17px] leading-[1.6] text-[var(--grafite)]">
+          Rode Python 3.12 no navegador em {pythonTotal} exercícios com testes automáticos, treine
+          diagnóstico em {clusterTotal} simuladores de cluster com saídas gravadas ou execute o
+          ambiente Linux no Docker na sua máquina.
         </p>
 
-        <div
-          className="flex flex-wrap gap-x-6 gap-y-2 border-b border-[var(--linha)] pt-2"
-          role="group"
-          aria-label="Tipo de exercício"
-        >
+        <div className="abas-secao" role="group" aria-label="Tipo de exercício">
           <button
             type="button"
             aria-pressed={subTab === 'python'}
             onClick={() => handleSelectSubTab('python')}
-            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2.5 text-[16px] tabular-nums ${
+            className={`aba-btn cursor-pointer border-0 border-b-2 bg-transparent text-[16px] tabular-nums ${
               subTab === 'python'
                 ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
                 : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
@@ -131,7 +127,7 @@ export const VmLabHub: React.FC<VmLabHubProps> = ({
             type="button"
             aria-pressed={subTab === 'cluster'}
             onClick={() => handleSelectSubTab('cluster')}
-            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2.5 text-[16px] tabular-nums ${
+            className={`aba-btn cursor-pointer border-0 border-b-2 bg-transparent text-[16px] tabular-nums ${
               subTab === 'cluster'
                 ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
                 : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
@@ -143,7 +139,7 @@ export const VmLabHub: React.FC<VmLabHubProps> = ({
             type="button"
             aria-pressed={subTab === 'docker'}
             onClick={() => handleSelectSubTab('docker')}
-            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2.5 text-[16px] ${
+            className={`aba-btn cursor-pointer border-0 border-b-2 bg-transparent text-[16px] ${
               subTab === 'docker'
                 ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
                 : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
@@ -192,11 +188,11 @@ export const VmLabHub: React.FC<VmLabHubProps> = ({
 
       {subTab === 'docker' && (
         <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-          <section className="space-y-4 lg:col-span-7 min-w-0">
-            <h2 className="m-0 text-[24px] font-extrabold leading-[1.2] text-[var(--tinta)]">
+          <section className="lg:col-span-7 min-w-0">
+            <h2 className="text-[24px] font-extrabold leading-[1.2] text-[var(--tinta)]">
               Ambiente Linux local em Docker
             </h2>
-            <p className="m-0 max-w-[64ch] text-[17px] leading-[1.6] text-[var(--tinta)]">
+            <p className="mt-3 max-w-[64ch] text-[17px] leading-[1.6] text-[var(--tinta)]">
               A pasta{' '}
               <code className="rounded-[4px] border border-[var(--linha)] bg-[var(--inline-code-bg)] px-1.5 py-0.5 font-mono text-[0.9em]">
                 docker-lab/
@@ -212,7 +208,7 @@ export const VmLabHub: React.FC<VmLabHubProps> = ({
               .
             </p>
 
-            <div className="codigo-caixa overflow-hidden rounded-[4px] border border-[var(--codigo-borda)] bg-[var(--codigo-bg)] text-[var(--codigo-texto)]">
+            <div className="codigo-caixa antes-codigo overflow-hidden rounded-[4px] border border-[var(--codigo-borda)] bg-[var(--codigo-bg)] text-[var(--codigo-texto)]">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--codigo-borda)] bg-[var(--codigo-cabecalho)] px-4 py-2.5">
                 <span className="font-mono text-[15px] text-[var(--codigo-suave)]">
                   Terminal local (macOS, Linux ou WSL2)
@@ -225,7 +221,7 @@ export const VmLabHub: React.FC<VmLabHubProps> = ({
                   {copied ? 'Copiado' : 'Copiar comando'}
                 </button>
               </div>
-              <pre className="m-0 overflow-x-auto p-4 font-mono text-[15px] leading-[1.55] text-[var(--codigo-texto)]">
+              <pre className="overflow-x-auto p-4 font-mono text-[15px] leading-[1.55] text-[var(--codigo-texto)]">
 {`# 1. Subir o container Linux e rodar a suíte pytest
 cd docker-lab
 docker compose up --build
@@ -236,11 +232,11 @@ docker compose run --rm axion-ml-vm bash`}
             </div>
           </section>
 
-          <section className="space-y-3 border-t border-[var(--linha)] pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pl-7 lg:pt-0 min-w-0">
-            <h3 className="m-0 text-[20px] font-bold leading-[1.3] text-[var(--tinta)]">
+          <section className="flex flex-col gap-3 border-t border-[var(--linha)] pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pl-7 lg:pt-0 min-w-0">
+            <h3 className="text-[20px] font-bold leading-[1.3] text-[var(--tinta)]">
               O que a suíte local testa
             </h3>
-            <ol className="m-0 list-none space-y-2 p-0 text-[16px] leading-[1.55] text-[var(--tinta)]">
+            <ol className="list-none space-y-2 p-0 text-[16px] leading-[1.55] text-[var(--tinta)]">
               {DOCKER_SUITE_ITEMS.map((item, i) => (
                 <li key={i} className="grid grid-cols-[28px_1fr] gap-x-2">
                   <span className="tabular-nums font-semibold text-[var(--grafite)]">

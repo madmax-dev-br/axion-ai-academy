@@ -28,7 +28,7 @@ let sharedWorker: Worker | null = null;
 const pendingMap = new Map<string, PendingRequest>();
 let snapshot: VmSnapshot = {
   status: 'idle',
-  statusMessage: 'Python em espera (clique em Executar ou Pré-carregar)',
+  statusMessage: 'O Python carrega quando você rodar o código.',
   isBooted: false,
 };
 const listeners = new Set<(snap: VmSnapshot) => void>();
@@ -67,7 +67,7 @@ function createSharedWorker(): Worker {
     if (msg.type === 'ready') {
       notify({
         status: 'ready',
-        statusMessage: msg.message || 'Python 3.12 (Pyodide) online',
+        statusMessage: msg.message || 'Python 3.12 pronto no navegador.',
         isBooted: true,
       });
       const pending = pendingMap.get(msg.id);
@@ -81,7 +81,7 @@ function createSharedWorker(): Worker {
     if (msg.type === 'result') {
       notify({
         status: 'ready',
-        statusMessage: 'Python 3.12 (Pyodide) online',
+        statusMessage: 'Python 3.12 pronto no navegador.',
         isBooted: true,
       });
       const pending = pendingMap.get(msg.id);
@@ -99,7 +99,7 @@ function createSharedWorker(): Worker {
       return;
     }
     if (msg.type === 'error') {
-      const errMsg = msg.message || 'Falha ao executar na VM Python (Pyodide).';
+      const errMsg = msg.message || 'Não foi possível rodar o código em Python.';
       const bootFailed = Boolean(msg.bootFailed);
       if (bootFailed) {
         worker.terminate();
@@ -126,7 +126,7 @@ function createSharedWorker(): Worker {
     if (sharedWorker !== worker) return;
     const errMsg =
       err.message ||
-      'Erro inesperado no Web Worker Python (verifique conexão para baixar Pyodide/pacotes).';
+      'Erro ao carregar o Python no navegador. Verifique a conexão e tente de novo.';
     worker.terminate();
     sharedWorker = null;
     notify({
@@ -139,7 +139,7 @@ function createSharedWorker(): Worker {
 
   worker.onmessageerror = () => {
     if (sharedWorker !== worker) return;
-    const errMsg = 'Falha ao serializar resposta do Web Worker Python.';
+    const errMsg = 'Não foi possível ler a saída do Python. Tente rodar o código de novo.';
     worker.terminate();
     sharedWorker = null;
     notify({
@@ -183,8 +183,8 @@ function sendSharedRequest(
     status: nextStatus,
     statusMessage:
       nextStatus === 'running'
-        ? 'Executando código Python...'
-        : 'Inicializando kernel Python (Pyodide)...',
+        ? 'Rodando código Python...'
+        : 'Carregando o Python no navegador...',
     isBooted: snapshot.isBooted,
   });
 
@@ -196,7 +196,7 @@ function sendSharedRequest(
         sharedWorker = null;
       }
       const timeoutMsg =
-        'Tempo limite excedido na execução Python (possível loop infinito ou demora na rede). Ambiente reiniciado.';
+        'O código demorou tempo demais (pode ser um laço infinito ou lentidão na rede). O ambiente foi reiniciado.';
       notify({ status: 'error', statusMessage: timeoutMsg, isBooted: false });
       rejectAllPending(timeoutMsg);
       reject(new Error(timeoutMsg));
@@ -220,10 +220,10 @@ function restartSharedVm() {
     sharedWorker.terminate();
     sharedWorker = null;
   }
-  rejectAllPending('Ambiente Python reiniciado pelo usuário.');
+  rejectAllPending('Ambiente Python reiniciado.');
   notify({
     status: 'idle',
-    statusMessage: 'Ambiente Python reiniciado. Pronto para novo boot.',
+    statusMessage: 'Ambiente reiniciado. O Python carrega quando você rodar o código.',
     isBooted: false,
   });
 }

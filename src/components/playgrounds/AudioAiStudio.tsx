@@ -221,13 +221,13 @@ export const AudioAiStudio: React.FC = () => {
   const compressionRatio = pcmBitrateKbps / rvqBitrateKbps;
 
   return (
-    <div className="space-y-6">
+    <div className="pilha-bloco">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h2 className="m-0 text-[24px] font-extrabold leading-[1.2] text-[var(--tinta)]">
+        <div className="pilha-compacta">
+          <h2 className="text-[24px] font-extrabold leading-[1.2] text-[var(--tinta)]">
             Áudio digital, espectro e codecs neurais
           </h2>
-          <p className="m-0 max-w-[64ch] text-[16px] leading-[1.6] text-[var(--grafite)]">
+          <p className="max-w-[64ch] text-[16px] leading-[1.6] text-[var(--grafite)]">
             Gere som real pela Web Audio API, compare a onda PCM, o espectro FFT e as bandas Mel e
             calcule a taxa de bits de codecs RVQ.
           </p>
@@ -268,7 +268,7 @@ export const AudioAiStudio: React.FC = () => {
       )}
 
       <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-        <div className="space-y-5 lg:col-span-7 min-w-0">
+        <div className="pilha-bloco lg:col-span-7 min-w-0">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-baseline justify-between gap-2 text-[15px]">
               <span className="font-bold text-[var(--tinta)]">
@@ -331,8 +331,8 @@ export const AudioAiStudio: React.FC = () => {
           </div>
         </div>
 
-        <div className="space-y-6 lg:col-span-5 min-w-0">
-          <div className="space-y-4">
+        <div className="pilha-bloco lg:col-span-5 min-w-0">
+          <div className="flex flex-col gap-4">
             <div className="text-[17px] font-bold text-[var(--tinta)]">Controles do sinal</div>
 
             <div className="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de sinal">
@@ -448,7 +448,7 @@ export const AudioAiStudio: React.FC = () => {
             </div>
           </div>
 
-          <div className="space-y-4 border-t border-[var(--linha)] pt-5">
+          <div className="flex flex-col gap-4 border-t border-[var(--linha)] pt-5">
             <div className="text-[17px] font-bold text-[var(--tinta)]">
               Calculadora de codec neural (RVQ)
             </div>
@@ -501,7 +501,7 @@ export const AudioAiStudio: React.FC = () => {
               </div>
             </div>
 
-            <dl className="m-0 grid grid-cols-2 gap-4 border-y border-[var(--linha)] py-3 tabular-nums">
+            <dl className="grid grid-cols-2 gap-4 border-y border-[var(--linha)] py-4 tabular-nums">
               <div>
                 <dt className="text-[15px] text-[var(--grafite)]">Bitrate neural</dt>
                 <dd className="m-0 mt-0.5 text-[20px] font-extrabold text-[var(--ok-text)]">

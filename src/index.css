@@ -69,6 +69,13 @@
     --attn-3-fg: #f1f6f2;
     --attn-4-bg: #12362c;
     --attn-4-fg: #f5d765;
+
+    /* Ritmo vertical da interface */
+    --ritmo-titulo-texto: 12px;
+    --ritmo-enunciado-opcoes: 14px;
+    --ritmo-bloco-interno: 20px;
+    --ritmo-antes-codigo: 24px;
+    --ritmo-blocos: 32px;
   }
 
   /* Tema escuro: a página inteira vira lousa */
@@ -126,7 +133,6 @@
     font-size: 16px;
     background-color: var(--papel);
     color: var(--tinta);
-    scroll-behavior: smooth;
   }
 
   body {
@@ -184,6 +190,110 @@
   .larg {
     padding-left: 16px;
     padding-right: 16px;
+  }
+}
+
+/* Ritmo vertical padronizado */
+@layer components {
+  .pilha-pagina {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ritmo-blocos);
+  }
+
+  .pilha-bloco {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ritmo-bloco-interno);
+  }
+
+  .pilha-compacta {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ritmo-titulo-texto);
+  }
+
+  .cabecalho-pagina {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ritmo-titulo-texto);
+  }
+
+  .abas-secao {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 24px;
+    row-gap: 8px;
+    border-bottom: 1px solid var(--linha);
+    margin-top: 12px;
+    padding-top: 4px;
+  }
+
+  .aba-btn {
+    padding-top: 8px;
+    padding-bottom: 12px;
+  }
+
+  .questao-opcoes {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: var(--ritmo-enunciado-opcoes);
+  }
+
+  .antes-codigo {
+    margin-top: var(--ritmo-antes-codigo);
+  }
+
+  .faixa-divisoria {
+    border-top: 1px solid var(--linha);
+    border-bottom: 1px solid var(--linha);
+    padding-top: 18px;
+    padding-bottom: 18px;
+  }
+
+  .faixa-rotulo {
+    margin-bottom: 10px;
+  }
+
+  .select-nativo {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--linha-forte);
+    border-radius: 4px;
+    background-color: var(--papel);
+    color: var(--tinta);
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  .select-nativo:focus {
+    border-color: var(--caneta);
+  }
+}
+
+/* Seletores compactos no celular (até 640px) */
+.seletor-celular {
+  display: none;
+}
+
+.seletor-celular label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--tinta);
+}
+
+@media (max-width: 640px) {
+  .seletor-celular {
+    display: block;
+  }
+
+  .seletor-desktop {
+    display: none !important;
   }
 }
 

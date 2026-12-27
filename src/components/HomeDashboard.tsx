@@ -20,6 +20,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   progress,
   totalLessons,
   onOpenWeek,
+  onNavigate,
   onOpenProgressManager,
 }) => {
   const [clouds, setClouds] = useState(7);
@@ -157,10 +158,16 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
               <button
                 type="button"
-                onClick={() => onOpenWeek(resumeInfo.week.id, resumeInfo.lesson.id)}
+                onClick={() =>
+                  completedValidCount >= totalLessons
+                    ? onNavigate('exam')
+                    : onOpenWeek(resumeInfo.week.id, resumeInfo.lesson.id)
+                }
                 className="inline-block cursor-pointer rounded-[4px] border-0 bg-[var(--amarelo)] px-[22px] py-3 text-[18px] font-extrabold text-[#1a2420] hover:bg-[#f9e083]"
               >
-                {hasStarted
+                {completedValidCount >= totalLessons
+                  ? 'Ir para a prova final'
+                  : hasStarted
                   ? `Continuar na aula ${resumeInfo.lesson.number}`
                   : 'Começar pela primeira aula'}
               </button>

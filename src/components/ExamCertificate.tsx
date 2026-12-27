@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Printer } from 'lucide-react';
 import type { CapstoneCriterion, ExamQuestion, UserProgress, Week } from '../types/course';
 import { InlineMathText } from './MathText';
+import { formatTopicInline } from './labelFormat';
 import { buildOptionOrders } from '../hooks/useShuffledOptions';
 
 interface ExamCertificateProps {
@@ -118,7 +119,7 @@ export const ExamCertificate: React.FC<ExamCertificateProps> = ({
   const handleSubmit = () => {
     setSubmitted(true);
     onRecordExamResult(scorePct);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   };
 
   const handleRestart = () => {
@@ -128,29 +129,26 @@ export const ExamCertificate: React.FC<ExamCertificateProps> = ({
   };
 
   const totalWeeks = weeks.length;
+  const remainingLessons = Math.max(0, totalLessons - completedValidLessons);
 
   return (
-    <div className="space-y-7">
-      <header className="no-print space-y-3">
-        <h1 className="m-0 text-[32px] sm:text-[40px] font-extrabold leading-[1.12] tracking-[-0.015em] text-[var(--tinta)]">
+    <div className="pilha-pagina">
+      <header className="no-print cabecalho-pagina">
+        <h1 className="text-[32px] sm:text-[40px] font-extrabold leading-[1.12] tracking-[-0.015em] text-[var(--tinta)]">
           Prova final
         </h1>
-        <p className="m-0 max-w-[68ch] text-[17px] leading-[1.6] text-[var(--grafite)]">
+        <p className="max-w-[68ch] text-[17px] leading-[1.6] text-[var(--grafite)]">
           São {questions.length} questões sobre as {totalWeeks} semanas do curso. Para passar,
           acerte pelo menos 75% ({minCorrect} questões). Quem faz 90% ou mais recebe aprovação com
           distinção.
         </p>
 
-        <div
-          className="flex flex-wrap gap-x-6 gap-y-2 border-b border-[var(--linha)] pt-2"
-          role="group"
-          aria-label="Modo da prova final"
-        >
+        <div className="abas-secao" role="group" aria-label="Modo da prova final">
           <button
             type="button"
             aria-pressed={!showCert}
             onClick={() => handleToggleMode(false)}
-            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2.5 text-[16px] tabular-nums ${
+            className={`aba-btn cursor-pointer border-0 border-b-2 bg-transparent text-[16px] tabular-nums ${
               !showCert
                 ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
                 : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
@@ -162,7 +160,7 @@ export const ExamCertificate: React.FC<ExamCertificateProps> = ({
             type="button"
             aria-pressed={showCert}
             onClick={() => handleToggleMode(true)}
-            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2.5 text-[16px] ${
+            className={`aba-btn cursor-pointer border-0 border-b-2 bg-transparent text-[16px] ${
               showCert
                 ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
                 : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
@@ -175,14 +173,14 @@ export const ExamCertificate: React.FC<ExamCertificateProps> = ({
 
       {showCert ? (
         canIssueCertificate ? (
-          <div className="space-y-6">
-            <p className="no-print m-0 max-w-[68ch] border-l-[3px] border-[var(--caneta)] pl-4 text-[16px] leading-[1.55] text-[var(--tinta)]">
+          <div className="pilha-bloco">
+            <p className="no-print max-w-[68ch] border-l-[3px] border-[var(--caneta)] pl-4 text-[16px] leading-[1.55] text-[var(--tinta)]">
               <strong className="font-bold">Certificado autodeclarado:</strong> este documento é
               gerado no seu navegador a partir do progresso salvo neste aparelho. Ele não tem
               verificação externa nem credenciamento institucional.
             </p>
 
-            <div className="no-print flex flex-wrap items-end justify-between gap-4 border-y border-[var(--linha)] py-4">
+            <div className="no-print flex flex-wrap items-end justify-between gap-4 border-y border-[var(--linha)] py-5">
               <div className="min-w-[240px] flex-1 max-w-md">
                 <label
                   htmlFor="certificate-learner-name"
@@ -221,16 +219,16 @@ export const ExamCertificate: React.FC<ExamCertificateProps> = ({
                 </span>
               </div>
 
-              <div className="mt-7 space-y-4">
-                <p className="m-0 text-[16px] text-[#55635c]">
+              <div className="mt-7 flex flex-col gap-4">
+                <p className="text-[16px] text-[#55635c]">
                   Registro local de conclusão do curso aberto de Inteligência Artificial
                 </p>
 
-                <h2 className="m-0 text-[32px] sm:text-[42px] font-extrabold leading-[1.12] tracking-[-0.015em] text-[#1a2420] break-words">
+                <h2 className="text-[32px] sm:text-[42px] font-extrabold leading-[1.12] tracking-[-0.015em] text-[#1a2420] break-words">
                   {progress.learnerName.trim() || 'Estudante Axion IA'}
                 </h2>
 
-                <p className="m-0 max-w-[62ch] text-[17px] leading-[1.6] text-[#1a2420]">
+                <p className="max-w-[62ch] text-[17px] leading-[1.6] text-[#1a2420]">
                   Concluiu as {totalWeeks} semanas ({totalLessons} aulas) do curso Axion IA, cobrindo
                   Python e matemática básica, aprendizado de máquina, redes neurais, Transformers,
                   inferência, alinhamento e aprendizado por reforço, modelos de difusão, áudio,
@@ -283,12 +281,12 @@ export const ExamCertificate: React.FC<ExamCertificateProps> = ({
             </article>
           </div>
         ) : (
-          <div className="max-w-[68ch] space-y-6">
-            <div className="space-y-2">
-              <h2 className="m-0 text-[24px] font-extrabold leading-[1.2] text-[var(--tinta)]">
+          <div className="pilha-bloco max-w-[68ch]">
+            <div className="pilha-compacta">
+              <h2 className="text-[24px] font-extrabold leading-[1.2] text-[var(--tinta)]">
                 O que falta para liberar o certificado
               </h2>
-              <p className="m-0 text-[17px] leading-[1.6] text-[var(--grafite)]">
+              <p className="text-[17px] leading-[1.6] text-[var(--grafite)]">
                 O certificado autodeclarado fica disponível depois que você concluir todas as aulas,
                 passar na prova final com pelo menos 75%
                 {hasCapstoneRubric
@@ -298,19 +296,21 @@ export const ExamCertificate: React.FC<ExamCertificateProps> = ({
               </p>
             </div>
 
-            <ol className="m-0 list-none divide-y divide-[var(--linha)] border-y border-[var(--linha)] p-0">
+            <ol className="list-none divide-y divide-[var(--linha)] border-y border-[var(--linha)] p-0">
               <li className="flex flex-wrap items-baseline justify-between gap-4 py-5">
-                <div className="min-w-0 space-y-1">
+                <div className="flex min-w-0 flex-col gap-1.5">
                   <div className="text-[18px] font-bold text-[var(--tinta)] tabular-nums">
                     1. Concluir todas as aulas ({completedValidLessons} de {totalLessons})
                   </div>
-                  <p className="m-0 text-[16px] text-[var(--grafite)]">
+                  <p className="text-[16px] text-[var(--grafite)]">
                     {lessonsOk ? (
                       <span className="font-semibold text-[var(--ok-text)]">
                         Todas as aulas concluídas ✓
                       </span>
+                    ) : remainingLessons === 1 ? (
+                      'Falta 1 aula.'
                     ) : (
-                      `Faltam ${Math.max(0, totalLessons - completedValidLessons)} aula(s).`
+                      `Faltam ${remainingLessons} aulas.`
                     )}
                   </p>
                 </div>
@@ -326,11 +326,11 @@ export const ExamCertificate: React.FC<ExamCertificateProps> = ({
               </li>
 
               <li className="flex flex-wrap items-baseline justify-between gap-4 py-5">
-                <div className="min-w-0 space-y-1">
+                <div className="flex min-w-0 flex-col gap-1.5">
                   <div className="text-[18px] font-bold text-[var(--tinta)]">
                     2. Passar na prova final (mínimo de 75%)
                   </div>
-                  <p className="m-0 text-[16px] text-[var(--grafite)]">
+                  <p className="text-[16px] text-[var(--grafite)]">
                     {examOk ? (
                       <span className="font-semibold text-[var(--ok-text)]">
                         Melhor nota: {progress.examBestScore}% (
@@ -356,11 +356,11 @@ export const ExamCertificate: React.FC<ExamCertificateProps> = ({
 
               {hasCapstoneRubric && (
                 <li className="flex flex-wrap items-baseline justify-between gap-4 py-5">
-                  <div className="min-w-0 space-y-1">
+                  <div className="flex min-w-0 flex-col gap-1.5">
                     <div className="text-[18px] font-bold text-[var(--tinta)]">
                       3. Autoavaliar o projeto final na semana 14
                     </div>
-                    <p className="m-0 text-[16px] text-[var(--grafite)] tabular-nums">
+                    <p className="text-[16px] text-[var(--grafite)] tabular-nums">
                       {capstoneOk ? (
                         <span className="font-semibold text-[var(--ok-text)]">
                           Autoavaliação concluída com {capstoneTotalPoints} de 100 pontos ✓
@@ -383,19 +383,19 @@ export const ExamCertificate: React.FC<ExamCertificateProps> = ({
               )}
             </ol>
 
-            <p className="m-0 border-l-[3px] border-[var(--linha-forte)] pl-4 text-[15px] leading-[1.55] text-[var(--grafite)]">
+            <p className="border-l-[3px] border-[var(--linha-forte)] pl-4 text-[15px] leading-[1.55] text-[var(--grafite)]">
               Aviso: quando liberado, o certificado do Axion IA é autodeclarado e gerado localmente
               no seu navegador, sem verificação externa.
             </p>
           </div>
         )
       ) : (
-        <div className="max-w-[68ch] space-y-6">
+        <div className="pilha-bloco max-w-[68ch]">
           {submitted && (
             <div
               role="status"
               aria-live="polite"
-              className={`space-y-3 border-l-[3px] pl-4 py-1 ${
+              className={`flex flex-col gap-3 border-l-[3px] pl-4 py-1 ${
                 scorePct >= 75 ? 'border-[var(--acerto-borda)]' : 'border-[var(--corretor)]'
               }`}
             >
@@ -406,7 +406,7 @@ export const ExamCertificate: React.FC<ExamCertificateProps> = ({
                   ? `Aprovado na prova final: ${scorePct}% (${correctCount} de ${questions.length} acertos).`
                   : `Você acertou ${correctCount} de ${questions.length} (${scorePct}%).`}
               </div>
-              <p className="m-0 text-[16px] leading-[1.55] text-[var(--grafite)]">
+              <p className="text-[16px] leading-[1.55] text-[var(--grafite)]">
                 {scorePct >= 75
                   ? canIssueCertificate
                     ? 'Todos os requisitos foram cumpridos. Seu certificado autodeclarado já pode ser emitido.'
@@ -439,17 +439,18 @@ export const ExamCertificate: React.FC<ExamCertificateProps> = ({
               const chosenOrigIdx = answers[q.id];
               const order = optionOrders[q.id] ?? q.options.map((_, i) => i);
               return (
-                <section key={q.id} className="space-y-3 py-7">
-                  <p className="m-0 text-[15px] text-[var(--grafite)] tabular-nums">
-                    Questão {idx + 1}, semana {q.weekId}, <InlineMathText text={q.topic} /> (
+                <section key={q.id} className="py-7">
+                  <p className="text-[15px] text-[var(--grafite)] tabular-nums">
+                    Questão {idx + 1}, semana {q.weekId},{' '}
+                    <InlineMathText text={formatTopicInline(q.topic)} /> (
                     {q.difficulty.toLowerCase()})
                   </p>
-                  <p className="m-0 text-[18px] font-semibold leading-[1.55] text-[var(--tinta)]">
+                  <p className="mt-2.5 text-[18px] font-semibold leading-[1.55] text-[var(--tinta)]">
                     <InlineMathText text={q.question} />
                   </p>
 
                   <div
-                    className="space-y-2"
+                    className="questao-opcoes"
                     role="group"
                     aria-label={`Alternativas da questão ${idx + 1}`}
                   >
@@ -513,7 +514,7 @@ export const ExamCertificate: React.FC<ExamCertificateProps> = ({
 
                   {submitted && (
                     <p
-                      className="m-0 mt-2 border-l-[3px] border-[var(--linha-forte)] pl-4 text-[16px] leading-[1.55] text-[var(--grafite)]"
+                      className="mt-4 border-l-[3px] border-[var(--linha-forte)] pl-4 text-[16px] leading-[1.55] text-[var(--grafite)]"
                       aria-live="polite"
                     >
                       <strong className="font-bold text-[var(--tinta)]">Explicação:</strong>{' '}

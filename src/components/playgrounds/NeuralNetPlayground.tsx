@@ -249,18 +249,18 @@ export const NeuralNetPlayground: React.FC = () => {
   const currentLoss = lossHistory.length > 0 ? lossHistory[lossHistory.length - 1] : 0.693;
 
   return (
-    <div className="space-y-6">
+    <div className="pilha-bloco">
       <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <div className="space-y-1">
-          <h2 className="m-0 text-[24px] font-extrabold leading-[1.2] text-[var(--tinta)]">
+        <div className="pilha-compacta">
+          <h2 className="text-[24px] font-extrabold leading-[1.2] text-[var(--tinta)]">
             Rede neural (MLP) treinando ao vivo
           </h2>
-          <p className="m-0 max-w-[64ch] text-[16px] leading-[1.6] text-[var(--grafite)]">
+          <p className="max-w-[64ch] text-[16px] leading-[1.6] text-[var(--grafite)]">
             Forward pass e backpropagation rodando a cada época para separar duas classes no plano.
           </p>
         </div>
 
-        <dl className="m-0 flex flex-wrap gap-x-6 gap-y-2 text-[16px] tabular-nums">
+        <dl className="flex flex-wrap gap-x-6 gap-y-2 text-[16px] tabular-nums">
           <div>
             <dt className="inline text-[var(--grafite)]">Época: </dt>
             <dd className="m-0 inline font-bold text-[var(--tinta)]">{epoch}</dd>
@@ -277,7 +277,7 @@ export const NeuralNetPlayground: React.FC = () => {
       </div>
 
       <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-        <div className="space-y-4 lg:col-span-6 min-w-0">
+        <div className="pilha-bloco lg:col-span-6 min-w-0">
           <div className="flex flex-col items-center rounded-[4px] border border-[var(--codigo-borda)] bg-[var(--chart-bg)] p-3">
             <canvas
               ref={canvasRef}
@@ -298,7 +298,7 @@ export const NeuralNetPlayground: React.FC = () => {
             </div>
           </div>
 
-          <div className="border-y border-[var(--linha)] py-3">
+          <div className="border-y border-[var(--linha)] py-4">
             <div className="mb-1.5 flex flex-wrap justify-between gap-2 text-[15px] text-[var(--grafite)]">
               <span className="font-semibold text-[var(--tinta)]">
                 Curva de erro (Binary Cross-Entropy)
@@ -329,7 +329,7 @@ export const NeuralNetPlayground: React.FC = () => {
           </div>
         </div>
 
-        <div className="space-y-5 lg:col-span-6 min-w-0">
+        <div className="pilha-bloco lg:col-span-6 min-w-0">
           <div className="space-y-2">
             <div className="text-[15px] font-bold text-[var(--tinta)]">Conjunto de dados</div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Escolher dataset">
@@ -463,7 +463,7 @@ export const NeuralNetPlayground: React.FC = () => {
             </button>
           </div>
 
-          <div className="space-y-2 border-t border-[var(--linha)] pt-4">
+          <div className="flex flex-col gap-2.5 border-t border-[var(--linha)] pt-5">
             <div className="text-[15px] font-bold text-[var(--tinta)]">
               Equação desta rede (2 → {hiddenSize} → 1)
             </div>
@@ -473,7 +473,7 @@ export const NeuralNetPlayground: React.FC = () => {
                 display
               />
             </div>
-            <p className="m-0 text-[15px] leading-[1.55] text-[var(--grafite)]">
+            <p className="text-[15px] leading-[1.55] text-[var(--grafite)]">
               Teste o conjunto Espiral com 2 neurônios para ver subajuste e depois suba para 10–12
               neurônios com tanh para ver a fronteira dobrar ao redor dos pontos.
             </p>

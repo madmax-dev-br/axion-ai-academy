@@ -70,19 +70,35 @@ export const PlaygroundsHub: React.FC<PlaygroundsHubProps> = ({
   };
 
   return (
-    <div className="space-y-7">
-      <header className="space-y-3">
-        <h1 className="m-0 text-[32px] sm:text-[40px] font-extrabold leading-[1.12] tracking-[-0.015em] text-[var(--tinta)]">
+    <div className="pilha-pagina">
+      <header className="cabecalho-pagina">
+        <h1 className="text-[32px] sm:text-[40px] font-extrabold leading-[1.12] tracking-[-0.015em] text-[var(--tinta)]">
           Simuladores
         </h1>
-        <p className="m-0 max-w-[68ch] text-[17px] leading-[1.6] text-[var(--grafite)]">
+        <p className="max-w-[68ch] text-[17px] leading-[1.6] text-[var(--grafite)]">
           Experimente as contas do curso no navegador, com treino de rede neural ao vivo, mapa de
           atenção e som gerado pela Web Audio API.
         </p>
       </header>
 
+      <div className="seletor-celular">
+        <label htmlFor="select-simulador">Escolher simulador</label>
+        <select
+          id="select-simulador"
+          value={active}
+          onChange={(e) => handleSelect(e.target.value as PlaygroundId)}
+          className="select-nativo"
+        >
+          {PLAYGROUND_LIST.map((pg) => (
+            <option key={pg.id} value={pg.id}>
+              {pg.title} ({pg.weeks})
+            </option>
+          ))}
+        </select>
+      </div>
+
       <div
-        className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+        className="seletor-desktop grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
         role="group"
         aria-label="Escolher simulador"
       >
@@ -107,7 +123,7 @@ export const PlaygroundsHub: React.FC<PlaygroundsHubProps> = ({
         })}
       </div>
 
-      <div className="border-t border-[var(--linha)] pt-7">
+      <div className="border-t border-[var(--linha)] pt-8">
         <Suspense
           fallback={
             <div className="py-12 text-[17px] text-[var(--grafite)]" role="status" aria-live="polite">
