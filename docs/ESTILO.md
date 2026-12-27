@@ -40,6 +40,6 @@ Uma escola, não um painel de software.
 - Cantos de 4px. Sem sombra, desfoque, brilho, gradiente, grade de fundo nem pílula.
 - Sem etiqueta em maiúsculas, sem "A · B · C", sem número em quadradinho, sem ícone ao lado de título. Ícone só em botão cujo significado ele esclarece.
 - Um botão principal por tela (amarelo sobre lousa, ou lousa sobre papel). Os outros são secundários ou links.
-- Sem patente, nível ou foguinho. XP não aparece; progresso é "3 de 57 aulas".
+- Sem patente, nível ou foguinho. XP não aparece; progresso é "3 de 69 aulas".
 - Nome dos botões diz o que acontece: "Rodar o código", "Conferir respostas", "Próxima aula".
 - Contraste AA nos dois temas, foco visível, celular a partir de 360px.

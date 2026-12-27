@@ -20,6 +20,9 @@ await build({ entryPoints: [`src/data/${arquivo ?? 'index.ts'}`], bundle: true, 
 const mod = await import(pathToFileURL(out));
 const arrays = Object.values(mod).filter(Array.isArray);
 const weeks = mod.allWeeks ?? arrays.flat().filter((w) => w?.lessons);
+// Arquivo com aulas soltas (ex.: llmAtencao.ts): agrupa por semana para poder validar.
+const soltas = mod.allWeeks ? [] : Object.values(mod).flat().filter((l) => l?.miniQuiz);
+for (const id of new Set(soltas.map((l) => l.weekId))) weeks.push({ id, soltas: true, lessons: soltas.filter((l) => l.weekId === id) });
 const labs = mod.pythonLabs ?? arrays.flat().filter((l) => l?.testCode);
 const exam = mod.examQuestions ?? arrays.flat().filter((q) => q?.topic && q?.options);
 const lessons = weeks.flatMap((w) => w.lessons.map((l) => ({ ...l, w })));
@@ -37,7 +40,7 @@ for (const l of lessons) {
   for (const r of l.references ?? []) if (!/^https:\/\//.test(r.url)) erro(`${l.id}: url invalida ${r.url}`);
 }
 for (const w of weeks) {
-  w.lessons.forEach((l, i) => l.number !== `${w.id}.${i + 1}` && erro(`${l.id}: numero ${l.number} fora de ordem`));
+  if (!w.soltas) w.lessons.forEach((l, i) => l.number !== `${w.id}.${i + 1}` && erro(`${l.id}: numero ${l.number} fora de ordem`));
   if (!arquivo && !labs.some((x) => x.id === w.pythonLabId)) erro(`semana ${w.id}: lab ausente`);
 }
 
@@ -74,7 +77,7 @@ const walk = (v, p) => {
   } else if (v && typeof v === 'object') for (const k in v) walk(v[k], `${p}.${k}`);
 };
 for (const l of lessons) { const { w, ...r } = l; walk(r, l.id); }
-for (const [k, v] of Object.entries(mod)) if (!/week/i.test(k)) walk(v, k);
+for (const [k, v] of Object.entries(mod)) if (!/week/i.test(k) && !v?.miniQuiz) walk(v, k);
 
 // Python (em paralelo, no maximo 6 processos)
 let rodados = 0, locais = 0, seq = 0;

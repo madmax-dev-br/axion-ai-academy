@@ -14,8 +14,12 @@ async function carregar(fonte, tag) {
   await build({ entryPoints: [e], bundle: false, format: 'esm', outfile: o, logLevel: 'error' });
   return import(o);
 }
-const antes = await carregar(execFileSync('git', ['show', `${BASE}:src/data/${nome}`], { maxBuffer: 5e7 }).toString(), 'a');
 const agora = await carregar(readFileSync(join('src/data', nome), 'utf8'), 'b');
+// Arquivo criado depois da BASE: não há com o que comparar, só mede o estilo.
+let antes = agora;
+try {
+  antes = await carregar(execFileSync('git', ['show', `${BASE}:src/data/${nome}`], { maxBuffer: 5e7, stdio: ['ignore', 'pipe', 'ignore'] }).toString(), 'a');
+} catch { console.log('(arquivo novo: só o estilo é medido)'); }
 const erros = []; const err = (o, m) => erros.push(`${o}: ${m}`);
 const FIXOS = new Set(['id','weekId','number','slug','phase','code','expectedOutput','runtime','language','correctIndex','url','kind','formulaLatex','latex','symbol','starterCode','solutionCode','testCode','mathReminderLatex','durationMin','estimatedHours','maxPoints','pythonLabId','clusterVmId','recommendedPlaygroundId','type','difficulty','accent','xp','category']);
 const TITULO = new Set(['title','analogyTitle']);

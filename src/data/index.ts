@@ -9,15 +9,18 @@ import { pythonLabs as baseLabs } from './pythonLabs';
 import { clusterVms } from './clusterVms';
 import {
   flashcards as baseFlashcards,
-  formulaSheet,
+  formulaSheet as baseFormulas,
   examQuestions as baseExam,
 } from './studyAssets';
-import type { ExamQuestion, Flashcard, PythonLab, Week } from '../types/course';
+import { comAulasLlm } from './llmAulas';
+import { llmExam, llmFlashcards, llmFormulas } from './llmExtras';
+import { llmLabs } from './llmLabs';
+import type { ExamQuestion, Flashcard, FormulaItem, PythonLab, Week } from '../types/course';
 
 const byWeek = <T extends { weekId: number }>(items: T[]): T[] =>
   [...items].sort((a, b) => a.weekId - b.weekId);
 
-export const allWeeks: Week[] = [
+export const allWeeks: Week[] = comAulasLlm([
   ...week0,
   ...weeks1to3,
   ...weeks4to6,
@@ -25,12 +28,14 @@ export const allWeeks: Week[] = [
   ...weeks10to12,
   ...week13,
   ...week14,
-].sort((a, b) => a.id - b.id);
+]).sort((a, b) => a.id - b.id);
 
 export const totalLessonsCount = allWeeks.reduce((sum, w) => sum + w.lessons.length, 0);
 
-export const pythonLabs: PythonLab[] = byWeek([...baseLabs, ...week0Labs, ...week13Labs, ...week14Labs]);
-export const flashcards: Flashcard[] = byWeek([...baseFlashcards, ...week0Flashcards, ...week13Flashcards, ...week14Flashcards]);
-export const examQuestions: ExamQuestion[] = byWeek([...baseExam, ...week0Exam, ...week13Exam, ...week14Exam]);
+export const pythonLabs: PythonLab[] = byWeek([...baseLabs, ...week0Labs, ...week13Labs, ...week14Labs, ...llmLabs]);
+export const flashcards: Flashcard[] = byWeek([...baseFlashcards, ...week0Flashcards, ...week13Flashcards, ...week14Flashcards, ...llmFlashcards]);
+export const examQuestions: ExamQuestion[] = byWeek([...baseExam, ...week0Exam, ...week13Exam, ...week14Exam, ...llmExam]);
 
-export { clusterVms, formulaSheet, capstoneRubric };
+export const formulaSheet: FormulaItem[] = byWeek([...baseFormulas, ...llmFormulas]);
+
+export { clusterVms, capstoneRubric };

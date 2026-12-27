@@ -8,7 +8,7 @@ export const week13: Week[] = [
     title: 'Aplicações com LLMs',
     subtitle:
       'Organizar o contexto, responder usando documentos e controlar agentes com segurança.',
-    estimatedHours: '8–10 horas',
+    estimatedHours: '12–14 horas',
     difficulty: 'Avançado',
     accent: 'emerald',
     mathPrereq:
@@ -18,6 +18,7 @@ export const week13: Week[] = [
       'Construir um sistema de busca em documentos em português e medir recuperação e fidelidade separadamente.',
       'Escrever laços de agentes com registro de passos, memória controlada, limite de execuções e trava de permissões.',
       'Conectar ferramentas externas seguindo a revisão 2026-07-28 do MCP, com proteção contra metadados maliciosos.',
+      'Projetar o harness de um agente, administrar o contexto em tarefas longas e escolher entre modelo geral, vertical e local.',
     ],
     pythonLabId: 'lab-w13',
     lessons: [

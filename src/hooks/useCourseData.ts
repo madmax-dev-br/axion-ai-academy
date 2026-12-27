@@ -43,8 +43,9 @@ export function loadWeeksBundle(): Promise<WeeksBundle> {
       import('../data/weeks10to12'),
       import('../data/week13'),
       import('../data/week14'),
-    ]).then(([w0, w13, w46, w79, w1012, w13new, w14new]) => {
-      const weeks: Week[] = [
+      import('../data/llmAulas'),
+    ]).then(([w0, w13, w46, w79, w1012, w13new, w14new, llm]) => {
+      const weeks: Week[] = llm.comAulasLlm([
         ...w0.week0,
         ...w13.weeks1to3,
         ...w46.weeks4to6,
@@ -52,7 +53,7 @@ export function loadWeeksBundle(): Promise<WeeksBundle> {
         ...w1012.weeks10to12,
         ...w13new.week13,
         ...w14new.week14,
-      ].sort((a, b) => a.id - b.id);
+      ]).sort((a, b) => a.id - b.id);
 
       const totalLessons = weeks.reduce((sum, w) => sum + w.lessons.length, 0);
       const uniqueClusterIds = new Set(weeks.map((w) => w.clusterVmId).filter(Boolean));
@@ -75,8 +76,15 @@ export function loadPythonLabs(): Promise<PythonLab[]> {
       import('../data/week0'),
       import('../data/week13'),
       import('../data/week14'),
-    ]).then(([base, w0, w13, w14]) =>
-      byWeek([...base.pythonLabs, ...w0.week0Labs, ...w13.week13Labs, ...w14.week14Labs])
+      import('../data/llmLabs'),
+    ]).then(([base, w0, w13, w14, llm]) =>
+      byWeek([
+        ...base.pythonLabs,
+        ...w0.week0Labs,
+        ...w13.week13Labs,
+        ...w14.week14Labs,
+        ...llm.llmLabs,
+      ])
     );
   }
   return pythonLabsPromise;
@@ -91,7 +99,9 @@ export function loadClusterVms(): Promise<ClusterVm[]> {
 
 export function loadGlossary(): Promise<GlossaryEntry[]> {
   if (!glossaryPromise) {
-    glossaryPromise = import('../data/glossary').then((m) => m.glossaryEntries);
+    glossaryPromise = Promise.all([import('../data/glossary'), import('../data/llmExtras')]).then(
+      ([m, llm]) => [...m.glossaryEntries, ...llm.llmGlossary]
+    );
   }
   return glossaryPromise;
 }
@@ -104,14 +114,16 @@ export function loadStudyBundle(): Promise<StudyBundle> {
       import('../data/week13'),
       import('../data/week14'),
       loadGlossary(),
-    ]).then(([base, w0, w13, w14, glossary]) => ({
+      import('../data/llmExtras'),
+    ]).then(([base, w0, w13, w14, glossary, llm]) => ({
       flashcards: byWeek([
         ...base.flashcards,
         ...w0.week0Flashcards,
         ...w13.week13Flashcards,
         ...w14.week14Flashcards,
+        ...llm.llmFlashcards,
       ]),
-      formulaSheet: base.formulaSheet,
+      formulaSheet: byWeek([...base.formulaSheet, ...llm.llmFormulas]),
       glossary,
     }));
   }
@@ -125,12 +137,14 @@ export function loadExamQuestions(): Promise<ExamQuestion[]> {
       import('../data/week0'),
       import('../data/week13'),
       import('../data/week14'),
-    ]).then(([base, w0, w13, w14]) =>
+      import('../data/llmExtras'),
+    ]).then(([base, w0, w13, w14, llm]) =>
       byWeek([
         ...base.examQuestions,
         ...w0.week0Exam,
         ...w13.week13Exam,
         ...w14.week14Exam,
+        ...llm.llmExam,
       ])
     );
   }

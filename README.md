@@ -2,16 +2,16 @@
 
 Curso aberto de inteligência artificial em português: https://madmax-dev-br.github.io/axion-ai-academy/
 
-São 57 aulas em 15 semanas (0 a 14). Quem começa precisa saber somar e multiplicar. O curso ensina o resto: Python, a matemática necessária, aprendizado de máquina, redes neurais, Transformers, geração de imagem e áudio, RAG, agentes e como colocar um modelo em produção.
+São 69 aulas em 15 semanas (0 a 14). Quem começa precisa saber somar e multiplicar. O curso ensina o resto: Python, a matemática necessária, aprendizado de máquina, redes neurais, Transformers, LLMs atuais (atenção econômica, MoE, prefill, janela de contexto, modelos locais, harness), geração de imagem e áudio, RAG, agentes e como colocar um modelo em produção.
 
 ## O que tem
 
 - Aulas com exemplo resolvido passo a passo, código que roda na página, exercícios com solução e quiz.
-- 15 exercícios de Python com testes automáticos, executados no navegador.
+- 17 exercícios de Python com testes automáticos, executados no navegador.
 - 6 simuladores visuais, entre eles uma rede neural treinando ao vivo e um mapa de atenção.
 - 6 terminais de cluster simulados, com saídas gravadas, para treinar diagnóstico. Não são máquinas reais.
 - Cartões de revisão espaçada, folha de fórmulas e glossário.
-- Prova final com 48 questões, projeto final e um certificado autodeclarado, sem verificação externa.
+- Prova final com 56 questões, projeto final e um certificado autodeclarado, sem verificação externa.
 
 O progresso fica salvo no navegador e pode ser exportado.
 
