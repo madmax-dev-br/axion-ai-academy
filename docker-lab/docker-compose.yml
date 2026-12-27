@@ -1,0 +1,8 @@
+services:
+  axion-ml-vm:
+    build: .
+    container_name: axion-ai-ml-vm
+    volumes:
+      - ./labs:/workspace/labs
+    tty: true
+    stdin_open: true
