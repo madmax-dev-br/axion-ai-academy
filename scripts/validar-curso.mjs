@@ -21,7 +21,7 @@ const mod = await import(pathToFileURL(out));
 const arrays = Object.values(mod).filter(Array.isArray);
 const weeks = mod.allWeeks ?? arrays.flat().filter((w) => w?.lessons);
 const labs = mod.pythonLabs ?? arrays.flat().filter((l) => l?.testCode);
-const exam = mod.examQuestions ?? [];
+const exam = mod.examQuestions ?? arrays.flat().filter((q) => q?.topic && q?.options);
 const lessons = weeks.flatMap((w) => w.lessons.map((l) => ({ ...l, w })));
 
 // Esquema

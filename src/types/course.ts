@@ -15,10 +15,12 @@ export type PlaygroundId =
   | 'scaling-kv';
 
 export type CoursePhase =
+  | 'Nivelamento'
   | 'Fundações'
   | 'Deep Learning'
   | 'LLMs & Transformers'
-  | 'Multimodal, Áudio & Fronteira';
+  | 'Multimodal, Áudio & Fronteira'
+  | 'Aplicações & Produção';
 
 export type Difficulty = 'Iniciante' | 'Intermediário' | 'Avançado' | 'Fronteira';
 
@@ -60,6 +62,28 @@ export interface CodeExample {
   description: string;
   code: string;
   expectedOutput: string;
+  /** 'local' = exige pacote/hardware fora do navegador (ex.: PyTorch); padrão 'pyodide'. */
+  runtime?: 'pyodide' | 'local';
+}
+
+export interface LessonReference {
+  title: string;
+  url: string;
+  kind: 'paper' | 'docs' | 'livro' | 'curso' | 'artigo';
+}
+
+export interface LessonExercise {
+  prompt: string; // aceita $math$ e markdown inline
+  hint?: string;
+  solution: string;
+}
+
+export interface CapstoneCriterion {
+  id: string;
+  title: string;
+  description: string;
+  maxPoints: number; // a soma dos critérios deve ser 100
+  levels: { points: number; description: string }[];
 }
 
 export interface MiniQuizItem {
@@ -90,6 +114,8 @@ export interface Lesson {
     reality: string;
   }[];
   miniQuiz: MiniQuizItem[];
+  references?: LessonReference[];
+  exercises?: LessonExercise[];
 }
 
 export interface Week {
@@ -246,6 +272,7 @@ export interface UserProgress {
   >;
   examBestScore: number | null;
   examPassed: boolean;
+  capstoneScores?: Record<string, number>; // criterionId -> pontos
   learnerName: string;
   xp: number;
 }
