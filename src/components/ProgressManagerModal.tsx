@@ -1,10 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import type { UserProgress } from '../types/course';
+import type { Conta } from '../conta/useConta';
+import { ContaGoogle } from './ContaGoogle';
 
 interface ProgressManagerModalProps {
   open: boolean;
   progress: UserProgress;
+  conta: Conta;
   onClose: () => void;
   onExportJson: () => string;
   onImportJson: (raw: string) => { ok: true } | { ok: false; error: string };
@@ -14,6 +17,7 @@ interface ProgressManagerModalProps {
 export const ProgressManagerModal: React.FC<ProgressManagerModalProps> = ({
   open,
   progress,
+  conta,
   onClose,
   onExportJson,
   onImportJson,
@@ -63,7 +67,7 @@ export const ProgressManagerModal: React.FC<ProgressManagerModalProps> = ({
       const content = typeof reader.result === 'string' ? reader.result : '';
       const res = onImportJson(content);
       if (res.ok) {
-        setFeedback({ kind: 'ok', text: 'Progresso validado e restaurado neste navegador.' });
+        setFeedback({ kind: 'ok', text: 'Progresso validado e restaurado.' });
         setConfirmReset(false);
       } else {
         setFeedback({ kind: 'err', text: res.error });
@@ -81,7 +85,9 @@ export const ProgressManagerModal: React.FC<ProgressManagerModalProps> = ({
     setConfirmReset(false);
     setFeedback({
       kind: 'ok',
-      text: 'Todo o progresso salvo neste navegador foi apagado.',
+      text: conta.usuario
+        ? 'Todo o progresso foi apagado neste navegador e na sua conta.'
+        : 'Todo o progresso salvo neste navegador foi apagado.',
     });
   };
 
@@ -92,16 +98,16 @@ export const ProgressManagerModal: React.FC<ProgressManagerModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#0c241e]/65 p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Gerenciar progresso salvo no navegador"
+      aria-label="Conta e progresso"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-[4px] border-2 border-[var(--linha-forte)] bg-[var(--papel)] text-[var(--tinta)]"
+        className="max-h-full w-full max-w-lg overflow-y-auto rounded-[4px] border-2 border-[var(--linha-forte)] bg-[var(--papel)] text-[var(--tinta)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 border-b border-[var(--linha)] px-5 py-4">
           <h2 className="m-0 text-[20px] font-extrabold leading-[1.25] text-[var(--tinta)]">
-            Progresso salvo
+            Conta e progresso
           </h2>
           <button
             type="button"
@@ -114,13 +120,7 @@ export const ProgressManagerModal: React.FC<ProgressManagerModalProps> = ({
         </div>
 
         <div className="pilha-bloco p-5">
-          <p className="text-[16px] leading-[1.55] text-[var(--grafite)]">
-            Seu progresso fica salvo só neste navegador (
-            <code className="rounded-[4px] border border-[var(--linha)] bg-[var(--inline-code-bg)] px-1.5 py-0.5 font-mono text-[0.9em] text-[var(--tinta)]">
-              localStorage
-            </code>
-            ). Exporte um arquivo JSON para guardar uma cópia ou continuar em outro aparelho.
-          </p>
+          <ContaGoogle conta={conta} />
 
           <dl className="grid grid-cols-3 gap-4 border-y border-[var(--linha)] py-4 text-left">
             <div>
@@ -196,7 +196,7 @@ export const ProgressManagerModal: React.FC<ProgressManagerModalProps> = ({
                 <p className="text-[15px] leading-[1.55] text-[var(--tinta)]">
                   Confirme antes de apagar. Esta ação remove aulas concluídas, notas de quizzes e
                   da prova final, autoavaliação do projeto final, cartões de revisão e rascunhos de
-                  código. Exporte uma cópia antes se quiser guardar.
+                  código{conta.usuario ? ', aqui e na sua conta' : ''}. Exporte uma cópia antes se quiser guardar.
                 </p>
                 <div className="flex flex-wrap gap-2.5">
                   <button

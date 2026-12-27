@@ -1,0 +1,6 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "progresso", "fieldPath": "progresso", "indexes": [] }
+  ]
+}

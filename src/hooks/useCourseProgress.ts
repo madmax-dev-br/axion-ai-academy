@@ -566,6 +566,7 @@ export function useCourseProgress() {
 
   return {
     progress,
+    setProgress,
     theme,
     toggleTheme,
     toggleLessonComplete,
