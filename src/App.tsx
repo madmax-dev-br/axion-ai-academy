@@ -3,6 +3,7 @@ import { Search, Sun, Moon, Menu, X } from 'lucide-react';
 import type { AppTab, PlaygroundId } from './types/course';
 import { useCourseProgress } from './hooks/useCourseProgress';
 import { useConta } from './conta/useConta';
+import { ProgressManagerModal } from './components/ProgressManagerModal';
 import {
   parseHashRoute,
   buildHashRoute,
@@ -39,9 +40,6 @@ const ExamCertificate = lazy(() =>
 );
 const GlobalSearchModal = lazy(() =>
   import('./components/GlobalSearchModal').then((m) => ({ default: m.GlobalSearchModal }))
-);
-const ProgressManagerModal = lazy(() =>
-  import('./components/ProgressManagerModal').then((m) => ({ default: m.ProgressManagerModal }))
 );
 
 const NAV_ITEMS: { id: AppTab; label: string }[] = [

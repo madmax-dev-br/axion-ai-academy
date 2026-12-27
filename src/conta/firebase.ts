@@ -42,7 +42,7 @@ const db = getFirestore(app);
 
 if (import.meta.env.VITE_FIREBASE_EMULADOR === '1') {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-  connectFirestoreEmulator(db, '127.0.0.1', 8085);
+  connectFirestoreEmulator(db, '127.0.0.1', 8086);
 }
 
 function provedorGoogle() {
