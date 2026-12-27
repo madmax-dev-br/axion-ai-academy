@@ -8,8 +8,7 @@ interface MathProps {
 }
 
 /**
- * Removes redundant numeric prefixes such as "1. " or "2. " from section titles
- * because the UI already renders numbered badges.
+ * Removes redundant numeric prefixes such as "1. " or "2. " from section titles.
  */
 export function stripLeadingNumber(title: string): string {
   return title.replace(/^\s*\d+\.\s+/, '');
@@ -32,7 +31,7 @@ export const MathFormula: React.FC<MathProps> = ({ latex, display = false, class
   if (display) {
     return (
       <div
-        className={`my-2 overflow-x-auto py-1 text-center ${className}`}
+        className={`my-2 max-w-full overflow-x-auto overflow-y-hidden py-1 text-center ${className}`}
         dangerouslySetInnerHTML={{ __html: html }}
       />
     );
@@ -40,7 +39,7 @@ export const MathFormula: React.FC<MathProps> = ({ latex, display = false, class
 
   return (
     <span
-      className={`inline-block align-baseline ${className}`}
+      className={`align-baseline ${className}`}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
@@ -72,7 +71,7 @@ export function renderInlineTokens(text: string): React.ReactNode[] {
       parts.push(
         <code
           key={`c-${keyIdx++}`}
-          className="rounded bg-indigo-500/15 px-1.5 py-0.5 text-[0.88em] font-mono text-cyan-400 border border-indigo-500/20"
+          className="rounded-[4px] bg-[var(--inline-code-bg)] px-1.5 py-0.5 text-[0.88em] font-mono text-[var(--tinta)] border border-[var(--linha)]"
         >
           {inner}
         </code>
@@ -89,7 +88,7 @@ export function renderInlineTokens(text: string): React.ReactNode[] {
             href={linkMatch[2]}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-cyan-400 underline decoration-cyan-400/40 underline-offset-2 hover:text-cyan-300"
+            className="text-[var(--caneta)] underline underline-offset-[3px] hover:opacity-80"
           >
             {renderInlineTokens(linkMatch[1])}
           </a>
@@ -100,14 +99,14 @@ export function renderInlineTokens(text: string): React.ReactNode[] {
     } else if (token.startsWith('**') && token.endsWith('**')) {
       const inner = token.slice(2, -2);
       parts.push(
-        <strong key={`b-${keyIdx++}`} className="font-semibold text-primary">
+        <strong key={`b-${keyIdx++}`} className="font-bold text-[var(--tinta)]">
           {renderInlineTokens(inner)}
         </strong>
       );
     } else if (token.startsWith('*') && token.endsWith('*') && token.length > 2) {
       const inner = token.slice(1, -1);
       parts.push(
-        <em key={`i-${keyIdx++}`} className="italic text-primary/90">
+        <em key={`i-${keyIdx++}`} className="italic">
           {renderInlineTokens(inner)}
         </em>
       );
@@ -344,15 +343,11 @@ function parseRichText(text: string): RichBlock[] {
       continue;
     }
 
-    // First handle top-level blockquotes that may contain $$...$$ inside them
-    // by scanning line-by-line only when not inside a display-math block
     const displayRegex = /\$\$([\s\S]+?)\$\$/g;
-    // Check if there are blockquotes wrapping display math; if so, parse lines first only when needed
     const lines = seg.content.split('\n');
     const hasQuotedMath = lines.some((l) => /^>\s*\$\$/.test(l.trim()));
 
     if (hasQuotedMath) {
-      // Split into blockquote chunks vs regular chunks before extracting $$...$$
       let idx = 0;
       while (idx < lines.length) {
         if (lines[idx].trim().startsWith('>')) {
@@ -408,7 +403,7 @@ function parseRichText(text: string): RichBlock[] {
  * Renders rich multi-paragraph text with:
  * - fenced ```code``` blocks
  * - $$display math$$ blocks
- * - ordered (<ol>) and unordered (<ul>) lists (even directly after an introductory sentence)
+ * - ordered (<ol>) and unordered (<ul>) lists
  * - simple Markdown tables (| col | col |)
  * - blockquotes (> ...)
  * - inline $math$, **bold**, *italic*, `code`, and https links
@@ -420,21 +415,21 @@ export const RichMathText: React.FC<{ text: string; className?: string }> = ({
   const blocks = useMemo(() => parseRichText(text), [text]);
 
   return (
-    <div className={`space-y-3.5 leading-relaxed ${className}`}>
+    <div className={`space-y-4 leading-[1.6] ${className}`}>
       {blocks.map((block, idx) => {
         switch (block.kind) {
           case 'code':
             return (
               <div
                 key={`code-${idx}`}
-                className="rounded-2xl bg-[#090d16] border border-slate-800 overflow-hidden"
+                className="codigo-caixa rounded-[4px] bg-[var(--codigo-bg)] border border-[var(--codigo-borda)] overflow-hidden"
               >
                 {block.lang && (
-                  <div className="px-3.5 py-1.5 text-[10px] font-mono uppercase tracking-wider text-slate-400 bg-[#0e1422] border-b border-slate-800">
+                  <div className="px-4 py-1.5 text-[15px] font-mono text-[var(--codigo-suave)] bg-[var(--codigo-cabecalho)] border-b border-[var(--codigo-borda)]">
                     {block.lang}
                   </div>
                 )}
-                <pre className="p-3.5 font-mono text-xs text-slate-200 overflow-x-auto leading-relaxed">
+                <pre className="p-4 font-mono text-[15px] text-[var(--codigo-texto)] overflow-x-auto leading-[1.55]">
                   <code>{block.content}</code>
                 </pre>
               </div>
@@ -444,7 +439,7 @@ export const RichMathText: React.FC<{ text: string; className?: string }> = ({
             return (
               <div
                 key={`dm-${idx}`}
-                className="rounded-xl bg-elevated/80 border border-subtle px-4 py-3 overflow-x-auto"
+                className="my-4 max-w-full overflow-x-auto overflow-y-hidden border-y border-[var(--linha)] py-3 px-2"
               >
                 <MathFormula latex={block.content} display />
               </div>
@@ -452,11 +447,11 @@ export const RichMathText: React.FC<{ text: string; className?: string }> = ({
 
           case 'heading':
             return block.level === 3 ? (
-              <h3 key={`h3-${idx}`} className="text-base font-bold text-primary pt-1">
+              <h3 key={`h3-${idx}`} className="pt-3 text-[21px] font-bold leading-[1.3] text-[var(--tinta)]">
                 {renderInlineTokens(block.content)}
               </h3>
             ) : (
-              <h4 key={`h4-${idx}`} className="text-sm font-bold text-primary pt-1">
+              <h4 key={`h4-${idx}`} className="pt-2 text-[19px] font-bold leading-[1.35] text-[var(--tinta)]">
                 {renderInlineTokens(block.content)}
               </h4>
             );
@@ -465,7 +460,7 @@ export const RichMathText: React.FC<{ text: string; className?: string }> = ({
             return (
               <blockquote
                 key={`bq-${idx}`}
-                className="rounded-r-xl border-l-4 border-indigo-400/70 bg-elevated/60 px-4 py-3"
+                className="border-l-[3px] border-[var(--linha-forte)] pl-4 py-1 text-[var(--grafite)]"
               >
                 <RichMathText text={block.content} />
               </blockquote>
@@ -473,14 +468,10 @@ export const RichMathText: React.FC<{ text: string; className?: string }> = ({
 
           case 'ul':
             return (
-              <ul key={`ul-${idx}`} className="space-y-2 pl-1">
+              <ul key={`ul-${idx}`} className="list-disc pl-6 space-y-2">
                 {block.items.map((item, itemIdx) => (
-                  <li key={itemIdx} className="flex items-start gap-2.5 text-secondary">
-                    <span
-                      aria-hidden="true"
-                      className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400"
-                    />
-                    <span className="min-w-0 flex-1">{renderInlineTokens(item)}</span>
+                  <li key={itemIdx} className="min-w-0">
+                    {renderInlineTokens(item)}
                   </li>
                 ))}
               </ul>
@@ -488,13 +479,13 @@ export const RichMathText: React.FC<{ text: string; className?: string }> = ({
 
           case 'ol':
             return (
-              <ol key={`ol-${idx}`} className="space-y-2 pl-1">
+              <ol key={`ol-${idx}`} className="list-none pl-0 space-y-2">
                 {block.items.map((item, itemIdx) => (
-                  <li key={itemIdx} className="flex items-start gap-2.5 text-secondary">
-                    <span className="mt-0.5 flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-md bg-indigo-500/15 px-1 font-mono text-[11px] font-bold text-indigo-300 border border-indigo-500/25">
-                      {item.num}
+                  <li key={itemIdx} className="grid grid-cols-[auto_1fr] gap-x-2.5">
+                    <span className="tabular-nums font-semibold text-[var(--grafite)]">
+                      {item.num}.
                     </span>
-                    <span className="min-w-0 flex-1">{renderInlineTokens(item.text)}</span>
+                    <span className="min-w-0">{renderInlineTokens(item.text)}</span>
                   </li>
                 ))}
               </ol>
@@ -502,13 +493,10 @@ export const RichMathText: React.FC<{ text: string; className?: string }> = ({
 
           case 'table':
             return (
-              <div
-                key={`tbl-${idx}`}
-                className="overflow-x-auto rounded-xl border border-subtle bg-elevated/40"
-              >
-                <table className="w-full border-collapse text-xs sm:text-sm">
+              <div key={`tbl-${idx}`} className="max-w-full overflow-x-auto my-2">
+                <table className="w-full border-collapse text-[16px] leading-[1.5]">
                   <thead>
-                    <tr className="bg-elevated border-b border-subtle">
+                    <tr>
                       {block.headers.map((header, hIdx) => {
                         const align = block.alignments[hIdx] || 'left';
                         const alignCls =
@@ -520,7 +508,7 @@ export const RichMathText: React.FC<{ text: string; className?: string }> = ({
                         return (
                           <th
                             key={hIdx}
-                            className={`px-3.5 py-2.5 font-semibold text-primary whitespace-nowrap ${alignCls}`}
+                            className={`border-b-2 border-[var(--linha-forte)] py-2.5 pr-4 font-extrabold text-[var(--tinta)] whitespace-nowrap ${alignCls}`}
                           >
                             {renderInlineTokens(header)}
                           </th>
@@ -528,9 +516,9 @@ export const RichMathText: React.FC<{ text: string; className?: string }> = ({
                       })}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-700/30">
+                  <tbody>
                     {block.rows.map((row, rIdx) => (
-                      <tr key={rIdx} className="hover:bg-elevated/50 transition-colors">
+                      <tr key={rIdx}>
                         {block.headers.map((_, cIdx) => {
                           const align = block.alignments[cIdx] || 'left';
                           const alignCls =
@@ -540,7 +528,10 @@ export const RichMathText: React.FC<{ text: string; className?: string }> = ({
                               ? 'text-right'
                               : 'text-left';
                           return (
-                            <td key={cIdx} className={`px-3.5 py-2 text-secondary ${alignCls}`}>
+                            <td
+                              key={cIdx}
+                              className={`border-b border-[var(--linha)] py-2.5 pr-4 align-top ${alignCls}`}
+                            >
                               {renderInlineTokens(row[cIdx] ?? '')}
                             </td>
                           );
@@ -553,11 +544,7 @@ export const RichMathText: React.FC<{ text: string; className?: string }> = ({
             );
 
           case 'paragraph':
-            return (
-              <p key={`p-${idx}`} className="text-secondary">
-                {renderInlineTokens(block.content)}
-              </p>
-            );
+            return <p key={`p-${idx}`}>{renderInlineTokens(block.content)}</p>;
         }
       })}
     </div>

@@ -1,23 +1,7 @@
-import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
-import {
-  Sparkles,
-  Home,
-  BookOpen,
-  Cpu,
-  Terminal,
-  Brain,
-  GraduationCap,
-  Sun,
-  Moon,
-  Flame,
-  Menu,
-  X,
-  Search,
-  Database,
-  Loader2,
-} from 'lucide-react';
+import { useState, useEffect, useCallback, Suspense, lazy } from 'react';
+import { Search, Save, Sun, Moon, Menu, X } from 'lucide-react';
 import type { AppTab, PlaygroundId } from './types/course';
-import { useCourseProgress, getRankForXp } from './hooks/useCourseProgress';
+import { useCourseProgress } from './hooks/useCourseProgress';
 import {
   parseHashRoute,
   buildHashRoute,
@@ -59,24 +43,17 @@ const ProgressManagerModal = lazy(() =>
   import('./components/ProgressManagerModal').then((m) => ({ default: m.ProgressManagerModal }))
 );
 
-const NAV_ITEMS: {
-  id: AppTab;
-  label: string;
-  mobileLabel: string;
-  icon: React.ComponentType<{ className?: string }>;
-}[] = [
-  { id: 'home', label: 'Início', mobileLabel: 'Início', icon: Home },
-  { id: 'curriculum', label: 'Trilha', mobileLabel: 'Trilha de Aulas', icon: BookOpen },
-  { id: 'playgrounds', label: 'Playgrounds', mobileLabel: 'Playgrounds Visuais', icon: Cpu },
-  { id: 'vm', label: 'Labs', mobileLabel: 'Labs Python & Simuladores', icon: Terminal },
-  { id: 'study', label: 'Estudo', mobileLabel: 'Flashcards, Fórmulas & Glossário', icon: Brain },
-  { id: 'exam', label: 'Exame', mobileLabel: 'Exame & Certificado', icon: GraduationCap },
+const NAV_ITEMS: { id: AppTab; label: string }[] = [
+  { id: 'curriculum', label: 'Aulas' },
+  { id: 'vm', label: 'Exercícios' },
+  { id: 'playgrounds', label: 'Simuladores' },
+  { id: 'study', label: 'Revisão' },
+  { id: 'exam', label: 'Prova final' },
 ];
 
 const ViewLoader = ({ message }: { message: string }) => (
-  <div className="rounded-3xl bg-surface border border-subtle p-12 flex items-center justify-center gap-3 text-sm text-secondary">
-    <Loader2 className="h-5 w-5 animate-spin text-indigo-400" />
-    <span>{message}</span>
+  <div className="larg py-14 text-[17px] text-[var(--grafite)]" role="status" aria-live="polite">
+    {message}
   </div>
 );
 
@@ -143,7 +120,16 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [progressModalOpen, setProgressModalOpen] = useState(false);
 
-  // Lazy-loaded data bundles (A14)
+  // Sync dark theme class and browser theme-color meta tag
+  useEffect(() => {
+    document.documentElement.classList.toggle('theme-dark', theme === 'dark');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', theme === 'dark' ? '#12362c' : '#ffffff');
+    }
+  }, [theme]);
+
+  // Lazy-loaded data bundles
   const weeksQuery = useAsyncData(loadWeeksBundle, true);
   const pythonLabsQuery = useAsyncData(
     loadPythonLabs,
@@ -164,7 +150,7 @@ export default function App() {
   const totalClusterVmsCount =
     clusterVmsQuery.data?.length ?? weeksQuery.data?.totalClusterVmsEstimate ?? 0;
 
-  // Resolve initial/hash lessonId or weekId once weeks finish loading (handling weekId === 0 safely)
+  // Resolve initial/hash lessonId or weekId once weeks finish loading
   useEffect(() => {
     if (allWeeks.length === 0) return;
 
@@ -193,13 +179,11 @@ export default function App() {
       return;
     }
 
-    // Ensure currently selected week/lesson actually exists in loaded weeks
     const currentWeekExists = allWeeks.find((w) => w.id === selectedWeekId);
     const currentLessonExists = currentWeekExists?.lessons.find(
       (l) => l.id === selectedLessonId
     );
     if (!currentWeekExists || !currentLessonExists) {
-      // Try lastLessonId saved in localStorage first
       if (progress.lastLessonId) {
         for (const w of allWeeks) {
           const found = w.lessons.find((l) => l.id === progress.lastLessonId);
@@ -226,7 +210,7 @@ export default function App() {
     setLastOpenedLesson,
   ]);
 
-  // Listen for browser Back/Forward and manual hash edits (A2)
+  // Listen for browser Back/Forward and manual hash edits
   useEffect(() => {
     const onHashChange = () => {
       const parsed = parseHashRoute(window.location.hash);
@@ -272,7 +256,7 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, [allWeeks, setLastOpenedLesson]);
 
-  // Global Cmd/Ctrl+K shortcut for search (A16)
+  // Global Cmd/Ctrl+K shortcut for search
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -283,8 +267,6 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
-
-  const rank = getRankForXp(progress.xp);
 
   const handleOpenWeek = useCallback(
     (weekId: number, lessonId?: string) => {
@@ -402,37 +384,33 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  return (
-    <div className="min-h-screen bg-canvas text-primary flex flex-col overflow-x-clip">
-      {/* Top Sticky Header — compact layout avoids horizontal overflow at ~1016px (A12) */}
-      <header className="no-print sticky top-0 z-40 border-b border-subtle bg-canvas/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 h-16 min-w-0">
-          {/* Brand */}
-          <button
-            type="button"
-            onClick={() => handleNavClick('home')}
-            className="flex items-center gap-2 text-left group shrink-0"
-          >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 text-white shadow-lg shadow-indigo-500/25">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="text-sm font-extrabold tracking-tight text-primary leading-none whitespace-nowrap">
-                AXION <span className="text-indigo-400">IA</span>
-              </div>
-              <div className="hidden xl:block text-[10px] font-mono text-muted leading-none mt-1 whitespace-nowrap">
-                DO ZERO À PRODUÇÃO
-              </div>
-            </div>
-          </button>
+  const mainClassName =
+    activeTab === 'home'
+      ? 'w-full flex-1'
+      : activeTab === 'curriculum'
+      ? 'mx-auto w-full max-w-[1260px] flex-1 px-4 sm:px-6 py-8 sm:py-10'
+      : 'larg w-full flex-1 py-8 sm:py-10';
 
-          {/* Desktop Navigation */}
+  return (
+    <div className="min-h-screen bg-[var(--papel)] text-[var(--tinta)] flex flex-col overflow-x-clip">
+      <header className="no-print border-b border-[var(--linha)] bg-[var(--papel)]">
+        <div className="larg flex items-center gap-4 sm:gap-6 py-3.5">
+          <a
+            href="#/"
+            onClick={(e) => {
+              e.preventDefault();
+              handleNavClick('home');
+            }}
+            className="mr-auto text-[22px] font-extrabold leading-none tracking-[-0.01em] text-[var(--tinta)] no-underline hover:underline underline-offset-4 whitespace-nowrap"
+          >
+            Axion IA
+          </a>
+
           <nav
             aria-label="Navegação principal"
-            className="hidden lg:flex items-center gap-0.5 rounded-2xl bg-surface p-1 border border-subtle min-w-0"
+            className="hidden md:flex items-baseline gap-5 lg:gap-7 text-[17px]"
           >
             {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
               const isActive = activeTab === item.id;
               return (
                 <button
@@ -440,68 +418,55 @@ export default function App() {
                   key={item.id}
                   aria-current={isActive ? 'page' : undefined}
                   onClick={() => handleNavClick(item.id)}
-                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 xl:px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`cursor-pointer whitespace-nowrap bg-transparent border-0 p-0 text-[var(--tinta)] ${
                     isActive
-                      ? 'bg-indigo-600 text-white shadow'
-                      : 'text-secondary hover:text-primary hover:bg-elevated'
+                      ? 'font-bold underline decoration-2 underline-offset-[6px]'
+                      : 'hover:underline underline-offset-[6px]'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span>{item.label}</span>
+                  {item.label}
                 </button>
               );
             })}
           </nav>
 
-          {/* Right Status: Search + Progress + XP + Theme + Mobile Menu */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              aria-label="Buscar aulas, conceitos e glossário (Ctrl+K)"
+              aria-label="Buscar no curso (Ctrl+K)"
               title="Buscar no curso (Ctrl+K)"
-              className="flex h-9 items-center gap-1.5 rounded-xl bg-surface hover:bg-elevated px-2.5 border border-subtle text-xs text-secondary hover:text-primary transition"
+              className="flex h-10 w-10 items-center justify-center rounded-[4px] text-[var(--grafite)] hover:text-[var(--tinta)] hover:bg-[var(--papel-suave)] cursor-pointer"
             >
-              <Search className="h-4 w-4 shrink-0" />
-              <span className="hidden xl:inline font-medium">Buscar</span>
-              <kbd className="hidden 2xl:inline rounded bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-muted border border-subtle">
-                ⌘K
-              </kbd>
+              <Search className="h-[19px] w-[19px]" aria-hidden="true" />
             </button>
 
             <button
               type="button"
               onClick={() => setProgressModalOpen(true)}
-              aria-label="Gerenciar progresso local (exportar, importar, zerar)"
-              title="Backup e gerenciamento do progresso"
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-surface hover:bg-elevated border border-subtle text-secondary hover:text-primary transition"
+              aria-label="Progresso salvo (exportar, importar ou zerar)"
+              title="Progresso salvo"
+              className="flex h-10 w-10 items-center justify-center rounded-[4px] text-[var(--grafite)] hover:text-[var(--tinta)] hover:bg-[var(--papel-suave)] cursor-pointer"
             >
-              <Database className="h-4 w-4" />
+              <Save className="h-[19px] w-[19px]" aria-hidden="true" />
             </button>
-
-            <div
-              className="hidden md:flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-surface px-2.5 py-1.5 border border-subtle text-xs"
-              title={`Patente: ${rank.title}`}
-            >
-              <Flame className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-              <span className="font-mono font-bold text-primary">{progress.xp} XP</span>
-              <span className="hidden 2xl:inline text-[11px] text-muted border-l border-subtle pl-2">
-                {rank.title}
-              </span>
-            </div>
 
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label="Alternar tema claro/escuro"
-              title={
-                theme === 'dark'
-                  ? 'Mudar para Modo Caderno (Claro)'
-                  : 'Mudar para Modo Estúdio (Escuro)'
+              aria-label={
+                theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'
               }
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-surface hover:bg-elevated border border-subtle text-secondary hover:text-primary transition"
+              title={
+                theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'
+              }
+              className="flex h-10 w-10 items-center justify-center rounded-[4px] text-[var(--grafite)] hover:text-[var(--tinta)] hover:bg-[var(--papel-suave)] cursor-pointer"
             >
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              {theme === 'dark' ? (
+                <Sun className="h-[19px] w-[19px]" aria-hidden="true" />
+              ) : (
+                <Moon className="h-[19px] w-[19px]" aria-hidden="true" />
+              )}
             </button>
 
             <button
@@ -509,52 +474,64 @@ export default function App() {
               onClick={() => setMobileNavOpen((o) => !o)}
               aria-label={mobileNavOpen ? 'Fechar menu' : 'Abrir menu'}
               aria-expanded={mobileNavOpen}
-              className="lg:hidden flex h-9 w-9 items-center justify-center rounded-xl bg-surface border border-subtle text-primary"
+              aria-controls="menu-navegacao-celular"
+              className="md:hidden flex h-10 w-10 items-center justify-center rounded-[4px] text-[var(--tinta)] hover:bg-[var(--papel-suave)] cursor-pointer"
             >
-              {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {mobileNavOpen ? (
+                <X className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>
 
-        {/* Mobile Nav Drawer */}
         {mobileNavOpen && (
-          <div className="lg:hidden border-t border-subtle bg-surface px-4 py-3 space-y-1">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  type="button"
-                  key={item.id}
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => handleNavClick(item.id)}
-                  className={`w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
-                    isActive
-                      ? 'bg-indigo-600 text-white'
-                      : 'text-secondary hover:bg-elevated hover:text-primary'
-                  }`}
-                >
-                  <Icon className="h-4 w-4" />
-                  {item.mobileLabel}
-                </button>
-              );
-            })}
-          </div>
+          <nav
+            id="menu-navegacao-celular"
+            aria-label="Navegação principal"
+            className="md:hidden border-t border-[var(--linha)] bg-[var(--papel)]"
+          >
+            <div className="larg py-3 flex flex-wrap gap-x-5 gap-y-2 text-[17px]">
+              {NAV_ITEMS.map((item) => {
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    type="button"
+                    key={item.id}
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={() => handleNavClick(item.id)}
+                    className={`py-1 cursor-pointer bg-transparent border-0 text-[var(--tinta)] ${
+                      isActive
+                        ? 'font-bold underline decoration-2 underline-offset-[5px]'
+                        : 'hover:underline underline-offset-[5px]'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
         )}
       </header>
 
-      {/* Main Content Container */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 py-6 sm:py-8">
+      <main className={mainClassName}>
         {weeksQuery.error && (
-          <div className="rounded-2xl bg-rose-500/15 border border-rose-500/40 p-5 text-sm text-rose-200">
-            Erro ao carregar o conteúdo do curso: {weeksQuery.error}
+          <div
+            role="alert"
+            className="larg my-6"
+          >
+            <div className="rounded-[4px] border-2 border-[var(--corretor)] bg-[var(--erro-bg)] p-4 text-[16px] text-[var(--tinta)]">
+              Erro ao carregar o conteúdo do curso: {weeksQuery.error}
+            </div>
           </div>
         )}
 
-        <Suspense fallback={<ViewLoader message="Carregando módulo..." />}>
+        <Suspense fallback={<ViewLoader message="Carregando..." />}>
           {activeTab === 'home' &&
             (weeksQuery.loading || !weeksQuery.data ? (
-              <ViewLoader message="Carregando trilha do curso..." />
+              <ViewLoader message="Carregando índice do curso..." />
             ) : (
               <HomeDashboard
                 weeks={allWeeks}
@@ -649,7 +626,7 @@ export default function App() {
 
           {activeTab === 'study' &&
             (studyQuery.loading || !studyQuery.data ? (
-              <ViewLoader message="Carregando flashcards, fórmulas e glossário..." />
+              <ViewLoader message="Carregando revisão..." />
             ) : (
               <StudyHub
                 flashcards={studyQuery.data.flashcards}
@@ -668,7 +645,7 @@ export default function App() {
 
           {activeTab === 'exam' &&
             (examQuery.loading || !examQuery.data || weeksQuery.loading || !weeksQuery.data ? (
-              <ViewLoader message="Carregando exame e requisitos de certificação..." />
+              <ViewLoader message="Carregando prova final..." />
             ) : (
               <ExamCertificate
                 questions={examQuery.data}
@@ -692,21 +669,12 @@ export default function App() {
         </Suspense>
       </main>
 
-      {/* Footer */}
-      <footer className="no-print border-t border-subtle bg-surface/50 py-6 mt-12">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
-          <div>
-            <strong className="text-primary">AXION IA</strong> — Curso de Inteligência Artificial (
-            {allWeeks.length} Semanas · {totalLessonsCount} Aulas · {totalPythonLabsCount} Labs Python ·{' '}
-            {totalClusterVmsCount} Simuladores Guiados · 6 Playgrounds).
-          </div>
-          <div className="font-mono text-[11px]">
-            Pyodide WebAssembly + KaTeX + Web Audio API + Docker Lab
-          </div>
+      <footer className="no-print border-t border-[var(--linha)] py-6 mt-12">
+        <div className="larg text-[15px] text-[var(--grafite)]">
+          Axion IA é um curso aberto de Inteligência Artificial em português, com código rodando direto no navegador.
         </div>
       </footer>
 
-      {/* Lazy Modals */}
       {searchOpen && (
         <Suspense fallback={null}>
           <GlobalSearchModal

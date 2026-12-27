@@ -303,9 +303,9 @@ export function useCourseProgress() {
   const [progress, setProgress] = useState<UserProgress>(loadProgress);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
-      return (localStorage.getItem(THEME_KEY) as 'dark' | 'light') || 'dark';
+      return (localStorage.getItem(THEME_KEY) as 'dark' | 'light') || 'light';
     } catch {
-      return 'dark';
+      return 'light';
     }
   });
 
