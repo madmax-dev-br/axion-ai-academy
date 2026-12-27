@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Volume2, VolumeX, Waves, AudioWaveform, AlertTriangle } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
 import { MathFormula } from '../MathText';
 
 type SignalPreset = 'sine' | 'chord' | 'vowel' | 'noisy';
@@ -16,7 +16,6 @@ export const AudioAiStudio: React.FC = () => {
   const [noiseLevel, setNoiseLevel] = useState<number>(0.08);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
 
-  // RVQ Codec calculator state
   const [codecFrameRate, setCodecFrameRate] = useState<number>(50);
   const [numCodebooks, setNumCodebooks] = useState<number>(8);
   const [codebookSize, setCodebookSize] = useState<number>(1024);
@@ -26,10 +25,10 @@ export const AudioAiStudio: React.FC = () => {
   const audioCtxRef = useRef<AudioContext | null>(null);
 
   const nyquist = sampleRate / 2;
-  const maxActiveFreq = preset === 'chord' ? baseFreq * 2.5 : preset === 'vowel' ? baseFreq * 5 : baseFreq * 2;
+  const maxActiveFreq =
+    preset === 'chord' ? baseFreq * 2.5 : preset === 'vowel' ? baseFreq * 5 : baseFreq * 2;
   const isAliasing = maxActiveFreq > nyquist;
 
-  // Generate 512 real PCM samples + DFT spectrum
   const { samples, spectrum, melEnergies } = useMemo(() => {
     const N = 256;
     const pcm: number[] = [];
@@ -45,7 +44,6 @@ export const AudioAiStudio: React.FC = () => {
           harmonics * 0.4 * Math.sin(2 * Math.PI * baseFreq * 1.5 * t) +
           harmonics * 0.25 * Math.sin(2 * Math.PI * baseFreq * 2.5 * t);
       } else if (preset === 'vowel') {
-        // Vowel "A" formant-like peaks
         val =
           0.5 * Math.sin(2 * Math.PI * baseFreq * t) +
           harmonics * 0.6 * Math.sin(2 * Math.PI * (baseFreq * 2.4) * t) +
@@ -62,7 +60,6 @@ export const AudioAiStudio: React.FC = () => {
       pcm.push(val);
     }
 
-    // Real DFT magnitude (0..N/2) with Hann window
     const half = N / 2;
     const mags: { freq: number; mag: number }[] = [];
     for (let k = 0; k < half; k++) {
@@ -78,7 +75,6 @@ export const AudioAiStudio: React.FC = () => {
       mags.push({ freq: (k * sampleRate) / N, mag });
     }
 
-    // 16 Mel filterbank bins
     const numMels = 16;
     const melMin = hzToMel(0);
     const melMax = hzToMel(sampleRate / 2);
@@ -97,7 +93,7 @@ export const AudioAiStudio: React.FC = () => {
     return { samples: pcm, spectrum: mags, melEnergies: mels };
   }, [preset, baseFreq, sampleRate, harmonics, noiseLevel]);
 
-  // Draw waveform & FFT
+  // Draw waveform and FFT using school chalkboard palette
   useEffect(() => {
     const wc = waveCanvasRef.current;
     if (wc) {
@@ -105,15 +101,15 @@ export const AudioAiStudio: React.FC = () => {
       if (ctx) {
         const W = wc.width;
         const H = wc.height;
-        ctx.fillStyle = '#090d16';
+        ctx.fillStyle = '#102620';
         ctx.fillRect(0, 0, W, H);
-        ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+        ctx.strokeStyle = 'rgba(241,246,242,0.22)';
         ctx.beginPath();
         ctx.moveTo(0, H / 2);
         ctx.lineTo(W, H / 2);
         ctx.stroke();
 
-        ctx.strokeStyle = '#22d3ee';
+        ctx.strokeStyle = '#9ce0be';
         ctx.lineWidth = 2;
         ctx.beginPath();
         samples.forEach((v, i) => {
@@ -124,13 +120,12 @@ export const AudioAiStudio: React.FC = () => {
         });
         ctx.stroke();
 
-        // Highlight discrete PCM dots every 4th sample
-        ctx.fillStyle = '#f59e0b';
+        ctx.fillStyle = '#f5d765';
         for (let i = 0; i < samples.length; i += 6) {
           const x = (i / (samples.length - 1)) * W;
           const y = H / 2 - (samples[i] / 1.8) * (H * 0.42);
           ctx.beginPath();
-          ctx.arc(x, y, 2.2, 0, Math.PI * 2);
+          ctx.arc(x, y, 2.4, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -142,23 +137,19 @@ export const AudioAiStudio: React.FC = () => {
       if (ctx) {
         const W = fc.width;
         const H = fc.height;
-        ctx.fillStyle = '#090d16';
+        ctx.fillStyle = '#102620';
         ctx.fillRect(0, 0, W, H);
         const maxMag = Math.max(0.5, ...spectrum.map((s) => s.mag));
         const barW = W / spectrum.length;
+        ctx.fillStyle = '#f5d765';
         spectrum.forEach((s, idx) => {
           const h = (s.mag / maxMag) * (H - 16);
-          const grad = ctx.createLinearGradient(0, H - h, 0, H);
-          grad.addColorStop(0, '#818cf8');
-          grad.addColorStop(1, '#22d3ee');
-          ctx.fillStyle = grad;
           ctx.fillRect(idx * barW, H - h, Math.max(1.5, barW - 0.8), h);
         });
       }
     }
   }, [samples, spectrum]);
 
-  // Play real sound via Web Audio API!
   const togglePlaySound = () => {
     if (isPlaying) {
       audioCtxRef.current?.close();
@@ -168,18 +159,18 @@ export const AudioAiStudio: React.FC = () => {
     }
 
     try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const ctx = new AudioCtx();
       audioCtxRef.current = ctx;
 
-      // Build real AudioBuffer using our exact PCM math for 1.6s!
       const durationSec = 1.6;
       const bufLen = Math.floor(ctx.sampleRate * durationSec);
       const buffer = ctx.createBuffer(1, bufLen, ctx.sampleRate);
       const ch = buffer.getChannelData(0);
 
       for (let i = 0; i < bufLen; i++) {
-        // Simulate quantization to chosen sampleRate (sample-and-hold) so student literally HEARS aliasing/downsampling!
         const quantizedIdx = Math.floor((i / ctx.sampleRate) * sampleRate);
         const t = quantizedIdx / sampleRate;
         const env = Math.min(1, i / 1200) * Math.min(1, (bufLen - i) / 3000);
@@ -196,7 +187,9 @@ export const AudioAiStudio: React.FC = () => {
             harmonics * 0.5 * Math.sin(2 * Math.PI * (baseFreq * 2.4) * t) +
             harmonics * 0.35 * Math.sin(2 * Math.PI * (baseFreq * 4.8) * t);
         } else {
-          v = 0.55 * Math.sin(2 * Math.PI * baseFreq * t) + (noiseLevel + 0.2) * (Math.random() * 2 - 1);
+          v =
+            0.55 * Math.sin(2 * Math.PI * baseFreq * t) +
+            (noiseLevel + 0.2) * (Math.random() * 2 - 1);
         }
         ch[i] = Math.max(-0.9, Math.min(0.9, v * 0.28 * env));
       }
@@ -228,75 +221,108 @@ export const AudioAiStudio: React.FC = () => {
   const compressionRatio = pcmBitrateKbps / rvqBitrateKbps;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-lg font-bold text-primary">Estúdio Interativo de Áudio IA & DSP</h3>
-          <p className="text-sm text-secondary">
-            Sintetize som real (Web Audio API), inspecione PCM, FFT, Mel-Espectrograma e calcule taxa de bits de Codecs Neurais (RVQ).
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1">
+          <h2 className="m-0 text-[24px] font-extrabold leading-[1.2] text-[var(--tinta)]">
+            Áudio digital, espectro e codecs neurais
+          </h2>
+          <p className="m-0 max-w-[64ch] text-[16px] leading-[1.6] text-[var(--grafite)]">
+            Gere som real pela Web Audio API, compare a onda PCM, o espectro FFT e as bandas Mel e
+            calcule a taxa de bits de codecs RVQ.
           </p>
         </div>
+
         <button
+          type="button"
           onClick={togglePlaySound}
-          className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+          className={`inline-flex cursor-pointer items-center gap-2 rounded-[4px] border-0 px-5 py-2.5 text-[16px] font-extrabold ${
             isPlaying
-              ? 'bg-rose-600 hover:bg-rose-500 text-white'
-              : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20'
+              ? 'bg-[#b92d26] text-white hover:bg-[#96231d]'
+              : 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)]'
           }`}
         >
-          {isPlaying ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-          {isPlaying ? 'Parar Áudio' : 'Ouvir Sinal Real (1.6s)'}
+          {isPlaying ? (
+            <VolumeX className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <Volume2 className="h-4 w-4" aria-hidden="true" />
+          )}
+          {isPlaying ? 'Parar som' : 'Ouvir som (1,6 s)'}
         </button>
       </div>
 
       {isAliasing && (
-        <div className="flex items-start gap-2.5 rounded-xl bg-amber-500/15 border border-amber-500/40 p-3.5 text-xs text-amber-200">
-          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400 mt-0.5" />
-          <div>
-            <strong>Alerta de Aliasing (Teorema de Nyquist-Shannon)!</strong> Seu sinal possui harmônicos até{' '}
-            <code>{Math.round(maxActiveFreq)} Hz</code>, acima do limite de Nyquist (<code>{nyquist} Hz</code> para{' '}
-            <code>{sampleRate} Hz</code>). As frequências altas se dobram como "fantasmas" graves!
-          </div>
+        <div
+          role="alert"
+          className="max-w-[68ch] border-l-[3px] border-[var(--corretor)] bg-[var(--erro-bg)] px-4 py-3 text-[16px] leading-[1.55] text-[var(--tinta)]"
+        >
+          <strong className="font-bold text-[var(--corretor)]">
+            Aviso de aliasing (Nyquist-Shannon):
+          </strong>{' '}
+          o sinal tem harmônicos até{' '}
+          <code className="font-mono">{Math.round(maxActiveFreq)} Hz</code>, acima do limite de
+          Nyquist (<code className="font-mono">{nyquist} Hz</code> para{' '}
+          <code className="font-mono">{sampleRate} Hz</code>). As frequências altas se dobram e
+          aparecem como frequências falsas mais graves.
         </div>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-12">
-        <div className="lg:col-span-7 space-y-4">
-          <div className="rounded-2xl bg-surface p-4 border border-subtle space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-primary flex items-center gap-1.5">
-                <AudioWaveform className="h-3.5 w-3.5 text-cyan-400" /> Forma de Onda PCM (Domínio do Tempo)
+      <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+        <div className="space-y-5 lg:col-span-7 min-w-0">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 text-[15px]">
+              <span className="font-bold text-[var(--tinta)]">
+                Forma de onda PCM (tempo)
               </span>
-              <span className="font-mono text-muted">
-                fₛ = {(sampleRate / 1000).toFixed(1)} kHz · Nyquist = {(nyquist / 1000).toFixed(1)} kHz
+              <span className="tabular-nums text-[var(--grafite)]">
+                fₛ = {(sampleRate / 1000).toFixed(1)} kHz, Nyquist = {(nyquist / 1000).toFixed(1)}{' '}
+                kHz
               </span>
             </div>
-            <canvas ref={waveCanvasRef} width={520} height={120} className="w-full h-[120px] rounded-xl" />
+            <canvas
+              ref={waveCanvasRef}
+              width={520}
+              height={120}
+              aria-label="Gráfico da forma de onda PCM no tempo"
+              className="block h-[120px] w-full rounded-[4px] border border-[var(--codigo-borda)]"
+            />
           </div>
 
-          <div className="rounded-2xl bg-surface p-4 border border-subtle space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-primary flex items-center gap-1.5">
-                <Waves className="h-3.5 w-3.5 text-indigo-400" /> Espectro FFT (Frequências em Hz: 0 → {nyquist} Hz)
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 text-[15px]">
+              <span className="font-bold text-[var(--tinta)]">
+                Espectro FFT (0 até {nyquist} Hz)
               </span>
-              <span className="font-mono text-indigo-400">Janela de Hann · DFT 256 pts</span>
+              <span className="text-[var(--grafite)]">Janela de Hann, DFT de 256 pontos</span>
             </div>
-            <canvas ref={fftCanvasRef} width={520} height={120} className="w-full h-[120px] rounded-xl" />
+            <canvas
+              ref={fftCanvasRef}
+              width={520}
+              height={120}
+              aria-label="Gráfico do espectro de frequências FFT"
+              className="block h-[120px] w-full rounded-[4px] border border-[var(--codigo-borda)]"
+            />
           </div>
 
-          <div className="rounded-2xl bg-surface p-4 border border-subtle space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-primary">Log-Mel Filterbank (16 Bandas — Entrada do Whisper!)</span>
-              <span className="font-mono text-amber-400">Escala perceptiva humana</span>
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 text-[15px]">
+              <span className="font-bold text-[var(--tinta)]">
+                Log-Mel Filterbank (16 bandas, entrada do Whisper)
+              </span>
+              <span className="text-[var(--grafite)]">Escala perceptiva</span>
             </div>
-            <div className="grid grid-cols-16 gap-1 h-16 items-end bg-slate-950 rounded-xl p-2">
+            <div
+              className="grid h-20 grid-cols-[repeat(16,minmax(0,1fr))] items-end gap-1 rounded-[4px] border border-[var(--codigo-borda)] bg-[var(--chart-bg)] p-2"
+              role="img"
+              aria-label="Energia nas 16 bandas do banco de filtros Mel"
+            >
               {melEnergies.map((e, idx) => {
                 const pct = Math.min(100, (e / 4.2) * 100);
                 return (
                   <div
                     key={idx}
-                    title={`Mel bin ${idx + 1}: ${e.toFixed(2)}`}
-                    className="rounded-t bg-gradient-to-t from-amber-600 via-rose-500 to-yellow-300 transition-all"
+                    title={`Banda Mel ${idx + 1}: ${e.toFixed(2)}`}
+                    className="rounded-t-[2px] bg-[#9ce0be]"
                     style={{ height: `${Math.max(8, pct)}%` }}
                   />
                 );
@@ -305,25 +331,28 @@ export const AudioAiStudio: React.FC = () => {
           </div>
         </div>
 
-        <div className="lg:col-span-5 space-y-4">
-          <div className="rounded-2xl bg-surface p-5 border border-subtle space-y-4">
-            <div className="text-xs font-semibold uppercase tracking-wider text-muted">Controles do Sinal</div>
-            <div className="grid grid-cols-2 gap-2">
+        <div className="space-y-6 lg:col-span-5 min-w-0">
+          <div className="space-y-4">
+            <div className="text-[17px] font-bold text-[var(--tinta)]">Controles do sinal</div>
+
+            <div className="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de sinal">
               {(
                 [
-                  ['sine', 'Senoide Pura'],
-                  ['chord', 'Acorde Maior'],
-                  ['vowel', 'Formante Vogal'],
-                  ['noisy', 'Voz + Ruído'],
+                  ['sine', 'Senoide pura'],
+                  ['chord', 'Acorde maior'],
+                  ['vowel', 'Formante vogal'],
+                  ['noisy', 'Sinal com ruído'],
                 ] as const
               ).map(([id, label]) => (
                 <button
+                  type="button"
                   key={id}
+                  aria-pressed={preset === id}
                   onClick={() => setPreset(id)}
-                  className={`rounded-lg py-2 text-xs font-semibold border transition ${
+                  className={`cursor-pointer rounded-[4px] px-2.5 py-2 text-[15px] ${
                     preset === id
-                      ? 'bg-indigo-600/20 border-indigo-500 text-indigo-300'
-                      : 'bg-elevated border-subtle text-secondary'
+                      ? 'border-2 border-[var(--caneta)] bg-[var(--papel-suave)] font-bold text-[var(--tinta)]'
+                      : 'border border-[var(--linha-forte)] bg-transparent text-[var(--grafite)] hover:border-[var(--caneta)] hover:text-[var(--tinta)]'
                   }`}
                 >
                   {label}
@@ -332,35 +361,41 @@ export const AudioAiStudio: React.FC = () => {
             </div>
 
             <div>
-              <div className="flex justify-between text-xs">
-                <span className="font-semibold text-primary">Frequência Fundamental (f₀)</span>
-                <span className="font-mono text-cyan-400">{baseFreq} Hz</span>
-              </div>
+              <label
+                htmlFor="audio-f0"
+                className="flex justify-between text-[15px] font-bold text-[var(--tinta)]"
+              >
+                <span>Frequência fundamental (f₀)</span>
+                <span className="tabular-nums text-[var(--caneta)]">{baseFreq} Hz</span>
+              </label>
               <input
+                id="audio-f0"
                 type="range"
                 min={140}
                 max={2600}
                 step={20}
                 value={baseFreq}
                 onChange={(e) => setBaseFreq(parseInt(e.target.value, 10))}
-                className="mt-1.5 w-full accent-cyan-500"
+                className="mt-1.5 block h-8 w-full cursor-pointer accent-[var(--caneta)]"
               />
             </div>
 
-            <div>
-              <div className="flex justify-between text-xs">
-                <span className="font-semibold text-primary">Taxa de Amostragem (fₛ)</span>
-                <span className="font-mono text-amber-400">{sampleRate} Hz</span>
+            <div className="space-y-1.5">
+              <div className="flex justify-between text-[15px] font-bold text-[var(--tinta)]">
+                <span>Taxa de amostragem (fₛ)</span>
+                <span className="tabular-nums text-[var(--caneta)]">{sampleRate} Hz</span>
               </div>
-              <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-3 gap-2" role="group" aria-label="Taxa de amostragem">
                 {[8000, 16000, 44100].map((sr) => (
                   <button
+                    type="button"
                     key={sr}
+                    aria-pressed={sampleRate === sr}
                     onClick={() => setSampleRate(sr)}
-                    className={`rounded-lg py-1.5 text-xs font-mono border ${
+                    className={`cursor-pointer rounded-[4px] py-1.5 font-mono text-[15px] ${
                       sampleRate === sr
-                        ? 'bg-amber-500/20 border-amber-500 text-amber-300'
-                        : 'bg-elevated border-subtle text-secondary'
+                        ? 'border-2 border-[var(--caneta)] bg-[var(--papel-suave)] font-bold text-[var(--tinta)]'
+                        : 'border border-[var(--linha-forte)] bg-transparent text-[var(--grafite)] hover:border-[var(--caneta)] hover:text-[var(--tinta)]'
                     }`}
                   >
                     {sr / 1000} kHz
@@ -369,63 +404,80 @@ export const AudioAiStudio: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <div className="flex justify-between text-xs">
-                  <span className="text-secondary">Harmônicos</span>
-                  <span className="font-mono text-primary">{Math.round(harmonics * 100)}%</span>
-                </div>
+                <label
+                  htmlFor="audio-harm"
+                  className="flex justify-between text-[15px] text-[var(--tinta)]"
+                >
+                  <span>Harmônicos</span>
+                  <span className="tabular-nums font-semibold">{Math.round(harmonics * 100)}%</span>
+                </label>
                 <input
+                  id="audio-harm"
                   type="range"
                   min={0}
                   max={1}
                   step={0.05}
                   value={harmonics}
                   onChange={(e) => setHarmonics(parseFloat(e.target.value))}
-                  className="mt-1 w-full accent-indigo-500"
+                  className="mt-1 block h-8 w-full cursor-pointer accent-[var(--caneta)]"
                 />
               </div>
               <div>
-                <div className="flex justify-between text-xs">
-                  <span className="text-secondary">Ruído</span>
-                  <span className="font-mono text-primary">{Math.round(noiseLevel * 100)}%</span>
-                </div>
+                <label
+                  htmlFor="audio-noise"
+                  className="flex justify-between text-[15px] text-[var(--tinta)]"
+                >
+                  <span>Ruído</span>
+                  <span className="tabular-nums font-semibold">
+                    {Math.round(noiseLevel * 100)}%
+                  </span>
+                </label>
                 <input
+                  id="audio-noise"
                   type="range"
                   min={0}
                   max={0.6}
                   step={0.02}
                   value={noiseLevel}
                   onChange={(e) => setNoiseLevel(parseFloat(e.target.value))}
-                  className="mt-1 w-full accent-rose-500"
+                  className="mt-1 block h-8 w-full cursor-pointer accent-[var(--caneta)]"
                 />
               </div>
             </div>
           </div>
 
-          <div className="rounded-2xl bg-surface p-5 border border-subtle space-y-3">
-            <div className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Calculadora de Codec Neural (EnCodec / Mimi / RVQ)
+          <div className="space-y-4 border-t border-[var(--linha)] pt-5">
+            <div className="text-[17px] font-bold text-[var(--tinta)]">
+              Calculadora de codec neural (RVQ)
             </div>
-            <div className="grid grid-cols-3 gap-2 text-xs">
+
+            <div className="grid grid-cols-3 gap-2.5">
               <div>
-                <span className="text-muted">Frames/s</span>
+                <label htmlFor="rvq-fps" className="block text-[15px] text-[var(--grafite)]">
+                  Frames/s
+                </label>
                 <select
+                  id="rvq-fps"
                   value={codecFrameRate}
                   onChange={(e) => setCodecFrameRate(Number(e.target.value))}
-                  className="mt-1 w-full rounded-lg bg-elevated border border-subtle p-1.5 font-mono text-primary"
+                  className="mt-1 w-full rounded-[4px] border border-[var(--linha-forte)] bg-[var(--papel)] px-2 py-1.5 font-mono text-[15px] text-[var(--tinta)]"
                 >
-                  <option value={12.5}>12.5 Hz</option>
+                  <option value={12.5}>12,5 Hz</option>
                   <option value={50}>50 Hz</option>
                   <option value={75}>75 Hz</option>
                 </select>
               </div>
               <div>
-                <span className="text-muted">Codebooks</span>
+                <label htmlFor="rvq-books" className="block text-[15px] text-[var(--grafite)]">
+                  Codebooks
+                </label>
                 <select
+                  id="rvq-books"
                   value={numCodebooks}
                   onChange={(e) => setNumCodebooks(Number(e.target.value))}
-                  className="mt-1 w-full rounded-lg bg-elevated border border-subtle p-1.5 font-mono text-primary"
+                  className="mt-1 w-full rounded-[4px] border border-[var(--linha-forte)] bg-[var(--papel)] px-2 py-1.5 font-mono text-[15px] text-[var(--tinta)]"
                 >
                   <option value={2}>2 RVQ</option>
                   <option value={4}>4 RVQ</option>
@@ -433,11 +485,14 @@ export const AudioAiStudio: React.FC = () => {
                 </select>
               </div>
               <div>
-                <span className="text-muted">Vocab V</span>
+                <label htmlFor="rvq-vocab" className="block text-[15px] text-[var(--grafite)]">
+                  Vocab V
+                </label>
                 <select
+                  id="rvq-vocab"
                   value={codebookSize}
                   onChange={(e) => setCodebookSize(Number(e.target.value))}
-                  className="mt-1 w-full rounded-lg bg-elevated border border-subtle p-1.5 font-mono text-primary"
+                  className="mt-1 w-full rounded-[4px] border border-[var(--linha-forte)] bg-[var(--papel)] px-2 py-1.5 font-mono text-[15px] text-[var(--tinta)]"
                 >
                   <option value={512}>512</option>
                   <option value={1024}>1024</option>
@@ -445,20 +500,28 @@ export const AudioAiStudio: React.FC = () => {
                 </select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-2.5 text-xs">
-              <div className="rounded-xl bg-elevated p-2.5 border border-subtle">
-                <div className="text-muted">Bitrate Neural</div>
-                <div className="font-mono text-sm font-bold text-emerald-400">{rvqBitrateKbps.toFixed(2)} kbps</div>
+
+            <dl className="m-0 grid grid-cols-2 gap-4 border-y border-[var(--linha)] py-3 tabular-nums">
+              <div>
+                <dt className="text-[15px] text-[var(--grafite)]">Bitrate neural</dt>
+                <dd className="m-0 mt-0.5 text-[20px] font-extrabold text-[var(--ok-text)]">
+                  {rvqBitrateKbps.toFixed(2)} kbps
+                </dd>
               </div>
-              <div className="rounded-xl bg-elevated p-2.5 border border-subtle">
-                <div className="text-muted">Compressão vs PCM</div>
-                <div className="font-mono text-sm font-bold text-cyan-400">{compressionRatio.toFixed(0)}× menor</div>
+              <div>
+                <dt className="text-[15px] text-[var(--grafite)]">Compressão sobre PCM</dt>
+                <dd className="m-0 mt-0.5 text-[20px] font-extrabold text-[var(--tinta)]">
+                  {compressionRatio.toFixed(0)}× menor
+                </dd>
               </div>
+            </dl>
+
+            <div className="overflow-x-auto">
+              <MathFormula
+                latex={String.raw`m(f) = 2595 \log_{10}\!\left(1 + \frac{f}{700}\right)`}
+                display
+              />
             </div>
-            <MathFormula
-              latex={String.raw`m(f) = 2595 \log_{10}\!\left(1 + \frac{f}{700}\right)`}
-              display
-            />
           </div>
         </div>
       </div>

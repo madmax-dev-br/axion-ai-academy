@@ -1,14 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import {
-  Search,
-  X,
-  BookOpen,
-  BookA,
-  Sigma,
-  Code2,
-  Loader2,
-  ArrowRight,
-} from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import type { FormulaItem, GlossaryEntry, PythonLab, Week } from '../types/course';
 import { loadPythonLabs, loadStudyBundle } from '../hooks/useCourseData';
 import { InlineMathText, stripLeadingNumber } from './MathText';
@@ -28,7 +19,7 @@ interface SearchHit {
   kind: 'lesson' | 'glossary' | 'formula' | 'lab';
   title: string;
   subtitle: string;
-  badge: string;
+  meta: string;
   score: number;
   onActivate: () => void;
 }
@@ -100,7 +91,6 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
     const hits: SearchHit[] = [];
 
     if (!q) {
-      // Show quick entry points across lessons and glossary when query is empty
       for (const w of weeks.slice(0, 5)) {
         const first = w.lessons[0];
         if (!first) continue;
@@ -109,7 +99,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
           kind: 'lesson',
           title: `${first.number} ${first.title}`,
           subtitle: first.tagline,
-          badge: `Sem ${w.id}`,
+          meta: `Aula, semana ${w.id}`,
           score: 10,
           onActivate: () => {
             onSelectLesson(w.id, first.id);
@@ -123,7 +113,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
           kind: 'glossary',
           title: g.term,
           subtitle: g.definition,
-          badge: `Glossário · S${g.weekId}`,
+          meta: `Glossário, semana ${g.weekId}`,
           score: 5,
           onActivate: () => {
             onSelectGlossary(g.weekId);
@@ -162,7 +152,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             kind: 'lesson',
             title: `${l.number} ${l.title}`,
             subtitle: l.tagline,
-            badge: `Aula · S${w.id}`,
+            meta: `Aula, semana ${w.id}`,
             score: score + 2,
             onActivate: () => {
               onSelectLesson(w.id, l.id);
@@ -181,7 +171,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
           kind: 'glossary',
           title: g.term,
           subtitle: g.definition,
-          badge: `Glossário · S${g.weekId}`,
+          meta: `Glossário, semana ${g.weekId}`,
           score: score + 1,
           onActivate: () => {
             onSelectGlossary(g.weekId);
@@ -199,7 +189,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
           kind: 'formula',
           title: f.name,
           subtitle: f.meaning,
-          badge: `Fórmula · S${f.weekId}`,
+          meta: `Fórmula, semana ${f.weekId}`,
           score,
           onActivate: () => {
             onSelectFormula();
@@ -217,7 +207,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
           kind: 'lab',
           title: lab.title,
           subtitle: lab.subtitle,
-          badge: `Lab Python · S${lab.weekId}`,
+          meta: `Exercício Python, semana ${lab.weekId}`,
           score,
           onActivate: () => {
             onSelectPythonLab(lab.id);
@@ -260,57 +250,47 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
     }
   };
 
-  const iconForKind = (kind: SearchHit['kind']) => {
-    switch (kind) {
-      case 'lesson':
-        return <BookOpen className="h-4 w-4 text-indigo-400 shrink-0" />;
-      case 'glossary':
-        return <BookA className="h-4 w-4 text-emerald-400 shrink-0" />;
-      case 'formula':
-        return <Sigma className="h-4 w-4 text-amber-400 shrink-0" />;
-      case 'lab':
-        return <Code2 className="h-4 w-4 text-cyan-400 shrink-0" />;
-    }
-  };
-
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 backdrop-blur-sm p-4 pt-12 sm:pt-20"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[#0c241e]/65 p-4 pt-10 sm:pt-16"
       role="dialog"
       aria-modal="true"
-      aria-label="Busca global do curso AXION IA"
+      aria-label="Buscar no curso Axion IA"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-3xl bg-surface border border-strong shadow-2xl overflow-hidden"
+        className="w-full max-w-2xl overflow-hidden rounded-[4px] border-2 border-[var(--linha-forte)] bg-[var(--papel)] text-[var(--tinta)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-subtle">
-          <Search className="h-5 w-5 text-indigo-400 shrink-0" />
+        <div className="flex items-center gap-3 border-b border-[var(--linha)] px-4 py-3">
+          <Search className="h-5 w-5 shrink-0 text-[var(--grafite)]" aria-hidden="true" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleInputKeyDown}
-            placeholder="Buscar aulas, conceitos, glossário, fórmulas ou labs (ex: RoPE, RAG, PyTorch, derivadas)..."
-            className="flex-1 bg-transparent text-sm text-primary placeholder-slate-500 focus:outline-none"
+            aria-label="Termo de busca"
+            placeholder="Buscar aulas, glossário, fórmulas ou exercícios em Python"
+            className="min-w-0 flex-1 border-0 bg-transparent text-[17px] text-[var(--tinta)] focus:outline-none"
           />
-          {loadingExtra && <Loader2 className="h-4 w-4 animate-spin text-muted shrink-0" />}
+          {loadingExtra && (
+            <span className="shrink-0 text-[15px] text-[var(--grafite)]">Carregando...</span>
+          )}
           <button
             type="button"
             onClick={onClose}
             aria-label="Fechar busca"
-            className="rounded-lg p-1.5 text-muted hover:text-primary hover:bg-elevated"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-transparent bg-transparent text-[var(--grafite)] hover:bg-[var(--papel-suave)] hover:text-[var(--tinta)]"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="max-h-[60vh] overflow-y-auto p-2.5 space-y-1">
+        <div className="max-h-[60vh] overflow-y-auto divide-y divide-[var(--linha)]">
           {results.length === 0 ? (
-            <div className="py-10 text-center text-sm text-secondary">
-              Nenhum resultado para &quot;{query}&quot;. Tente outro termo técnico ou número de aula.
+            <div className="px-5 py-10 text-left text-[16px] text-[var(--grafite)]">
+              Nenhum resultado para &quot;{query}&quot;. Tente outro termo ou o número da aula.
             </div>
           ) : (
             results.map((hit, idx) => {
@@ -321,34 +301,31 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                   key={hit.id}
                   onMouseEnter={() => setActiveIdx(idx)}
                   onClick={hit.onActivate}
-                  className={`w-full text-left flex items-start gap-3 rounded-2xl px-3.5 py-2.5 transition ${
-                    selected ? 'bg-indigo-600/20 border border-indigo-500/40' : 'hover:bg-elevated border border-transparent'
+                  className={`block w-full cursor-pointer border-0 border-l-[3px] px-4 py-3 text-left ${
+                    selected
+                      ? 'border-l-[var(--caneta)] bg-[var(--papel-suave)]'
+                      : 'border-l-transparent bg-transparent hover:bg-[var(--papel-suave)]'
                   }`}
                 >
-                  <div className="mt-0.5">{iconForKind(hit.kind)}</div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs sm:text-sm font-bold text-primary truncate">
-                        <InlineMathText text={hit.title} />
-                      </span>
-                      <span className="shrink-0 rounded-md bg-elevated px-2 py-0.5 font-mono text-[10px] text-cyan-400 border border-subtle">
-                        {hit.badge}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-xs text-secondary line-clamp-2">
-                      <InlineMathText text={hit.subtitle} />
-                    </p>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+                    <span className="min-w-0 text-[16px] font-bold leading-[1.35] text-[var(--tinta)]">
+                      <InlineMathText text={hit.title} />
+                    </span>
+                    <span className="shrink-0 text-[15px] text-[var(--grafite)] tabular-nums">
+                      {hit.meta}
+                    </span>
                   </div>
-                  <ArrowRight className="h-3.5 w-3.5 text-muted shrink-0 mt-1" />
+                  <p className="m-0 mt-1 line-clamp-2 text-[15px] leading-[1.45] text-[var(--grafite)]">
+                    <InlineMathText text={hit.subtitle} />
+                  </p>
                 </button>
               );
             })
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-t border-subtle bg-elevated/50 text-[11px] text-muted">
-          <span>↑↓ navegar · Enter abrir · Esc fechar</span>
-          <span>Aulas · Glossário · Fórmulas · Labs</span>
+        <div className="border-t border-[var(--linha)] bg-[var(--papel-suave)] px-4 py-2.5 text-[15px] text-[var(--grafite)]">
+          Use as setas para escolher, Enter para abrir e Esc para fechar.
         </div>
       </div>
     </div>

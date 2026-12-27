@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Play, Pause, RotateCcw, StepForward, Compass, TrendingDown } from 'lucide-react';
+import { Play, Pause } from 'lucide-react';
 import { MathFormula } from '../MathText';
 
 interface OptState {
@@ -19,7 +19,6 @@ type SurfaceId = 'valley' | 'multimodal' | 'saddle';
 
 function evalSurface(surface: SurfaceId, x: number, y: number): { loss: number; dx: number; dy: number } {
   if (surface === 'valley') {
-    // Anisotropic elongated valley — classic test showing why Momentum & Adam crush vanilla SGD
     const loss = 0.25 * x * x + 2.8 * y * y;
     const dx = 0.5 * x;
     const dy = 5.6 * y;
@@ -31,7 +30,6 @@ function evalSurface(surface: SurfaceId, x: number, y: number): { loss: number; 
     const dy = 0.44 * y - 0.75 * 1.9 * Math.sin(1.9 * x) * Math.sin(1.9 * y);
     return { loss, dx, dy };
   }
-  // Gently bounded saddle-like bowl with flat ridge
   const loss = 0.35 * (x * x - y * y) + 0.08 * (x ** 4 + y ** 4) + 1.5;
   const dx = 0.7 * x + 0.32 * x ** 3;
   const dy = -0.7 * y + 0.32 * y ** 3;
@@ -128,7 +126,7 @@ export const MathGradientPlayground: React.FC = () => {
     return () => window.clearInterval(id);
   });
 
-  // Draw contour canvas
+  // Draw contour canvas using chalkboard green topographic palette
   useEffect(() => {
     if (subTab !== 'gradient') return;
     const canvas = canvasRef.current;
@@ -150,10 +148,10 @@ export const MathGradientPlayground: React.FC = () => {
         const wx = toWorldX(px);
         const { loss } = evalSurface(surface, wx, wy);
         const norm = Math.min(1, Math.log1p(Math.max(0, loss)) / 2.6);
-        const contour = Math.abs((loss * 2.5) % 1 - 0.5) < 0.035 ? 24 : 0;
-        const r = Math.min(255, Math.round(14 + norm * 120 + contour));
-        const g = Math.min(255, Math.round(22 + (1 - Math.abs(norm - 0.45)) * 75 + contour));
-        const b = Math.min(255, Math.round(48 + (1 - norm) * 145 + contour));
+        const contour = Math.abs(((loss * 2.5) % 1) - 0.5) < 0.035 ? 26 : 0;
+        const r = Math.min(255, Math.round(12 + norm * 62 + contour));
+        const g = Math.min(255, Math.round(38 + norm * 64 + contour));
+        const b = Math.min(255, Math.round(31 + norm * 32 + contour));
         const idx = (py * W + px) * 4;
         img.data[idx] = r;
         img.data[idx + 1] = g;
@@ -164,7 +162,7 @@ export const MathGradientPlayground: React.FC = () => {
     ctx.putImageData(img, 0, 0);
 
     // Axes
-    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.strokeStyle = 'rgba(241,246,242,0.22)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(0, H / 2);
@@ -192,14 +190,14 @@ export const MathGradientPlayground: React.FC = () => {
       ctx.beginPath();
       ctx.arc(cx, cy, 6.5, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#090b10';
+      ctx.strokeStyle = '#0c241e';
       ctx.lineWidth = 2;
       ctx.stroke();
     };
 
-    drawTrail(sgd, '#f43f5e');
-    drawTrail(mom, '#f59e0b');
-    drawTrail(adam, '#22d3ee');
+    drawTrail(sgd, '#ffb3ac');
+    drawTrail(mom, '#f5d765');
+    drawTrail(adam, '#9ec5ff');
   }, [subTab, surface, sgd, mom, adam]);
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -215,7 +213,6 @@ export const MathGradientPlayground: React.FC = () => {
   const gridLines = useMemo(() => {
     const lines: { x1: number; y1: number; x2: number; y2: number; axis?: boolean }[] = [];
     for (let i = -3; i <= 3; i++) {
-      // transformed vertical line (x = i, y from -3 to 3)
       lines.push({
         x1: mat.a * i + mat.b * -3,
         y1: mat.c * i + mat.d * -3,
@@ -223,7 +220,6 @@ export const MathGradientPlayground: React.FC = () => {
         y2: mat.c * i + mat.d * 3,
         axis: i === 0,
       });
-      // transformed horizontal line (y = i, x from -3 to 3)
       lines.push({
         x1: mat.a * -3 + mat.b * i,
         y1: mat.c * -3 + mat.d * i,
@@ -238,107 +234,137 @@ export const MathGradientPlayground: React.FC = () => {
   const svgMap = (x: number, y: number) => ({ sx: 180 + x * 42, sy: 180 - y * 42 });
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-lg font-bold text-primary">Laboratório de Matemática & Otimização</h3>
-          <p className="text-sm text-secondary">
-            Veja derivadas, otimizadores e transformações matriciais funcionando de verdade — sem mistério.
-          </p>
-        </div>
-        <div className="flex rounded-xl bg-elevated p-1 border border-subtle">
+    <div className="space-y-6">
+      <div className="space-y-3">
+        <h2 className="m-0 text-[24px] font-extrabold leading-[1.2] text-[var(--tinta)]">
+          Matrizes e gradiente descendente
+        </h2>
+        <p className="m-0 max-w-[66ch] text-[16px] leading-[1.6] text-[var(--grafite)]">
+          Compare otimizadores descendo uma superfície de erro ou observe como uma matriz 2×2
+          deforma vetores no plano.
+        </p>
+
+        <div
+          className="flex flex-wrap gap-x-6 gap-y-2 border-b border-[var(--linha)] pt-1"
+          role="group"
+          aria-label="Modo do simulador matemático"
+        >
           <button
+            type="button"
+            aria-pressed={subTab === 'gradient'}
             onClick={() => setSubTab('gradient')}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2 text-[16px] ${
               subTab === 'gradient'
-                ? 'bg-indigo-600 text-white shadow'
-                : 'text-secondary hover:text-primary'
+                ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
+                : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
             }`}
           >
-            <TrendingDown className="h-3.5 w-3.5" /> Corrida de Otimizadores
+            Corrida de otimizadores
           </button>
           <button
+            type="button"
+            aria-pressed={subTab === 'matrix'}
             onClick={() => setSubTab('matrix')}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2 text-[16px] ${
               subTab === 'matrix'
-                ? 'bg-indigo-600 text-white shadow'
-                : 'text-secondary hover:text-primary'
+                ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
+                : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
             }`}
           >
-            <Compass className="h-3.5 w-3.5" /> Matrizes & Produto Escalar
+            Matrizes e produto escalar
           </button>
         </div>
       </div>
 
       {subTab === 'gradient' ? (
-        <div className="grid gap-5 lg:grid-cols-12">
-          <div className="lg:col-span-7 space-y-3">
-            <div className="relative overflow-hidden rounded-2xl border border-subtle bg-surface">
+        <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+          <div className="space-y-4 lg:col-span-7 min-w-0">
+            <div className="overflow-hidden rounded-[4px] border border-[var(--codigo-borda)] bg-[var(--chart-bg)]">
               <canvas
                 ref={canvasRef}
                 width={420}
                 height={340}
                 onClick={handleCanvasClick}
-                className="w-full h-[340px] cursor-crosshair block"
+                aria-label="Superfície de erro interativa. Clique para escolher o ponto inicial."
+                className="block h-[300px] sm:h-[340px] w-full cursor-crosshair"
               />
-              <div className="absolute bottom-3 left-3 rounded-lg bg-slate-950/85 px-3 py-1.5 text-[11px] text-slate-200 backdrop-blur border border-white/10">
-                Clique em qualquer ponto da paisagem para escolher os pesos iniciais (w₁, w₂)
-              </div>
+              <p className="m-0 border-t border-[var(--codigo-borda)] bg-[var(--codigo-cabecalho)] px-3.5 py-2 text-[15px] text-[var(--codigo-suave)]">
+                Clique em qualquer ponto do mapa para escolher os pesos iniciais (w₁, w₂).
+              </p>
             </div>
-            <div className="grid grid-cols-3 gap-2.5 text-xs">
-              <div className="rounded-xl bg-elevated p-3 border border-rose-500/30">
-                <div className="flex items-center gap-1.5 font-semibold text-rose-400">
-                  <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> SGD Puro
-                </div>
-                <div className="mt-1 font-mono text-primary">
-                  Loss: {sgd.path[sgd.path.length - 1].loss.toFixed(4)}
-                </div>
-                <div className="text-[11px] text-muted">Passos: {sgd.t}</div>
+
+            <dl className="m-0 grid grid-cols-1 gap-4 border-y border-[var(--linha)] py-3.5 sm:grid-cols-3">
+              <div>
+                <dt className="flex items-center gap-2 text-[15px] font-bold text-[var(--chart-4)]">
+                  <span
+                    className="inline-block h-3 w-3 shrink-0 rounded-[2px] bg-[var(--chart-4)]"
+                    aria-hidden="true"
+                  />
+                  SGD puro
+                </dt>
+                <dd className="m-0 mt-1 text-[16px] tabular-nums text-[var(--tinta)]">
+                  Erro: <strong>{sgd.path[sgd.path.length - 1].loss.toFixed(4)}</strong>
+                </dd>
+                <dd className="m-0 text-[15px] tabular-nums text-[var(--grafite)]">
+                  Passos: {sgd.t}
+                </dd>
               </div>
-              <div className="rounded-xl bg-elevated p-3 border border-amber-500/30">
-                <div className="flex items-center gap-1.5 font-semibold text-amber-400">
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> SGD + Momentum
-                </div>
-                <div className="mt-1 font-mono text-primary">
-                  Loss: {mom.path[mom.path.length - 1].loss.toFixed(4)}
-                </div>
-                <div className="text-[11px] text-muted">Passos: {mom.t}</div>
+              <div>
+                <dt className="flex items-center gap-2 text-[15px] font-bold text-[var(--chart-3)]">
+                  <span
+                    className="inline-block h-3 w-3 shrink-0 rounded-[2px] bg-[var(--chart-3)]"
+                    aria-hidden="true"
+                  />
+                  SGD com Momentum
+                </dt>
+                <dd className="m-0 mt-1 text-[16px] tabular-nums text-[var(--tinta)]">
+                  Erro: <strong>{mom.path[mom.path.length - 1].loss.toFixed(4)}</strong>
+                </dd>
+                <dd className="m-0 text-[15px] tabular-nums text-[var(--grafite)]">
+                  Passos: {mom.t}
+                </dd>
               </div>
-              <div className="rounded-xl bg-elevated p-3 border border-cyan-500/30">
-                <div className="flex items-center gap-1.5 font-semibold text-cyan-400">
-                  <span className="h-2.5 w-2.5 rounded-full bg-cyan-400" /> Adam
-                </div>
-                <div className="mt-1 font-mono text-primary">
-                  Loss: {adam.path[adam.path.length - 1].loss.toFixed(4)}
-                </div>
-                <div className="text-[11px] text-muted">Passos: {adam.t}</div>
+              <div>
+                <dt className="flex items-center gap-2 text-[15px] font-bold text-[var(--chart-2)]">
+                  <span
+                    className="inline-block h-3 w-3 shrink-0 rounded-[2px] bg-[var(--chart-2)]"
+                    aria-hidden="true"
+                  />
+                  Adam
+                </dt>
+                <dd className="m-0 mt-1 text-[16px] tabular-nums text-[var(--tinta)]">
+                  Erro: <strong>{adam.path[adam.path.length - 1].loss.toFixed(4)}</strong>
+                </dd>
+                <dd className="m-0 text-[15px] tabular-nums text-[var(--grafite)]">
+                  Passos: {adam.t}
+                </dd>
               </div>
-            </div>
+            </dl>
           </div>
 
-          <div className="lg:col-span-5 space-y-4 rounded-2xl bg-surface p-5 border border-subtle">
-            <div>
-              <label className="text-xs font-semibold uppercase tracking-wider text-muted">
-                Paisagem de Erro (Loss Surface)
-              </label>
-              <div className="mt-2 grid grid-cols-3 gap-2">
+          <div className="space-y-5 lg:col-span-5 min-w-0">
+            <div className="space-y-2">
+              <div className="text-[15px] font-bold text-[var(--tinta)]">Superfície de erro</div>
+              <div className="grid grid-cols-3 gap-2" role="group" aria-label="Escolher superfície">
                 {(
                   [
-                    ['valley', 'Vale Estreito'],
-                    ['multimodal', 'Mínimos Locais'],
-                    ['saddle', 'Ponto de Sela'],
+                    ['valley', 'Vale estreito'],
+                    ['multimodal', 'Vários mínimos'],
+                    ['saddle', 'Ponto de sela'],
                   ] as const
                 ).map(([id, label]) => (
                   <button
+                    type="button"
                     key={id}
+                    aria-pressed={surface === id}
                     onClick={() => {
                       setSurface(id);
                       resetOptimizers(id, startPt);
                     }}
-                    className={`rounded-lg px-2.5 py-2 text-xs font-semibold border transition ${
+                    className={`cursor-pointer rounded-[4px] px-2.5 py-2 text-[15px] ${
                       surface === id
-                        ? 'bg-indigo-600/20 border-indigo-500 text-indigo-300'
-                        : 'bg-elevated border-subtle text-secondary hover:text-primary'
+                        ? 'border-2 border-[var(--caneta)] bg-[var(--papel-suave)] font-bold text-[var(--tinta)]'
+                        : 'border border-[var(--linha-forte)] bg-transparent text-[var(--grafite)] hover:border-[var(--caneta)] hover:text-[var(--tinta)]'
                     }`}
                   >
                     {label}
@@ -348,70 +374,103 @@ export const MathGradientPlayground: React.FC = () => {
             </div>
 
             <div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-primary">Taxa de Aprendizado (η)</span>
-                <span className="font-mono text-cyan-400">{lr.toFixed(2)}</span>
-              </div>
+              <label
+                htmlFor="grad-lr"
+                className="flex items-baseline justify-between gap-2 text-[15px] font-bold text-[var(--tinta)]"
+              >
+                <span>Taxa de aprendizado (η)</span>
+                <span className="tabular-nums text-[var(--caneta)]">{lr.toFixed(2)}</span>
+              </label>
               <input
+                id="grad-lr"
                 type="range"
                 min={0.02}
                 max={0.45}
                 step={0.01}
                 value={lr}
                 onChange={(e) => setLr(parseFloat(e.target.value))}
-                className="mt-2 w-full accent-indigo-500"
+                className="mt-1.5 block h-8 w-full cursor-pointer accent-[var(--caneta)]"
               />
-              <p className="mt-1 text-[11px] text-muted">
-                Experimente aumentar η acima de 0.35 no Vale Estreito para ver o SGD ziguezaguear e divergir enquanto Adam permanece estável!
+              <p className="m-0 mt-1 text-[15px] leading-[1.5] text-[var(--grafite)]">
+                Aumente η acima de 0,35 no vale estreito para ver o SGD oscilar enquanto o Adam
+                permanece estável.
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2.5">
               <button
+                type="button"
                 onClick={() => setPlaying((p) => !p)}
-                className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2.5 text-sm font-semibold transition"
+                className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-[4px] border-0 bg-[var(--btn-primary-bg)] px-4 py-2.5 text-[16px] font-extrabold text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)]"
               >
-                {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                {playing ? 'Pausar' : 'Correr!'}
+                {playing ? (
+                  <Pause className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Play className="h-4 w-4" aria-hidden="true" />
+                )}
+                {playing ? 'Pausar' : 'Iniciar corrida'}
               </button>
               <button
+                type="button"
                 onClick={stepAll}
-                className="flex items-center gap-1.5 rounded-xl bg-elevated hover:bg-subtle px-3.5 py-2.5 text-sm font-semibold text-primary border border-subtle"
+                className="cursor-pointer rounded-[4px] border border-[var(--linha-forte)] bg-transparent px-3.5 py-2.5 text-[15px] font-semibold text-[var(--tinta)] hover:border-[var(--caneta)]"
               >
-                <StepForward className="h-4 w-4" /> +1 Passo
+                +1 passo
               </button>
               <button
+                type="button"
                 onClick={() => resetOptimizers()}
-                className="flex items-center gap-1.5 rounded-xl bg-elevated hover:bg-subtle px-3.5 py-2.5 text-sm font-semibold text-secondary border border-subtle"
+                className="cursor-pointer rounded-[4px] border border-[var(--linha-forte)] bg-transparent px-3.5 py-2.5 text-[15px] font-semibold text-[var(--tinta)] hover:border-[var(--caneta)]"
               >
-                <RotateCcw className="h-4 w-4" />
+                Reiniciar
               </button>
             </div>
 
-            <div className="rounded-xl bg-elevated p-3.5 border border-subtle space-y-2 text-xs">
-              <div className="font-semibold text-primary">Regra de Atualização (Adam)</div>
-              <MathFormula
-                latex={String.raw`\theta_{t+1} = \theta_t - \eta \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon}`}
-                display
-              />
-              <p className="text-secondary leading-relaxed">
-                SGD dá passos proporcionais apenas ao gradiente atual. <strong>Momentum</strong> acumula velocidade como uma bola pesada. <strong>Adam</strong> adapta o passo individualmente para cada coordenada dividindo pela raiz da variância dos gradientes!
+            <div className="space-y-2 border-t border-[var(--linha)] pt-4">
+              <div className="text-[15px] font-bold text-[var(--tinta)]">
+                Regra de atualização do Adam
+              </div>
+              <div className="overflow-x-auto py-1">
+                <MathFormula
+                  latex={String.raw`\theta_{t+1} = \theta_t - \eta \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon}`}
+                  display
+                />
+              </div>
+              <p className="m-0 text-[15px] leading-[1.55] text-[var(--grafite)]">
+                O SGD anda proporcionalmente ao gradiente atual. O Momentum acumula velocidade ao
+                longo dos passos. O Adam ajusta o tamanho do passo em cada coordenada pela média
+                móvel dos gradientes e dos seus quadrados.
               </p>
             </div>
           </div>
         </div>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-12">
-          <div className="lg:col-span-6 rounded-2xl bg-surface p-4 border border-subtle flex items-center justify-center">
-            <svg viewBox="0 0 360 360" className="w-full max-w-[360px] h-auto rounded-xl bg-slate-950/70 border border-subtle">
-              {/* Original faint grid */}
+        <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+          <div className="lg:col-span-6 flex justify-center min-w-0">
+            <svg
+              viewBox="0 0 360 360"
+              role="img"
+              aria-label="Transformação linear 2 por 2 aplicada à grade e aos vetores u e v"
+              className="w-full max-w-[380px] h-auto rounded-[4px] border border-[var(--codigo-borda)] bg-[var(--chart-bg)]"
+            >
+              {/* Grade original */}
               {[-3, -2, -1, 0, 1, 2, 3].map((i) => (
-                <g key={`orig-${i}`} stroke="rgba(148,163,184,0.12)" strokeWidth={1}>
-                  <line x1={svgMap(i, -3).sx} y1={svgMap(i, -3).sy} x2={svgMap(i, 3).sx} y2={svgMap(i, 3).sy} />
-                  <line x1={svgMap(-3, i).sx} y1={svgMap(-3, i).sy} x2={svgMap(3, i).sx} y2={svgMap(3, i).sy} />
+                <g key={`orig-${i}`} stroke="rgba(241,246,242,0.14)" strokeWidth={1}>
+                  <line
+                    x1={svgMap(i, -3).sx}
+                    y1={svgMap(i, -3).sy}
+                    x2={svgMap(i, 3).sx}
+                    y2={svgMap(i, 3).sy}
+                  />
+                  <line
+                    x1={svgMap(-3, i).sx}
+                    y1={svgMap(-3, i).sy}
+                    x2={svgMap(3, i).sx}
+                    y2={svgMap(3, i).sy}
+                  />
                 </g>
               ))}
-              {/* Transformed grid */}
+              {/* Grade transformada */}
               {gridLines.map((l, idx) => {
                 const p1 = svgMap(l.x1, l.y1);
                 const p2 = svgMap(l.x2, l.y2);
@@ -422,12 +481,12 @@ export const MathGradientPlayground: React.FC = () => {
                     y1={p1.sy}
                     x2={p2.sx}
                     y2={p2.sy}
-                    stroke={l.axis ? 'rgba(99,102,241,0.55)' : 'rgba(99,102,241,0.22)'}
+                    stroke={l.axis ? 'rgba(245,215,101,0.58)' : 'rgba(245,215,101,0.22)'}
                     strokeWidth={l.axis ? 1.8 : 1}
                   />
                 );
               })}
-              {/* Unit square transformed parallelogram */}
+              {/* Quadrado unitário transformado */}
               <polygon
                 points={[
                   svgMap(0, 0),
@@ -437,37 +496,47 @@ export const MathGradientPlayground: React.FC = () => {
                 ]
                   .map((p) => `${p.sx},${p.sy}`)
                   .join(' ')}
-                fill="rgba(34,211,238,0.18)"
-                stroke="#22d3ee"
+                fill="rgba(156,224,190,0.20)"
+                stroke="#9ce0be"
                 strokeWidth={1.5}
               />
-              {/* Vector u (original) */}
+              {/* Vetor u */}
               <line
                 x1={180}
                 y1={180}
                 x2={svgMap(vecU.x, vecU.y).sx}
                 y2={svgMap(vecU.x, vecU.y).sy}
-                stroke="#10b981"
+                stroke="#9ce0be"
                 strokeWidth={3}
               />
-              <circle cx={svgMap(vecU.x, vecU.y).sx} cy={svgMap(vecU.x, vecU.y).sy} r={4.5} fill="#10b981" />
-              {/* Vector v (original) */}
+              <circle
+                cx={svgMap(vecU.x, vecU.y).sx}
+                cy={svgMap(vecU.x, vecU.y).sy}
+                r={4.5}
+                fill="#9ce0be"
+              />
+              {/* Vetor v */}
               <line
                 x1={180}
                 y1={180}
                 x2={svgMap(vecV.x, vecV.y).sx}
                 y2={svgMap(vecV.x, vecV.y).sy}
-                stroke="#f59e0b"
+                stroke="#f5d765"
                 strokeWidth={3}
               />
-              <circle cx={svgMap(vecV.x, vecV.y).sx} cy={svgMap(vecV.x, vecV.y).sy} r={4.5} fill="#f59e0b" />
-              {/* Transformed A*u */}
+              <circle
+                cx={svgMap(vecV.x, vecV.y).sx}
+                cy={svgMap(vecV.x, vecV.y).sy}
+                r={4.5}
+                fill="#f5d765"
+              />
+              {/* Vetor transformado A*u */}
               <line
                 x1={180}
                 y1={180}
                 x2={svgMap(transformedU.x, transformedU.y).sx}
                 y2={svgMap(transformedU.x, transformedU.y).sy}
-                stroke="#f43f5e"
+                stroke="#ffb3ac"
                 strokeWidth={3}
                 strokeDasharray="5,4"
               />
@@ -475,114 +544,146 @@ export const MathGradientPlayground: React.FC = () => {
                 cx={svgMap(transformedU.x, transformedU.y).sx}
                 cy={svgMap(transformedU.x, transformedU.y).sy}
                 r={5}
-                fill="#f43f5e"
+                fill="#ffb3ac"
               />
             </svg>
           </div>
 
-          <div className="lg:col-span-6 space-y-4 rounded-2xl bg-surface p-5 border border-subtle">
-            <div className="flex flex-wrap gap-1.5">
+          <div className="space-y-5 lg:col-span-6 min-w-0">
+            <div className="flex flex-wrap gap-2">
               {[
                 { label: 'Identidade', m: { a: 1, b: 0, c: 0, d: 1 } },
                 { label: 'Rotação 45°', m: { a: 0.71, b: -0.71, c: 0.71, d: 0.71 } },
                 { label: 'Cisalhamento', m: { a: 1, b: 0.8, c: 0, d: 1 } },
-                { label: 'Colapso (det=0)', m: { a: 1, b: 1, c: 0.5, d: 0.5 } },
+                { label: 'Colapso (det = 0)', m: { a: 1, b: 1, c: 0.5, d: 0.5 } },
               ].map((p) => (
                 <button
+                  type="button"
                   key={p.label}
                   onClick={() => setMat(p.m)}
-                  className="rounded-lg bg-elevated hover:bg-subtle px-2.5 py-1.5 text-xs font-medium text-primary border border-subtle"
+                  className="cursor-pointer rounded-[4px] border border-[var(--linha-forte)] bg-transparent px-3 py-1.5 text-[15px] font-semibold text-[var(--tinta)] hover:border-[var(--caneta)]"
                 >
                   {p.label}
                 </button>
               ))}
             </div>
 
-            <div className="grid grid-cols-2 gap-3 text-xs">
+            <div className="grid grid-cols-2 gap-4 border-t border-[var(--linha)] pt-4">
               {(['a', 'b', 'c', 'd'] as const).map((k) => (
-                <div key={k} className="rounded-xl bg-elevated p-3 border border-subtle">
-                  <div className="flex justify-between">
-                    <span className="font-mono text-muted">A[{k}]</span>
-                    <span className="font-mono text-indigo-400">{mat[k].toFixed(2)}</span>
-                  </div>
+                <div key={k}>
+                  <label
+                    htmlFor={`mat-${k}`}
+                    className="flex justify-between text-[15px] text-[var(--tinta)]"
+                  >
+                    <span className="font-mono font-semibold">A[{k}]</span>
+                    <span className="tabular-nums font-bold text-[var(--caneta)]">
+                      {mat[k].toFixed(2)}
+                    </span>
+                  </label>
                   <input
+                    id={`mat-${k}`}
                     type="range"
                     min={-1.8}
                     max={1.8}
                     step={0.05}
                     value={mat[k]}
-                    onChange={(e) => setMat((prev) => ({ ...prev, [k]: parseFloat(e.target.value) }))}
-                    className="mt-1.5 w-full accent-indigo-500"
+                    onChange={(e) =>
+                      setMat((prev) => ({ ...prev, [k]: parseFloat(e.target.value) }))
+                    }
+                    className="mt-1 block h-8 w-full cursor-pointer accent-[var(--caneta)]"
                   />
                 </div>
               ))}
             </div>
 
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-xl bg-elevated p-3 border border-emerald-500/30 space-y-1.5">
-                <div className="font-semibold text-emerald-400">Vetor u = ({vecU.x}, {vecU.y})</div>
+            <div className="grid grid-cols-1 gap-4 border-t border-[var(--linha)] pt-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <div className="text-[15px] font-bold text-[var(--chart-1)] tabular-nums">
+                  Vetor u = ({vecU.x}, {vecU.y})
+                </div>
                 <input
                   type="range"
+                  aria-label="Coordenada x do vetor u"
                   min={-2.5}
                   max={2.5}
                   step={0.25}
                   value={vecU.x}
                   onChange={(e) => setVecU((p) => ({ ...p, x: parseFloat(e.target.value) }))}
-                  className="w-full accent-emerald-500"
+                  className="block h-8 w-full cursor-pointer accent-[var(--caneta)]"
                 />
                 <input
                   type="range"
+                  aria-label="Coordenada y do vetor u"
                   min={-2.5}
                   max={2.5}
                   step={0.25}
                   value={vecU.y}
                   onChange={(e) => setVecU((p) => ({ ...p, y: parseFloat(e.target.value) }))}
-                  className="w-full accent-emerald-500"
+                  className="block h-8 w-full cursor-pointer accent-[var(--caneta)]"
                 />
               </div>
-              <div className="rounded-xl bg-elevated p-3 border border-amber-500/30 space-y-1.5">
-                <div className="font-semibold text-amber-400">Vetor v = ({vecV.x}, {vecV.y})</div>
+
+              <div className="space-y-1.5">
+                <div className="text-[15px] font-bold text-[var(--chart-3)] tabular-nums">
+                  Vetor v = ({vecV.x}, {vecV.y})
+                </div>
                 <input
                   type="range"
+                  aria-label="Coordenada x do vetor v"
                   min={-2.5}
                   max={2.5}
                   step={0.25}
                   value={vecV.x}
                   onChange={(e) => setVecV((p) => ({ ...p, x: parseFloat(e.target.value) }))}
-                  className="w-full accent-amber-500"
+                  className="block h-8 w-full cursor-pointer accent-[var(--caneta)]"
                 />
                 <input
                   type="range"
+                  aria-label="Coordenada y do vetor v"
                   min={-2.5}
                   max={2.5}
                   step={0.25}
                   value={vecV.y}
                   onChange={(e) => setVecV((p) => ({ ...p, y: parseFloat(e.target.value) }))}
-                  className="w-full accent-amber-500"
+                  className="block h-8 w-full cursor-pointer accent-[var(--caneta)]"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 text-xs">
-              <div className="rounded-xl bg-elevated p-2.5 border border-subtle">
-                <div className="text-muted">det(A) (Área)</div>
-                <div className={`font-mono text-sm font-bold ${Math.abs(det) < 0.05 ? 'text-rose-400' : 'text-cyan-400'}`}>
+            <dl className="m-0 grid grid-cols-3 gap-3 border-y border-[var(--linha)] py-3.5">
+              <div>
+                <dt className="text-[15px] text-[var(--grafite)]">det(A) (área)</dt>
+                <dd
+                  className={`m-0 mt-0.5 text-[20px] font-extrabold tabular-nums ${
+                    Math.abs(det) < 0.05 ? 'text-[var(--corretor)]' : 'text-[var(--chart-2)]'
+                  }`}
+                >
                   {det.toFixed(2)}
-                </div>
+                </dd>
               </div>
-              <div className="rounded-xl bg-elevated p-2.5 border border-subtle">
-                <div className="text-muted">u · v</div>
-                <div className="font-mono text-sm font-bold text-primary">{dotUV.toFixed(2)}</div>
+              <div>
+                <dt className="text-[15px] text-[var(--grafite)]">Produto u · v</dt>
+                <dd className="m-0 mt-0.5 text-[20px] font-extrabold tabular-nums text-[var(--tinta)]">
+                  {dotUV.toFixed(2)}
+                </dd>
               </div>
-              <div className="rounded-xl bg-elevated p-2.5 border border-subtle">
-                <div className="text-muted">Cosseno ({angleDeg.toFixed(0)}°)</div>
-                <div className="font-mono text-sm font-bold text-emerald-400">{cosSim.toFixed(3)}</div>
+              <div>
+                <dt className="text-[15px] text-[var(--grafite)]">
+                  Cosseno ({angleDeg.toFixed(0)}°)
+                </dt>
+                <dd className="m-0 mt-0.5 text-[20px] font-extrabold tabular-nums text-[var(--chart-1)]">
+                  {cosSim.toFixed(3)}
+                </dd>
               </div>
-            </div>
+            </dl>
 
-            <div className="text-xs text-secondary">
-              Linha tracejada vermelha: <span className="font-mono text-rose-400">A·u = ({transformedU.x.toFixed(2)}, {transformedU.y.toFixed(2)})</span>. Toda camada linear de rede neural (Wx + b) deforma o espaço exatamente assim!
-            </div>
+            <p className="m-0 text-[15px] leading-[1.55] text-[var(--grafite)]">
+              Linha tracejada:{' '}
+              <span className="font-mono font-semibold text-[var(--chart-4)]">
+                A·u = ({transformedU.x.toFixed(2)}, {transformedU.y.toFixed(2)})
+              </span>
+              . Uma camada linear de rede neural (Wx + b) deforma o espaço dessa forma.
+            </p>
           </div>
         </div>
       )}

@@ -7,19 +7,19 @@ export const pythonLabs: PythonLab[] = [
   {
     id: 'lab-w1',
     weekId: 1,
-    title: 'Motor de Busca Semântica com Produto Escalar e Cosseno',
-    subtitle: 'Implemente produto escalar, norma L2, similaridade de cosseno e ranking Top-K em NumPy puro.',
+    title: 'Busca semântica com produto escalar e cosseno',
+    subtitle: 'Escreva produto escalar, norma L2, similaridade de cosseno e ranqueamento top-k usando apenas NumPy.',
     difficulty: 'Iniciante',
     xp: 150,
     scenario:
-      'Todo banco vetorial (FAISS, Pinecone, Qdrant) encontra documentos semanticamente parecidos comparando embeddings no espaço euclidiano. Sua missão é construir o núcleo matemático de busca por similaridade de cosseno do zero usando apenas NumPy.',
+      'Bancos vetoriais como FAISS, Pinecone e Qdrant encontram textos parecidos comparando os vetores (embeddings) de cada documento. Neste laboratório, você escreve as quatro funções em NumPy que medem essa semelhança pelo ângulo entre vetores e devolvem os resultados mais próximos.',
     mathReminderLatex:
       '\\mathbf{a} \\cdot \\mathbf{b} = \\sum_{i=1}^{d} a_i b_i, \\quad \\|\\mathbf{v}\\|_2 = \\sqrt{\\sum_{i=1}^{d} v_i^2}, \\quad \\cos(\\theta) = \\frac{\\mathbf{a} \\cdot \\mathbf{b}}{\\|\\mathbf{a}\\|_2 \\|\\mathbf{b}\\|_2}',
     requirements: [
-      'Implementar dot_product(a, b) retornando float com o produto escalar entre dois vetores 1D.',
-      'Implementar l2_norm(v) retornando float com a norma euclidiana L2 do vetor.',
-      'Implementar cosine_similarity(a, b, eps=1e-12) retornando 0.0 (sem NaN) caso algum vetor seja nulo.',
-      'Implementar top_k_similar(query, docs, k=3) retornando lista ordenada decrescente de (indice, score) com no máximo min(k, N) itens.',
+      'Escrever `dot_product(a, b)` devolvendo um `float` com o produto escalar de dois vetores 1D.',
+      'Escrever `l2_norm(v)` devolvendo um `float` com o comprimento euclidiano (norma L2) do vetor.',
+      'Escrever `cosine_similarity(a, b, eps=1e-12)` devolvendo `0.0` (sem gerar `NaN`) se algum dos vetores for nulo.',
+      'Escrever `top_k_similar(query, docs, k=3)` devolvendo uma lista ordenada do maior para o menor score no formato `(indice, score)`, com no máximo `min(k, N)` itens.',
     ],
     starterCode: `import numpy as np
 
@@ -186,9 +186,9 @@ VALIDATION_TESTS = [
 ]
 `,
     hints: [
-      'Use np.asarray(x, dtype=np.float64) para evitar erros caso receba listas ou inteiros.',
-      'Na similaridade de cosseno, cheque `if denom < eps: return 0.0` antes de dividir.',
-      'Em top_k_similar, ordene com `key=lambda item: (-item[1], item[0])` e fatie com `[:min(k, len(scored))]`.',
+      'Converta as entradas com `np.asarray(x, dtype=np.float64)` para que a função aceite tanto listas comuns quanto arrays de inteiros.',
+      'Em `cosine_similarity`, verifique `if denom < eps: return 0.0` antes de dividir para escapar da divisão por zero.',
+      'Em `top_k_similar`, ordene com `key=lambda item: (-item[1], item[0])` (maior score primeiro; índice menor desempata) e recorte com `[:min(k, len(scored))]`.',
     ],
   },
 
@@ -198,18 +198,18 @@ VALIDATION_TESTS = [
   {
     id: 'lab-w2',
     weekId: 2,
-    title: 'Softmax Estável, Cross-Entropy & Divergência KL',
-    subtitle: 'Evite overflow numérico em logits extremos e implemente as funções de perda fundamentais da IA.',
+    title: 'Softmax estável, entropia cruzada e divergência KL',
+    subtitle: 'Escreva softmax sem overflow numérico, entropia cruzada com Log-Sum-Exp e divergência KL.',
     difficulty: 'Iniciante',
     xp: 175,
     scenario:
-      'Na prática, logits de redes neurais atingem facilmente valores acima de 1000, fazendo np.exp(1000) explodir para inf e gerar NaN. Você vai implementar Softmax numericamente estável, Cross-Entropy via truque Log-Sum-Exp e Divergência KL (base do treinamento de LLMs e RLHF).',
+      'Quando uma rede neural produz pontuações (logits) acima de 1000, chamar `np.exp(1000)` estoura o limite do ponto flutuante e vira `inf` ou `NaN`. Você vai escrever versões estáveis da softmax, da entropia cruzada (usando Log-Sum-Exp) e da divergência KL, contas que aparecem no treino de LLMs e no alinhamento por RLHF.',
     mathReminderLatex:
       '\\text{softmax}(z)_i = \\frac{e^{z_i - m}}{\\sum_j e^{z_j - m}}, \\quad \\mathcal{L}_{\\text{CE}} = -z_y + m + \\log\\sum_j e^{z_j - m}, \\quad D_{\\text{KL}}(P \\| Q) = \\sum_i P_i \\log\\frac{P_i}{Q_i}',
     requirements: [
-      'Implementar stable_softmax(logits) suportando vetores 1D (C,) e lotes 2D (B, C) ao longo do último eixo sem overflow.',
-      'Implementar cross_entropy_loss(logits, target_index) usando log-sum-exp estável (sem log(0) ou inf).',
-      'Implementar kl_divergence(p, q, eps=1e-12) calculando a divergência KL em nats (log natural), tratando p_i = 0 sem NaN.',
+      'Escrever `stable_softmax(logits)` funcionando em vetores 1D `(C,)` e lotes 2D `(B, C)` ao longo do último eixo, sem overflow.',
+      'Escrever `cross_entropy_loss(logits, target_index)` usando Log-Sum-Exp estável, evitando `log(0)` e `inf`.',
+      'Escrever `kl_divergence(p, q, eps=1e-12)` calculando a divergência KL em nats (logaritmo natural) e ignorando posições com `p_i = 0` sem gerar `NaN`.',
     ],
     starterCode: `import numpy as np
 
@@ -361,9 +361,9 @@ VALIDATION_TESTS = [
 ]
 `,
     hints: [
-      'Em stable_softmax, use `axis=-1, keepdims=True` tanto no `np.max` quanto no `np.sum` para funcionar em 1D e 2D.',
-      'No Log-Sum-Exp: `m = np.max(z); lse = m + np.log(np.sum(np.exp(z - m)))`.',
-      'Na divergência KL, filtre com `mask = p_arr > 0` para evitar calcular `0 * np.log(0)` que gera NaN.',
+      'Passe `axis=-1, keepdims=True` em `np.max` e `np.sum` dentro de `stable_softmax` para o mesmo código atender entradas 1D e 2D.',
+      'Para o Log-Sum-Exp, faça `m = np.max(z)` e depois `lse = m + np.log(np.sum(np.exp(z - m)))`.',
+      'Em `kl_divergence`, filtre os termos com `mask = p_arr > 0` antes do logaritmo; sem isso, `0 * np.log(0)` devolve `NaN`.',
     ],
   },
 
@@ -373,19 +373,19 @@ VALIDATION_TESTS = [
   {
     id: 'lab-w3',
     weekId: 3,
-    title: 'Regressão Linear com Gradiente Descendente & Regularização L2 (Ridge)',
-    subtitle: 'Calcule o gradiente analítico do MSE regularizado e treine um modelo linear iterativamente.',
+    title: 'Regressão linear com gradiente descendente e L2',
+    subtitle: 'Calcule o gradiente do erro quadrático com penalidade L2 e ajuste pesos passo a passo.',
     difficulty: 'Iniciante',
     xp: 180,
     scenario:
-      'Antes de treinar redes neurais com bilhões de parâmetros, dominar o loop de gradiente descendente e regularização L2 (Weight Decay) em regressão linear garante clareza total sobre otimização, convergência e controle de overfitting.',
+      'Ajustar uma reta ou um plano por gradiente descendente mostra o laço de treino na sua forma mais limpa: medir o erro, calcular a derivada e dar um passo na direção oposta. Aqui você junta esse laço com a regularização L2 (Ridge), que segura o tamanho dos pesos para reduzir o overfitting.',
     mathReminderLatex:
       '\\mathcal{L}(\\mathbf{w}, b) = \\frac{1}{N}\\|\\mathbf{X}\\mathbf{w} + b - \\mathbf{y}\\|_2^2 + \\lambda \\|\\mathbf{w}\\|_2^2, \\quad \\nabla_{\\mathbf{w}}\\mathcal{L} = \\frac{2}{N}\\mathbf{X}^\\top(\\hat{\\mathbf{y}} - \\mathbf{y}) + 2\\lambda \\mathbf{w}',
     requirements: [
-      'Implementar mse_ridge_loss(X, y, w, b, l2_lambda=0.0) penalizando apenas w (NUNCA o bias b).',
-      'Implementar fit_linear_gd(X, y, lr=0.05, epochs=500, l2_lambda=0.0) inicializando w=zeros e b=0.0.',
-      'Retornar (w, b, loss_history) onde loss_history tem comprimento igual a epochs.',
-      'Usar gradientes analíticos vetorizados para convergir rapidamente ao mínimo global convexo.',
+      'Escrever `mse_ridge_loss(X, y, w, b, l2_lambda=0.0)` aplicando a penalidade L2 só aos pesos `w`, sem penalizar o viés `b`.',
+      'Escrever `fit_linear_gd(X, y, lr=0.05, epochs=500, l2_lambda=0.0)` começando com `w` zerado e `b = 0.0`.',
+      'Devolver `(w, b, loss_history)`, sendo `loss_history` uma lista com tamanho igual a `epochs`.',
+      'Calcular os gradientes analíticos de forma vetorizada para o treino convergir ao mínimo global convexo.',
     ],
     starterCode: `import numpy as np
 
@@ -564,9 +564,9 @@ VALIDATION_TESTS = [
 ]
 `,
     hints: [
-      'A derivada de (1/N) * sum((Xw + b - y)^2) em relação a w é (2/N) * X.T @ (pred - y).',
-      'A derivada de l2_lambda * sum(w^2) em relação a w é 2 * l2_lambda * w (e 0 em relação a b!).',
-      'Não se esqueça de registrar a loss na lista `history` a cada iteração do loop.',
+      'A derivada de `(1/N) * sum((Xw + b - y)^2)` em relação a `w` é `(2/N) * X.T @ (pred - y)`.',
+      'O termo `l2_lambda * sum(w^2)` acrescenta `2 * l2_lambda * w` ao gradiente de `w`, e nada ao gradiente de `b`.',
+      'Guarde a perda calculada em `history` ao final de cada época do laço.',
     ],
   },
 
@@ -576,19 +576,19 @@ VALIDATION_TESTS = [
   {
     id: 'lab-w4',
     weekId: 4,
-    title: 'Backpropagation & MLP 2-Camadas Resolvendo XOR na Unha',
-    subtitle: 'Programe ativações, regra da cadeia analítica e treine uma rede neural sem nenhum framework.',
+    title: 'Backpropagation e rede MLP para resolver XOR',
+    subtitle: 'Escreva ReLU, sigmoide e a regra da cadeia em NumPy para treinar uma rede de duas camadas no problema XOR.',
     difficulty: 'Intermediário',
     xp: 220,
     scenario:
-      'O problema XOR derrubou o Perceptron linear nos anos 60 porque não é linearmente separável. Aqui você vai derivar e codificar o backpropagation exato de um MLP de 2 camadas (Linear → ReLU → Linear → Sigmoid + BCE) e validar seus gradientes por diferenças finitas.',
+      'Nenhuma linha reta consegue separar as quatro entradas da porta lógica XOR, limitação que travou o perceptron nos anos 1960. Com duas camadas lineares e uma ReLU no meio, o modelo dobra o espaço e resolve o problema. Você vai escrever o forward e o backpropagation dessa rede em NumPy e conferir seus gradientes por diferenças finitas.',
     mathReminderLatex:
       '\\frac{\\partial \\mathcal{L}_{\\text{BCE}}}{\\partial \\mathbf{z}_2} = \\frac{1}{N}(\\hat{\\mathbf{y}} - \\mathbf{y}), \\quad \\frac{\\partial \\mathcal{L}}{\\partial \\mathbf{z}_1} = \\left(\\frac{\\partial \\mathcal{L}}{\\partial \\mathbf{z}_2}\\mathbf{W}_2^\\top\\right) \\odot \\mathbb{I}(\\mathbf{z}_1 > 0)',
     requirements: [
-      'Implementar relu(x) e sigmoid(x) com clip de estabilidade numérica.',
-      'Implementar mlp_forward_and_grads(X, y, W1, b1, W2, b2) retornando (loss, probs, grads) com chaves dW1, db1, dW2, db2.',
-      'Passar no Gradient Check numérico (diferenças finitas com erro < 1e-5).',
-      'Implementar train_xor_mlp(hidden_dim=8, lr=0.5, epochs=2000, seed=42) atingindo 100% de acurácia no XOR e loss < 0.1.',
+      'Escrever `relu(x)` e `sigmoid(x)`, protegendo a sigmoide contra overflow com `np.clip`.',
+      'Escrever `mlp_forward_and_grads(X, y, W1, b1, W2, b2)` devolvendo `(loss, probs, grads)` com as chaves `dW1`, `db1`, `dW2` e `db2`.',
+      'Aprovar a checagem numérica de gradientes (diferenças finitas com erro máximo menor que `1e-5`).',
+      'Escrever `train_xor_mlp(hidden_dim=8, lr=0.5, epochs=2000, seed=42)` chegando a 100% de acerto no XOR com perda menor que `0.1`.',
     ],
     starterCode: `import numpy as np
 
@@ -814,9 +814,9 @@ VALIDATION_TESTS = [
 ]
 `,
     hints: [
-      'A combinação Sigmoid + Binary Cross-Entropy simplifica lindamente: `dz2 = (probs - y) / N`.',
-      'Na camada ReLU, o gradiente local é `(z1 > 0).astype(float)`, então `dz1 = (dz2 @ W2.T) * (z1 > 0)`.',
-      'Inicializar `b1` com um pequeno valor positivo (ex: `0.1`) evita neurônios ReLU mortos no XOR.',
+      'Juntar sigmoide com entropia cruzada binária (BCE) cancela vários termos da derivada e deixa `dz2 = (probs - y) / N`.',
+      'Na ReLU, a derivada local vale `1` onde `z1 > 0` e `0` no restante; por isso `dz1 = (dz2 @ W2.T) * (z1 > 0)`.',
+      'Iniciar `b1` com um valor pequeno e positivo, como `0.1`, reduz a chance de neurônios ReLU ficarem presos em zero logo no começo.',
     ],
   },
 
@@ -826,18 +826,18 @@ VALIDATION_TESTS = [
   {
     id: 'lab-w5',
     weekId: 5,
-    title: 'Convolução 2D + LayerNorm & RMSNorm do Zero',
-    subtitle: 'Implemente convolução espacial 2D (valid) e as normalizações que estabilizam redes profundas e LLMs.',
+    title: 'Convolução 2D e camadas de normalização',
+    subtitle: 'Escreva a convolução 2D sem padding, a LayerNorm e a RMSNorm que seguram a escala das ativações.',
     difficulty: 'Intermediário',
     xp: 220,
     scenario:
-      'Redes convolucionais extraem bordas e padrões locais deslizando kernels sobre mapas 2D, enquanto LayerNorm e RMSNorm (usada no LLaMA, Gemma e DeepSeek) impedem que as ativações explodam em redes com dezenas de camadas.',
+      'Para achar bordas e texturas numa imagem, redes convolucionais deslizam filtros pequenos sobre a grade de pixels. Já em redes com muitas camadas, LayerNorm e RMSNorm (usada em modelos como LLaMA, Gemma e DeepSeek) mantêm as ativações numa escala controlada durante o treino.',
     mathReminderLatex:
       '(I * K)[i, j] = \\sum_{u,v} I[i+u, j+v]K[u,v], \\quad \\text{RMSNorm}(\\mathbf{x}) = \\gamma \\odot \\frac{\\mathbf{x}}{\\sqrt{\\frac{1}{d}\\sum_{i=1}^d x_i^2 + \\varepsilon}}',
     requirements: [
-      'Implementar conv2d_valid(image, kernel) realizando correlação cruzada 2D sem padding (shape H-kH+1, W-kW+1).',
-      'Implementar layer_norm(x, gamma=None, beta=None, eps=1e-5) normalizando média e variância no último eixo.',
-      'Implementar rms_norm(x, gamma=None, eps=1e-6) normalizando apenas pela raiz do valor quadrático médio (sem subtrair média).',
+      'Escrever `conv2d_valid(image, kernel)` fazendo a correlação cruzada 2D sem padding, com saída de formato `(H - kH + 1, W - kW + 1)`.',
+      'Escrever `layer_norm(x, gamma=None, beta=None, eps=1e-5)` normalizando média e variância ao longo do último eixo.',
+      'Escrever `rms_norm(x, gamma=None, eps=1e-6)` normalizando só pela raiz da média dos quadrados, sem subtrair a média.',
     ],
     starterCode: `import numpy as np
 
@@ -1020,9 +1020,9 @@ VALIDATION_TESTS = [
 ]
 `,
     hints: [
-      'Em conv2d_valid, o tamanho de saída é `(H - kH + 1, W - kW + 1)` e cada célula é `np.sum(img[i:i+kH, j:j+kW] * ker)`.',
-      'LayerNorm centraliza (`x - mean`) antes de dividir pelo desvio padrão; RMSNorm divide direto por `sqrt(mean(x**2) + eps)`.',
-      'Use `axis=-1, keepdims=True` para funcionar em tensores 1D, 2D ou 3D `[Batch, Seq, Dim]`.',
+      'Em `conv2d_valid`, a saída tem dimensões `(H - kH + 1, W - kW + 1)` e cada posição recebe `np.sum(img[i:i+kH, j:j+kW] * ker)`.',
+      'LayerNorm primeiro subtrai a média (`x - mean`) e depois divide pelo desvio padrão; RMSNorm pula a centralização e divide direto por `sqrt(mean(x**2) + eps)`.',
+      'Usar `axis=-1, keepdims=True` faz as duas normalizações funcionarem sem mudança para entradas 1D, 2D ou 3D `[Batch, Seq, Dim]`.',
     ],
   },
 
@@ -1032,19 +1032,19 @@ VALIDATION_TESTS = [
   {
     id: 'lab-w6',
     weekId: 6,
-    title: 'Tokenizador BPE (Byte-Pair Encoding) Completo',
-    subtitle: 'Construa o algoritmo de subpalavras usado por GPT, LLaMA e Claude para comprimir texto em tokens.',
+    title: 'Tokenizador de subpalavras com BPE',
+    subtitle: 'Escreva o treino do Byte-Pair Encoding, algoritmo que agrupa pares frequentes de texto em subpalavras.',
     difficulty: 'Intermediário',
     xp: 240,
     scenario:
-      'LLMs não leem caracteres nem palavras inteiras: eles aprendem um vocabulário de subpalavras fundindo iterativamente os pares adjacentes mais frequentes no corpus. Você vai implementar o treinamento completo de um tokenizador BPE clássico.',
+      'Modelos de linguagem evitam tanto ler letra por letra quanto manter um vocabulário gigante de palavras inteiras. No meio do caminho fica o BPE (Byte-Pair Encoding), que junta repetidamente os dois pedaços vizinhos que mais aparecem no corpus. Aqui você escreve esse laço de treino passo a passo.',
     mathReminderLatex:
       '(a^*, b^*) = \\arg\\max_{(a, b) \\in \\mathcal{V}^2} \\sum_{s \\in \\mathcal{D}} \\text{count}_s(a, b), \\quad \\mathcal{V}_{t+1} = \\mathcal{V}_t \\cup \\{a^*b^*\\}',
     requirements: [
-      'Implementar get_pair_stats(token_seqs) contando todos os pares adjacentes (seq[i], seq[i+1]).',
-      'Implementar merge_pair(token_seqs, pair) fundindo ocorrências não-sobrepostas da esquerda para a direita sem mutar a entrada.',
-      'Implementar train_bpe(corpus, num_merges) inicializando cada palavra como list(word) + ["</w>"] e escolhendo o par mais frequente (desempate alfabético crescente).',
-      'Retornar (merges, final_seqs) parando cedo caso não haja mais pares.',
+      'Escrever `get_pair_stats(token_seqs)` contando todos os pares adjacentes `(seq[i], seq[i+1])`.',
+      'Escrever `merge_pair(token_seqs, pair)` juntando ocorrências não sobrepostas da esquerda para a direita, sem alterar a lista de entrada.',
+      'Escrever `train_bpe(corpus, num_merges)` iniciando cada palavra como `list(word) + ["</w>"]` e escolhendo o par mais frequente (em empate, ganha o menor em ordem alfabética).',
+      'Devolver `(merges, final_seqs)` e encerrar o laço antes de `num_merges` se não restarem pares para juntar.',
     ],
     starterCode: `from collections import Counter
 
@@ -1199,9 +1199,9 @@ VALIDATION_TESTS = [
 ]
 `,
     hints: [
-      'Em merge_pair, use um loop `while i < len(seq):` avançando `i += 2` quando houver match e `i += 1` caso contrário.',
-      'Para desempate determinístico (maior frequência, menor par lexicograficamente): `min(stats.items(), key=lambda kv: (-kv[1], kv[0]))[0]`.',
-      'Lembre de encerrar o loop de train_bpe com `if not stats: break`.',
+      'Em `merge_pair`, percorra a sequência com `while i < len(seq):`, avançando `i += 2` quando achar o par e `i += 1` nos demais casos.',
+      'Para desempatar sempre do mesmo jeito (maior contagem primeiro, depois menor par em ordem alfabética), use `min(stats.items(), key=lambda kv: (-kv[1], kv[0]))[0]`.',
+      'Coloque `if not stats: break` no começo de cada rodada de `train_bpe` para sair se todas as palavras já tiverem virado um token só.',
     ],
   },
 
@@ -1211,19 +1211,19 @@ VALIDATION_TESTS = [
   {
     id: 'lab-w7',
     weekId: 7,
-    title: 'Scaled Dot-Product Attention com Máscara Causal & RoPE 2D',
-    subtitle: 'Implemente o motor do Transformer: atenção QK^T/√d_k, bloqueio causal e Rotary Position Embeddings.',
+    title: 'Atenção escalada com máscara causal e RoPE',
+    subtitle: 'Escreva a atenção por produto escalar escalado, o bloqueio de tokens futuros e a rotação posicional RoPE.',
     difficulty: 'Avançado',
     xp: 280,
     scenario:
-      'Todo LLM autoregressivo depende de dois mecanismos cirúrgicos: a máscara causal (que impede o token t de espiar tokens futuros) e o RoPE (que gira pares de coordenadas por ângulos m·θ_i para que o produto escalar Q·K dependa apenas da distância relativa m - n).',
+      'Num LLM autoregressivo, cada token só pode olhar para trás na frase, nunca para o que ainda vai ser gerado. Além disso, o modelo precisa saber a distância entre palavras. Você vai escrever a máscara causal, a atenção escalada por $\\sqrt{d_k}$ e o RoPE (Rotary Position Embedding), que gira pares de coordenadas para que o produto entre consulta e chave dependa só da distância relativa $m - n$.',
     mathReminderLatex:
       '\\text{Attn}(Q, K, V) = \\text{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}} + M\\right)V, \\quad R_{\\theta, m}\\begin{bmatrix}x_0\\\\x_1\\end{bmatrix} = \\begin{bmatrix}\\cos(m\\theta) & -\\sin(m\\theta)\\\\\\sin(m\\theta) & \\cos(m\\theta)\\end{bmatrix}\\begin{bmatrix}x_0\\\\x_1\\end{bmatrix}',
     requirements: [
-      'Implementar causal_mask(seq_len) retornando matriz (T, T) com 0.0 na diagonal/inferior e -np.inf no triângulo estritamente superior.',
-      'Implementar scaled_dot_product_attention(Q, K, V, mask=None) retornando (output, attn_weights).',
-      'Implementar apply_rope_2d(x, positions, base=10000.0) girando pares consecutivos (2i, 2i+1) com θ_i = base^(-2i/D).',
-      'Garantir preservação de norma e invariância relativa do produto escalar no RoPE.',
+      'Escrever `causal_mask(seq_len)` devolvendo matriz `(T, T)` com `0.0` na diagonal e abaixo dela, e `-np.inf` acima da diagonal.',
+      'Escrever `scaled_dot_product_attention(Q, K, V, mask=None)` devolvendo `(output, attn_weights)`.',
+      'Escrever `apply_rope_2d(x, positions, base=10000.0)` girando cada par consecutivo `(2i, 2i+1)` com frequência $\\theta_i = \\text{base}^{-2i/D}$.',
+      'Preservar a norma L2 dos vetores no RoPE e manter o produto escalar invariante a deslocamentos iguais nas posições.',
     ],
     starterCode: `import math
 import numpy as np
@@ -1426,9 +1426,9 @@ VALIDATION_TESTS = [
 ]
 `,
     hints: [
-      'Em causal_mask, `np.triu(np.ones((seq_len, seq_len), dtype=bool), k=1)` marca exatamente j > i.',
-      'No RoPE, fatie coordenadas pares com `x[:, 0::2]` e ímpares com `x[:, 1::2]`.',
-      'As frequências inversas do RoPE são `base ** (-np.arange(0, D, 2) / D)`.',
+      'Em `causal_mask`, `np.triu(np.ones((seq_len, seq_len), dtype=bool), k=1)` marca exatamente as posições futuras ($j > i$).',
+      'Para separar as coordenadas pares e ímpares no RoPE, fatie o array com `x[:, 0::2]` e `x[:, 1::2]`.',
+      'Você pode calcular as frequências inversas em uma linha: `base ** (-np.arange(0, D, 2) / D)`.',
     ],
   },
 
@@ -1438,19 +1438,19 @@ VALIDATION_TESTS = [
   {
     id: 'lab-w8',
     weekId: 8,
-    title: 'Amostragem de LLM (Temperature, Top-k, Top-p) & Quantização INT8 Simétrica',
-    subtitle: 'Controle a decodificação autoregressiva e comprima pesos FP32 em INT8 com mínimo erro de reconstrução.',
+    title: 'Amostragem de texto e quantização INT8',
+    subtitle: 'Escreva os filtros de temperatura, top-k e top-p e comprima matrizes de pesos em inteiros de 8 bits.',
     difficulty: 'Avançado',
     xp: 280,
     scenario:
-      'Na inferência em produção, dois sistemas decidem qualidade e custo: o sampler (Temperature + Top-k + Nucleus Top-p) regula o equilíbrio entre precisão e criatividade, enquanto a quantização INT8 reduz o uso de VRAM em até 4×.',
+      'Na hora de servir um LLM em produção, duas etapas pesam direto na resposta e na conta de GPU. A amostragem (temperatura, top-k e top-p) escolhe o próximo token sem deixar o texto rígido nem solto demais, enquanto a quantização para INT8 reduz em até 4 vezes a memória ocupada pelos pesos em FP32.',
     mathReminderLatex:
       'p_i = \\frac{e^{z_i / T}}{\\sum_j e^{z_j / T}}, \\quad s = \\frac{\\max |W|}{127}, \\quad W_q = \\text{clip}\\!\\left(\\text{round}\\!\\left(\\frac{W}{s}\\right), -127, 127\\right)',
     requirements: [
-      'Implementar sample_probs_top_k_top_p(logits, temperature=1.0, top_k=0, top_p=1.0) aplicando temperatura, corte Top-k, corte Nucleus Top-p e renormalização.',
-      'Manter sempre pelo menos o token mais provável mesmo quando top_p é muito baixo.',
-      'Implementar quantize_int8_symmetric(weights) retornando (q_int8, scale) com dtype np.int8 e proteção para tensor todo zero.',
-      'Implementar dequantize_int8(q_weights, scale) reconstruindo os pesos aproximados em float.',
+      'Escrever `sample_probs_top_k_top_p(logits, temperature=1.0, top_k=0, top_p=1.0)` aplicando temperatura, corte top-k, corte top-p (nucleus) e renormalização.',
+      'Manter pelo menos o token mais provável na distribuição mesmo quando `top_p` for muito pequeno.',
+      'Escrever `quantize_int8_symmetric(weights)` devolvendo `(q_int8, scale)` com tipo `np.int8`, sem falhar se o tensor for todo zero.',
+      'Escrever `dequantize_int8(q_weights, scale)` reconstruindo os pesos aproximados em ponto flutuante.',
     ],
     starterCode: `import numpy as np
 
@@ -1629,9 +1629,9 @@ VALIDATION_TESTS = [
 ]
 `,
     hints: [
-      'No filtro Top-p, ordene decrescente (`order = np.argsort(probs)[::-1]`), calcule `cum = np.cumsum(probs[order])` e mantenha índice 0 mais os índices onde `cum[:-1] < top_p`.',
-      'Na quantização simétrica, `scale = max(|W|) / 127.0` garante que o maior peso absoluto mapeie exatamente para ±127.',
-      'O erro máximo de arredondamento de um quantizador uniforme é sempre no máximo `scale / 2`.',
+      'No corte top-p, ordene do maior para o menor (`order = np.argsort(probs)[::-1]`), calcule a soma acumulada `cum = np.cumsum(probs[order])` e mantenha o índice `0` junto com os itens em que `cum[:-1] < top_p`.',
+      'Usar `scale = max(|W|) / 127.0` na quantização simétrica coloca o maior peso em módulo exatamente em `-127` ou `+127`.',
+      'Num quantizador uniforme com arredondamento ao inteiro mais próximo, o erro máximo de reconstrução nunca passa de `scale / 2`.',
     ],
   },
 
@@ -1641,18 +1641,18 @@ VALIDATION_TESTS = [
   {
     id: 'lab-w9',
     weekId: 9,
-    title: 'LoRA Forward, DPO Loss & GRPO Advantage Normalization',
-    subtitle: 'Implemente os três pilares do pós-treinamento moderno: PEFT low-rank, alinhamento direto e RL em grupo.',
+    title: 'Ajuste fino eficiente, alinhamento e RL em grupo',
+    subtitle: 'Escreva a camada linear com adaptador LoRA, a perda de preferências DPO e a normalização de grupo do GRPO.',
     difficulty: 'Avançado',
     xp: 300,
     scenario:
-      'Modelos base só viram assistentes úteis e raciocinadores (como DeepSeek-R1) após o pós-treinamento: LoRA adapta pesos com ~1% de parâmetros, DPO alinha preferências humanas sem treinar Reward Model, e GRPO estima vantagens relativas dentro de grupos de respostas sem rede Crítica.',
+      'Um modelo pré-treinado sabe completar textos, mas ainda não segue instruções nem revisa o próprio raciocínio. O pós-treinamento resolve isso com três peças que você vai codificar aqui: LoRA adapta camadas congeladas treinando uma fração pequena dos pesos, DPO usa pares de respostas preferidas e rejeitadas sem um modelo de recompensa separado, e GRPO compara respostas dentro do mesmo grupo sem precisar de rede crítica.',
     mathReminderLatex:
       'h = xW + \\frac{\\alpha}{r}(xA)B, \\quad \\mathcal{L}_{\\text{DPO}} = \\mathbb{E}\\!\\left[\\log\\left(1 + e^{-\\beta\\Delta}\\right)\\right], \\quad A_i = \\frac{r_i - \\mu_G}{\\sigma_G + \\varepsilon}',
     requirements: [
-      'Implementar lora_linear(x, W, A, B, alpha) calculando x @ W + (alpha / r) * ((x @ A) @ B), onde r = A.shape[1].',
-      'Implementar dpo_loss(policy_chosen_logps, policy_rejected_logps, ref_chosen_logps, ref_rejected_logps, beta=0.1) de forma numericamente estável via logaddexp.',
-      'Implementar grpo_group_advantages(rewards, eps=1e-8) suportando grupo 1D (G,) e lote 2D (B, G) ao longo do último eixo.',
+      'Escrever `lora_linear(x, W, A, B, alpha)` calculando `x @ W + (alpha / r) * ((x @ A) @ B)`, com `r = A.shape[1]`.',
+      'Escrever `dpo_loss(policy_chosen_logps, policy_rejected_logps, ref_chosen_logps, ref_rejected_logps, beta=0.1)` usando `np.logaddexp` para manter estabilidade numérica.',
+      'Escrever `grpo_group_advantages(rewards, eps=1e-8)` funcionando tanto para um grupo 1D `(G,)` quanto para lotes 2D `(B, G)` ao longo do último eixo.',
     ],
     starterCode: `import numpy as np
 
@@ -1855,9 +1855,9 @@ VALIDATION_TESTS = [
 ]
 `,
     hints: [
-      'No LoRA, o posto (rank) é `r = A.shape[1]`. Multiplique `(x @ A) @ B` nessa ordem para manter o custo O(r).',
-      'Use `np.logaddexp(0.0, -beta * margin)` para calcular `log(1 + exp(-beta * margin))` sem jamais dar overflow.',
-      'No GRPO, use `axis=-1, keepdims=True` em `np.mean` e `np.std`.',
+      'No LoRA, o posto (rank) vem de `r = A.shape[1]`. Multiplique `(x @ A) @ B` nessa ordem para manter o custo proporcional a `r`.',
+      'Troque `log(1 + exp(-beta * margin))` por `np.logaddexp(0.0, -beta * margin)` para evitar overflow quando a margem for grande.',
+      'Em `grpo_group_advantages`, passe `axis=-1, keepdims=True` em `np.mean` e `np.std`.',
     ],
   },
 
@@ -1867,18 +1867,18 @@ VALIDATION_TESTS = [
   {
     id: 'lab-w10',
     weekId: 10,
-    title: 'Difusão DDPM Forward, CFG Guidance & Passo Euler de Flow Matching',
-    subtitle: 'Programe corrupção em forma fechada, Classifier-Free Guidance e integração ODE de fluxo retificado.',
+    title: 'Difusão, guia por prompt e passo de Euler',
+    subtitle: 'Escreva a adição de ruído do DDPM, a combinação condicional CFG e o passo de Euler do Flow Matching.',
     difficulty: 'Fronteira',
     xp: 320,
     scenario:
-      'Modelos geradores modernos (FLUX, SD3, Sora, Veo) evoluíram de DDPM para Flow Matching com caminhos retos entre ruído e dados, sempre guiados por Classifier-Free Guidance (CFG). Você vai implementar as três equações centrais desse motor generativo.',
+      'Geradores de imagem e vídeo como FLUX, SD3, Sora e Veo saíram da difusão clássica (DDPM) para o Flow Matching, que liga ruído e dado por trajetórias retas. Nos dois casos, o Classifier-Free Guidance (CFG) reforça a fidelidade ao texto do pedido. Neste laboratório, você escreve as três equações que movem esse processo.',
     mathReminderLatex:
       'x_t = \\sqrt{\\bar{\\alpha}_t}\\,x_0 + \\sqrt{1 - \\bar{\\alpha}_t}\\,\\varepsilon, \\quad \\hat{v}_{\\text{CFG}} = v_\\emptyset + w(v_c - v_\\emptyset), \\quad x_{t+\\Delta t} = x_t + \\Delta t \\cdot v_\\theta(x_t, t)',
     requirements: [
-      'Implementar ddpm_forward_sample(x0, noise, alpha_bar_t) pela equação fechada preservadora de variância.',
-      'Implementar cfg_combine(pred_uncond, pred_cond, guidance_scale) extrapolando na direção do condicionamento.',
-      'Implementar flow_matching_euler_step(x_t, velocity, dt) avançando o estado latente ao longo do campo de velocidade.',
+      'Escrever `ddpm_forward_sample(x0, noise, alpha_bar_t)` com a fórmula fechada que preserva a variância do sinal.',
+      'Escrever `cfg_combine(pred_uncond, pred_cond, guidance_scale)` extrapolando da previsão sem prompt na direção da previsão condicionada.',
+      'Escrever `flow_matching_euler_step(x_t, velocity, dt)` avançando o estado latente ao longo do campo de velocidade sem alterar `x_t` no lugar.',
     ],
     starterCode: `import math
 import numpy as np
@@ -2029,9 +2029,9 @@ VALIDATION_TESTS = [
 ]
 `,
     hints: [
-      'A soma dos quadrados dos coeficientes do DDPM é sempre `alpha_bar_t + (1 - alpha_bar_t) = 1`, garantindo variância constante!',
-      'CFG é simplesmente `pred_uncond + guidance_scale * (pred_cond - pred_uncond)`.',
-      'No passo de Euler, retorne um novo array `x_t + dt * velocity` (não faça `x_t += ...`).',
+      'Os coeficientes do DDPM satisfazem `alpha_bar_t + (1 - alpha_bar_t) = 1`, razão pela qual a variância total continua igual a `1` quando sinal e ruído têm variância unitária.',
+      'A fórmula do CFG cabe em uma linha: `pred_uncond + guidance_scale * (pred_cond - pred_uncond)`.',
+      'Devolva um novo array `x_t + dt * velocity` no passo de Euler em vez de alterar o original com `x_t += ...`.',
     ],
   },
 
@@ -2041,18 +2041,18 @@ VALIDATION_TESTS = [
   {
     id: 'lab-w11',
     weekId: 11,
-    title: 'DSP de Áudio: DFT/FFT Magnitude, Conversão Hz↔Mel e Banco de Filtros Mel',
-    subtitle: 'Extraia o front-end espectral Mel que alimenta Whisper, modelos de voz e codecs neurais.',
+    title: 'Espectro de potência e banco de filtros Mel',
+    subtitle: 'Converta frequências entre Hz e Mel, calcule o espectro por FFT e projete o áudio em filtros triangulares.',
     difficulty: 'Fronteira',
     xp: 320,
     scenario:
-      'O ouvido humano percebe alturas em escala quase logarítmica, não linear em Hertz. Por isso, modelos como Whisper transformam formas de onda 1D em espectros de potência via FFT e projetam essas frequências em bancos triangulares na escala Mel.',
+      'Nossa audição distingue melhor diferenças entre sons graves do que entre sons agudos, seguindo uma curva próxima da logarítmica em vez da escala linear em Hertz. Por isso, sistemas como o Whisper calculam primeiro o espectro de potência com FFT e depois agrupam as frequências em filtros triangulares na escala Mel. Você vai montar essas três etapas em NumPy.',
     mathReminderLatex:
       'm(f) = 2595 \\log_{10}\\!\\left(1 + \\frac{f}{700}\\right), \\quad f(m) = 700\\left(10^{m/2595} - 1\\right), \\quad P[k] = \\frac{|\\text{RFFT}(x)[k]|^2}{N_{\\text{fft}}}',
     requirements: [
-      'Implementar hz_to_mel(hz) e mel_to_hz(mel) usando a fórmula HTK padrão (suportando escalar e array NumPy).',
-      'Implementar compute_power_spectrum(signal, n_fft) usando np.fft.rfft(signal, n=n_fft) e retornando |X[k]|^2 / n_fft.',
-      'Implementar mel_filterbank_energies(power_spec, sample_rate, n_fft, n_mels, fmin=0.0, fmax=None) construindo n_mels filtros triangulares em Hz e projetando o espectro de potência.',
+      'Escrever `hz_to_mel(hz)` e `mel_to_hz(mel)` usando a fórmula HTK padrão, aceitando tanto um número quanto um array NumPy.',
+      'Escrever `compute_power_spectrum(signal, n_fft)` com `np.fft.rfft(signal, n=n_fft)` devolvendo `|X[k]|^2 / n_fft`.',
+      'Escrever `mel_filterbank_energies(power_spec, sample_rate, n_fft, n_mels, fmin=0.0, fmax=None)` montando `n_mels` filtros triangulares em Hz e projetando o espectro de potência.',
     ],
     starterCode: `import numpy as np
 
@@ -2235,9 +2235,9 @@ VALIDATION_TESTS = [
 ]
 `,
     hints: [
-      'A inversa de `m = 2595 * log10(1 + f / 700)` é `f = 700 * (10**(m / 2595) - 1)`.',
-      'Um filtro triangular centrado em `f_center` com base `[f_left, f_right]` pode ser escrito em 3 linhas: `np.maximum(0.0, np.minimum((freqs - f_left)/(f_center - f_left), (f_right - freqs)/(f_right - f_center)))`.',
-      'Por fim, projete o espectro com multiplicação matricial `fb @ power_spec`.',
+      'Invertendo `m = 2595 * log10(1 + f / 700)` você obtém `f = 700 * (10**(m / 2595) - 1)`.',
+      'Cada filtro triangular com centro `f_center` e base `[f_left, f_right]` sai com `np.maximum(0.0, np.minimum((freqs - f_left)/(f_center - f_left), (f_right - freqs)/(f_right - f_center)))`.',
+      'Com a matriz de filtros `fb` montada, a projeção inteira se resolve com o produto matricial `fb @ power_spec`.',
     ],
   },
 
@@ -2247,19 +2247,19 @@ VALIDATION_TESTS = [
   {
     id: 'lab-w12',
     weekId: 12,
-    title: 'Busca Híbrida (RRF) & Loop Verificador de Agente com Tool-Use',
-    subtitle: 'Combine rankings densos e lexicais com Reciprocal Rank Fusion e construa um agente resiliente com guardrails.',
+    title: 'Busca híbrida e laço de agente com ferramentas',
+    subtitle: 'Junte listas de busca com Reciprocal Rank Fusion e escreva um laço de agente com limite de passos e tratamento de falhas.',
     difficulty: 'Fronteira',
     xp: 350,
     scenario:
-      'Sistemas agênticos de produção combinam busca híbrida (embeddings + BM25 via RRF) para recuperar evidências precisas e um loop de controle (ReAct / MCP Tool-Use) com teto rígido de iterações (max_steps) e recuperação de erros em ferramentas.',
+      'Quando um assistente consulta documentos e chama ferramentas externas, dois problemas aparecem rápido: a busca vetorial sozinha perde siglas exatas, e um erro de ferramenta pode prender o programa em repetição infinita. Você vai combinar buscas lexicais e semânticas com RRF e escrever um laço de controle com teto de passos e registro de falhas.',
     mathReminderLatex:
       '\\text{RRF}(d) = \\sum_{r \\in \\mathcal{R}} \\frac{1}{k + \\text{rank}_r(d)}, \\quad k = 60, \\quad \\text{rank}_r(d) \\in \\{1, 2, \\dots\\}',
     requirements: [
-      'Implementar reciprocal_rank_fusion(rankings, k=60) acumulando 1/(k + rank) (1-indexed, primeira ocorrência por lista) e ordenando por (-score, doc_id).',
-      'Implementar run_tool_agent(question, planner_fn, tools, max_steps=5) executando ações {"action":"tool", "tool_name":..., "args":...} até receber {"action":"final", "answer":...}.',
-      'Enforçar guardrail max_steps retornando status="max_steps_exceeded" se o agente não concluir no limite.',
-      'Tratar ferramentas inexistentes ou exceções registrando {"tool": ..., "args": ..., "error": ...} no history sem derrubar o loop.',
+      'Escrever `reciprocal_rank_fusion(rankings, k=60)` somando `1 / (k + rank)` (contando `rank` a partir de 1 e considerando só a primeira ocorrência por lista) e ordenando por `(-score, doc_id)`.',
+      'Escrever `run_tool_agent(question, planner_fn, tools, max_steps=5)` executando ações `{"action": "tool", "tool_name": ..., "args": ...}` até receber `{"action": "final", "answer": ...}`.',
+      'Respeitar o limite `max_steps`, devolvendo `status="max_steps_exceeded"` caso o agente não termine dentro do orçamento.',
+      'Tratar ferramentas desconhecidas ou exceções gravando `{"tool": ..., "args": ..., "error": ...}` em `history` sem interromper o laço.',
     ],
     starterCode: `from typing import Any, Callable
 
@@ -2467,9 +2467,9 @@ VALIDATION_TESTS = [
 ]
 `,
     hints: [
-      'No RRF, use `enumerate(ranking, start=1)` para rank 1-indexed e um `set` por ranking para ignorar duplicatas na mesma lista.',
-      'No agente, envolva `tools[tool_name](**args)` em `try/except Exception as exc:` e adicione `{"tool": ..., "args": ..., "error": str(exc)}` ao `history`.',
-      'Só retorne `"completed"` quando `decision.get("action") == "final"`; se o `for _ in range(max_steps):` terminar, retorne `"max_steps_exceeded"`.',
+      'No RRF, percorra cada ranking com `enumerate(ranking, start=1)` para começar a posição em 1 e use um `set` para ignorar documentos repetidos na mesma lista.',
+      'No laço do agente, envolva `tools[tool_name](**args)` num bloco `try/except Exception as exc:` e salve `{"tool": ..., "args": ..., "error": str(exc)}` em `history`.',
+      'Devolva `"completed"` apenas quando `decision.get("action") == "final"`; se o laço `for _ in range(max_steps):` acabar antes disso, devolva `"max_steps_exceeded"`.',
     ],
   },
 ];

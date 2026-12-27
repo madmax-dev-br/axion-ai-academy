@@ -5,19 +5,19 @@ export const week13: Week[] = [
     id: 13,
     slug: 'aplicacoes-com-llms',
     phase: 'Aplicações & Produção',
-    title: 'Aplicações com LLMs: Contexto, RAG & Agentes',
+    title: 'Aplicações com LLMs',
     subtitle:
-      'Engenharia de contexto com cache de prefixo e saída estruturada, RAG de ponta a ponta avaliado com Recall@k, MRR, nDCG e fidelidade, e agentes com trace, memória, MCP e permissões.',
+      'Organizar o contexto, responder usando documentos e controlar agentes com segurança.',
     estimatedHours: '8–10 horas',
     difficulty: 'Avançado',
     accent: 'emerald',
     mathPrereq:
-      'Probabilidade básica, similaridade de cosseno, TF-IDF/BM25 (Semanas 6 e 12) e aritmética de logaritmos',
+      'Probabilidade básica, similaridade de cosseno, TF-IDF, BM25 (Semanas 6 e 12) e logaritmos.',
     learningGoals: [
-      'Projetar janelas de contexto com prefixo estável para cache, exemplos few-shot equilibrados e saída estruturada garantida por JSON Schema.',
-      'Construir um pipeline RAG completo em português e diagnosticar separadamente falhas de recuperação (Recall@k, MRR, nDCG@k) e de fidelidade na geração.',
-      'Implementar laços de agentes determinísticos com trace estruturado, memória limitada, orçamento de passos, avaliação de trajetória e barreiras de permissão.',
-      'Integrar ferramentas seguindo a especificação MCP 2026-07-28 (protocolo sem estado, Streamable HTTP, elicitation e defesa contra descrições maliciosas).',
+      'Montar janelas de contexto com prefixo fixo para cache, exemplos equilibrados e saída em JSON validada por esquema.',
+      'Construir um sistema de busca em documentos em português e medir recuperação e fidelidade separadamente.',
+      'Escrever laços de agentes com registro de passos, memória controlada, limite de execuções e trava de permissões.',
+      'Conectar ferramentas externas seguindo a revisão 2026-07-28 do MCP, com proteção contra metadados maliciosos.',
     ],
     pythonLabId: 'lab-w13',
     lessons: [
@@ -28,130 +28,133 @@ export const week13: Week[] = [
         id: 'w13-l1',
         weekId: 13,
         number: '13.1',
-        title: 'Engenharia de Prompt e de Contexto, Saída Estruturada, Custo e Cache',
+        title: 'Contexto, saída estruturada e cache',
         tagline:
-          'Como organizar instruções, exemplos, esquemas JSON e cache de prefixo para construir chamadas de LLM confiáveis, rápidas e economicamente viáveis.',
+          'Organize instruções, exemplos, esquemas JSON e cache de prefixo para deixar chamadas de LLM previsíveis e mais baratas.',
         durationMin: 45,
         intuition: {
-          hook: 'Por que duas equipes usando exatamente o mesmo modelo de linguagem conseguem resultados opostos — uma com respostas quebradas custando caro, e outra com JSON limpo pela metade do preço?',
-          analogyTitle: 'A Bancada Cirúrgica vs. a Mesa Bagunçada',
-          analogyBody:
-            'Pense na **janela de contexto** (a quantidade máxima de texto que o modelo lê de uma vez) como uma bancada cirúrgica. Se você espalha manuais desatualizados, notas soltas e dados do paciente fora de ordem, até um cirurgião experiente perde tempo e corre risco de errar. **Engenharia de contexto** é organizar essa bancada com método: o protocolo fixo fica sempre no mesmo canto (assim você não precisa remontá-lo a cada atendimento — é o **cache de prefixo**), o formulário de preenchimento tem campos obrigatórios claros (**saída estruturada**) e entram na mesa apenas os exames relevantes para aquele caso.',
+          hook: 'Duas equipes usam o mesmo modelo de linguagem para triar chamados de suporte. Uma recebe respostas fora do formato esperado e paga o dobro na conta da API. A outra obtém JSON válido com metade do custo, porque organiza com cuidado o que entra na janela do modelo.',
+          analogyTitle: '',
+          analogyBody: '',
           keyTakeaways: [
-            'Engenharia de contexto vai além de escrever frases bonitas: ela decide quais dados entram na janela, em que ordem, com quais delimitadores e com qual limite de tokens.',
-            'Exemplos few-shot mostram formato e casos de borda melhor do que parágrafos longos de regras, mas precisam ser equilibrados para não enviesar o modelo.',
-            'Decodificação restrita (constrained decoding) garante JSON sintaticamente válido via mascaramento de logits, mas não garante que o conteúdo seja verdadeiro.',
-            'Manter um prefixo estável no início do prompt habilita o Prompt Caching, cortando latência de leitura e custo repetido de entrada.',
+            'Engenharia de contexto decide quais informações entram no prompt, em que ordem, com quais marcadores e até qual limite de tokens.',
+            'Poucos exemplos bem escolhidos (few-shot) esclarecem formato e casos difíceis melhor do que longas listas de regras.',
+            'A decodificação restrita garante JSON sintaticamente válido ao mascarar logits proibidos, mas não impede o modelo de inventar fatos.',
+            'Fixar instruções e exemplos no começo do prompt ativa o cache de prefixo e reduz custo e tempo de resposta.',
           ],
         },
         sections: [
           {
-            title: 'Do prompt isolado à engenharia de contexto',
-            body: `No início do uso de LLMs, **engenharia de prompt** significava ajustar o texto de uma pergunta única até obter uma boa resposta. Em software real, porém, a entrada do modelo é montada por código a cada requisição e reúne várias peças: instruções de sistema, definições de ferramentas, exemplos de referência, histórico da conversa, trechos recuperados de documentos e a entrada atual do usuário.
+            title: 'Do prompt solto à engenharia de contexto',
+            body: `Quando os modelos de linguagem começaram a se popularizar, ajustar um prompt costumava significar reescrever uma pergunta única até sair uma boa resposta. Num sistema em produção, o cenário muda: o próprio código monta a entrada a cada chamada, juntando instruções do sistema, definições de ferramentas, exemplos, histórico da conversa, trechos de documentos e a mensagem atual do cliente.
 
-Chamamos de **engenharia de contexto** (*context engineering*) a disciplina de selecionar, ordenar, delimitar e enxugar todas essas peças dentro do orçamento de tokens do modelo. Três escolhas de layout fazem diferença mensurável em produção:
+Escolher, ordenar, separar e enxugar essas peças dentro do limite de tokens do modelo é o trabalho da **engenharia de contexto** (*context engineering*).
 
-- **Prefixo estável no topo**: instruções fixas, esquemas e exemplos que não mudam entre requisições vêm primeiro. Dados variáveis (identificador do pedido, hora atual, pergunta do usuário) ficam por último.
-- **Posição da informação crítica**: o estudo *Lost in the Middle* (Liu et al., 2023) mostrou uma curva em "U" em contextos longos — modelos aproveitam melhor fatos colocados no início ou no final da janela do que enterrados no meio.
-- **Separação explícita entre instrução e dado**: envolver o texto vindo do usuário ou de documentos externos com delimitadores claros (por exemplo, tags \`<documento>...</documento>\`) reduz a chance de o modelo confundir dados com comandos.`,
+Comece deixando um prefixo fixo no topo. Instruções permanentes, esquemas e exemplos que se repetem em toda chamada entram primeiro; dados que mudam a cada atendimento, como número do pedido, horário e pergunta do cliente, ficam no fim.
+
+Preste atenção também à posição dos fatos mais importantes. O estudo *Lost in the Middle* (Liu et al., 2023) mediu contextos longos e encontrou uma curva em "U": o modelo aproveita bem o que aparece no início ou no fim da janela, mas deixa passar detalhes enterrados no meio.
+
+Por último, separe o que é instrução do que é texto vindo de fora. Envolver a mensagem do cliente ou um documento externo em delimitadores claros, como \`<documento>...</documento>\`, reduz a chance de o modelo obedecer a um comando escondido nos dados.`,
             callout: {
               type: 'tip',
-              title: 'Regra do prefixo estável',
+              title: 'Mantenha o começo do prompt igual',
               content:
-                'Evite colocar data e hora com segundos, número de protocolo ou nome do usuário na primeira linha do prompt de sistema. Um único caractere alterado no começo invalida o reaproveitamento de cache de todo o restante do prefixo.',
+                'Evite colocar data e hora com segundos, número de protocolo ou nome do cliente na primeira linha das instruções. Se um único caractere muda no início, o servidor perde o reaproveitamento em cache de todo o texto que vem depois.',
             },
           },
           {
-            title: 'Zero-shot, few-shot e cadeia de pensamento na prática',
-            body: `Quando pedimos ao modelo que execute uma tarefa dando apenas a instrução, sem exemplos resolvidos, fazemos **zero-shot** (zero exemplos). Quando incluímos de $2$ a $5$ pares completos de entrada e saída no próprio prompt — sem alterar nenhum peso da rede — fazemos **few-shot** (aprendizado em contexto, popularizado no artigo do GPT-3 por Brown et al., 2020).
+            title: 'Zero-shot, few-shot e cadeia de pensamento',
+            body: `Quando você descreve a tarefa e pede a resposta sem mostrar nenhum exemplo resolvido, está usando **zero-shot**. Quando inclui de $2$ a $5$ pares completos de entrada e saída no próprio prompt, sem alterar nenhum peso da rede, faz **few-shot**, prática popularizada no artigo do GPT-3 (Brown et al., 2020).
 
-O *few-shot* brilha quando o critério da tarefa tem nuances difíceis de resumir em regras abstratas: classificação de chamados de suporte, padronização de endereços ou extração de campos com casos ambíguos. Para funcionar bem, os exemplos devem cobrir **todas as classes possíveis** (incluindo casos negativos ou de abstenção) e evitar desequilíbrio que empurre o modelo a repetir sempre o último rótulo visto.
+Exemplos resolvidos funcionam bem quando o critério tem detalhes difíceis de explicar só em texto corrido, como classificar chamados de suporte, padronizar endereços ou extrair campos ambíguos. Para evitar vieses, cubra todas as categorias possíveis nos exemplos, incluindo casos negativos ou sem resposta. Se a maioria dos exemplos terminar com o mesmo rótulo, o modelo tende a repetir esse rótulo nas chamadas reais.
 
-Já a **cadeia de pensamento** (*Chain-of-Thought*, Wei et al., 2022) instrui o modelo a escrever passos intermediários antes da resposta final. Ela ajuda em tarefas com várias etapas lógicas ou contas encadeadas, pois cada token gerado entra no contexto e auxilia o passo seguinte. Em tarefas simples de extração ou classificação direta, porém, pedir raciocínio longo apenas aumenta latência e custo de tokens de saída — e modelos já treinados especificamente para raciocínio geram etapas internas automaticamente.`,
+Outra técnica comum é a **cadeia de pensamento** (*Chain-of-Thought*, Wei et al., 2022), em que você pede passos intermediários antes da resposta final. Como cada token gerado volta para o contexto e ajuda a prever o próximo, esse passo a passo melhora contas encadeadas e problemas com várias etapas lógicas. Em tarefas simples de extração ou classificação direta, pedir justificativas longas só aumenta o tempo de espera e o gasto com tokens de saída. Além disso, modelos já treinados para raciocínio produzem essas etapas internas por conta própria.`,
             callout: {
               type: 'warning',
-              title: 'Mais exemplos não garantem maior acurácia',
+              title: 'Mais exemplos não significam mais acerto',
               content:
-                'Colar 20 exemplos repetitivos consome tokens em todas as chamadas e pode até piorar o resultado se os exemplos tiverem ruído ou rótulos desbalanceados. Comece com 3 a 5 exemplos bem escolhidos e meça o ganho em um conjunto de validação antes de adicionar mais.',
+                'Colar 20 exemplos repetidos gasta tokens em toda chamada e pode até piorar o modelo se houver ruído ou rótulos desequilibrados. Comece com 3 a 5 exemplos claros e meça o efeito num conjunto de validação antes de acrescentar outros.',
             },
           },
           {
-            title: 'Saída estruturada: JSON Schema e decodificação restrita',
-            body: `Aplicações de software raramente conseguem consumir texto livre como *"Acho que a categoria é cobrança e a urgência parece alta"*. Elas precisam de **saída estruturada**, geralmente em **JSON** obedecendo a um **JSON Schema** — um contrato formal que define quais chaves existem, seus tipos (texto, número, booleano, lista), valores permitidos (\`enum\`) e campos obrigatórios.
+            title: 'Saída em JSON e decodificação restrita',
+            body: `Um programa comum não consegue ler com segurança uma frase solta como *"Acho que a categoria é cobrança e a urgência parece alta"*. Para integrar o modelo a outro sistema, você precisa de **saída estruturada**, quase sempre em JSON seguindo um **JSON Schema**. Esse esquema funciona como um contrato: define o nome de cada chave, o tipo do valor (texto, número, booleano ou lista), os valores aceitos (\`enum\`) e o que é obrigatório.
 
-Pedir *"responda apenas em JSON"* no texto do prompt funciona na maioria das vezes, mas falha nas piores horas: o modelo envolve o JSON em crases, acrescenta um comentário educado antes da chave ou inventa um nome de campo novo. A solução robusta chama-se **decodificação restrita** (*constrained decoding*, Willard & Louf, 2023): o esquema é compilado em um **autômato de estados finitos** (uma máquina de estados que sabe, a cada posição, quais caracteres podem aparecer). Em cada passo de geração, os *logits* (pontuações brutas) de qualquer token que violaria a gramática recebem máscara $-\\infty$ antes da softmax, zerando sua probabilidade.
+Pedir no texto do prompt que o modelo "responda apenas em JSON" funciona na maior parte das vezes, mas costuma quebrar justamente em produção. De vez em quando o modelo envolve o objeto em crases, escreve uma frase de abertura antes da chave ou inventa um campo que não existe.
 
-Atenção a um limite fundamental: **sintaxe garantida não é verdade garantida**. Um JSON 100% válido segundo o esquema ainda pode conter uma data inventada ou um cálculo errado. Por isso, sempre ofereça uma saída explícita de incerteza (como \`null\` ou \`"nao_informado"\`) e valide regras de negócio em código após receber o JSON.`,
+O jeito seguro de impedir isso é a **decodificação restrita** (*constrained decoding*, Willard & Louf, 2023). Antes da geração, o esquema é transformado num autômato de estados finitos, uma máquina que sabe exatamente quais caracteres podem aparecer em cada posição. A cada token gerado, qualquer candidato que violaria o formato recebe a máscara $-\\infty$ nos seus *logits* (as pontuações brutas antes da softmax), zerando sua chance de ser escolhido.
+
+Mesmo assim, formato válido não garante verdade. Um JSON perfeito segundo o esquema pode trazer uma data inventada ou uma conta errada. Sempre inclua uma saída para casos sem resposta, como \`null\` ou \`"nao_informado"\`, e confira as regras de negócio no código depois de ler o JSON.`,
             callout: {
               type: 'math',
-              title: 'Ordem das chaves no JSON importa',
+              title: 'A ordem das chaves no JSON faz diferença',
               content:
-                'Como o LLM gera tokens da esquerda para a direita, declarar `"justificativa"` antes de `"categoria"` no esquema permite que o modelo analise a evidência antes de escolher o rótulo. Se `"categoria"` vier primeiro, ele decide o rótulo às cegas e depois escreve uma justificativa apenas para defender a escolha já feita.',
+                'O modelo escreve tokens da esquerda para a direita. Se você declarar `"justificativa"` antes de `"categoria"` no esquema, ele analisa as pistas antes de decidir o rótulo. Quando `"categoria"` vem primeiro, ele escolhe o rótulo às cegas e depois escreve uma justificativa só para defender a decisão já tomada.',
             },
           },
           {
-            title: 'Economia de tokens: orçamento e Prompt Caching',
-            body: `Em APIs comerciais e servidores próprios (como vLLM ou SGLang), cada chamada tem três parcelas de custo e tempo: tokens de **entrada nova** ($T_{\\text{novo}}$), tokens de **prefixo reaproveitado em cache** ($T_{\\text{cache}}$) e tokens de **saída gerada** ($T_{\\text{out}}$). Os tokens de saída costumam ser várias vezes mais caros que os de entrada, pois a fase de decodificação gera um token por vez (limitada por largura de banda de memória), enquanto a leitura do prompt (*prefill*) processa todos os tokens em paralelo.
+            title: 'Orçamento de tokens e cache de prefixo',
+            body: `Tanto em APIs comerciais quanto em servidores próprios (como vLLM ou SGLang), a conta e o tempo de cada chamada se dividem em três partes: tokens de entrada nova ($T_{\\text{novo}}$), tokens de entrada lidos do cache ($T_{\\text{cache}}$) e tokens gerados na saída ($T_{\\text{out}}$). Os tokens de saída costumam custar várias vezes mais do que os de entrada. Na leitura do prompt (*prefill*), a placa de vídeo processa todos os tokens em paralelo; já na geração, o modelo produz um token de cada vez, limitado pela velocidade de leitura da memória.
 
-O **Prompt Caching** (cache de prefixo) guarda em memória os vetores de chaves e valores (*KV-cache*, vistos na Semana 8) correspondentes ao início do prompt. Quando uma nova requisição chega começando pela **mesma sequência exata de tokens**, o servidor reaproveita esses cálculos em vez de recomputar a atenção de todo o prefixo. Em geral, o cache exige um tamanho mínimo de prefixo e expira após um tempo sem uso (*TTL*, *time to live*).
+O **Prompt Caching** (cache de prefixo) guarda na memória os estados do *KV-cache* (vistos na Semana 8) correspondentes ao início do prompt. Quando chega uma nova requisição começando exatamente pela mesma sequência de tokens, o servidor reaproveita esse cálculo em vez de refazer a atenção sobre o prefixo inteiro. Em geral, o mecanismo exige um tamanho mínimo de prefixo e expira depois de um período sem uso (*TTL*, *time to live*).
 
-Gerenciar bem esse orçamento exige disciplina simples: (1) posicionar instruções, ferramentas e exemplos fixos no topo para maximizar acertos de cache; (2) resumir ou truncar saídas gigantes de banco de dados antes de inseri-las no prompt; e (3) manter respostas estruturadas concisas para controlar $T_{\\text{out}}$.`,
+Controlar a fatura depende de três hábitos diretos. Deixe instruções, ferramentas e exemplos fixos no topo para aproveitar o cache. Corte ou resuma resultados enormes de banco de dados antes de jogá-los no prompt. Por fim, mantenha a saída estruturada enxuta para segurar $T_{\\text{out}}$.`,
             callout: {
               type: 'fun',
-              title: 'O imposto invisível de uma única linha dinâmica',
+              title: 'O custo oculto de uma linha dinâmica no topo',
               content:
-                'Colocar `Data: 27/12/2026 14:35:02` antes de um manual de 4.000 tokens força o servidor a recomputar todo o KV-cache a cada segundo. Mover essa linha para o bloco final da mensagem mantém os 4.000 tokens iniciais 100% reaproveitáveis.',
+                'Escrever `Data: 27/12/2026 14:35:02` antes de um manual de 4.000 tokens obriga o servidor a recalcular o KV-cache inteiro a cada segundo. Jogar essa única linha para o fim da mensagem devolve o reaproveitamento dos 4.000 tokens iniciais.',
             },
           },
         ],
         mathDeepDive: {
-          title: 'Custo com Cache de Prefixo e Softmax Mascarada na Decodificação Restrita',
+          title: 'Custo com cache e softmax mascarada',
           formulaLatex:
             'C_{\\text{req}} = p_{\\text{in}} T_{\\text{novo}} + p_{\\text{cache}} T_{\\text{cache}} + p_{\\text{out}} T_{\\text{out}}, \\qquad P_{\\text{rest}}(v \\mid h) = \\frac{\\exp(z_v + m_v)}{\\sum_{u \\in \\mathcal{V}} \\exp(z_u + m_u)}',
           explanation:
-            'A primeira equação separa a fatura de cada chamada em três parcelas lineares: entrada processada do zero, prefixo lido do cache de KV e tokens gerados na saída. A segunda mostra a decodificação restrita: somar uma máscara $m_v \\in \\{0, -\\infty\\}$ aos logits $z_v$ elimina exatamente os tokens que violariam o JSON Schema e renormaliza as probabilidades apenas entre os tokens válidos.',
+            'A primeira conta soma as três fatias de custo de uma chamada: entrada nova, prefixo lido do KV-cache e tokens gerados na saída. A segunda descreve a decodificação restrita: somar uma máscara $m_v \\in \\{0, -\\infty\\}$ aos logits $z_v$ elimina os tokens proibidos pelo JSON Schema e redistribui a probabilidade apenas entre os válidos.',
           symbolGlossary: [
             {
               symbol: 'T_{\\text{novo}}, T_{\\text{cache}}, T_{\\text{out}}',
-              meaning: 'Contagem de tokens de entrada fora do cache, de prefixo em cache e de saída',
-              intuition: 'Quanto maior a fração de entrada em $T_{\\text{cache}}$ e menor $T_{\\text{out}}$, mais barata e rápida fica a chamada.',
+              meaning: 'Quantidade de tokens de entrada nova, de prefixo em cache e de saída',
+              intuition: 'Quanto mais entrada vier de $T_{\\text{cache}}$ e menor for $T_{\\text{out}}$, mais rápida e barata fica a chamada.',
             },
             {
               symbol: 'p_{\\text{in}}, p_{\\text{cache}}, p_{\\text{out}}',
-              meaning: 'Preços unitários por token em cada categoria (em geral $p_{\\text{cache}} < p_{\\text{in}} < p_{\\text{out}}$)',
-              intuition: 'Refletem o custo computacional real: reusar KV-cache é barato, ler entrada é intermediário e gerar saída é caro.',
+              meaning: 'Preço por token em cada faixa (em geral $p_{\\text{cache}} < p_{\\text{in}} < p_{\\text{out}}$)',
+              intuition: 'Espelham o esforço do servidor: reusar KV-cache custa pouco, ler entrada custa médio e gerar saída custa caro.',
             },
             {
               symbol: 'z_v',
-              meaning: 'Logit bruto atribuído pelo modelo ao token $v$ dado o histórico $h$',
-              intuition: 'Nota não normalizada de preferência do modelo antes de virar probabilidade.',
+              meaning: 'Logit bruto que o modelo dá ao token $v$ considerando o histórico $h$',
+              intuition: 'Pontuação inicial do token antes de passar pela softmax e virar probabilidade.',
             },
             {
               symbol: 'm_v',
-              meaning: 'Máscara da gramática: $0$ se $v$ é permitido pelo esquema no estado atual, $-\\infty$ caso contrário',
-              intuition: 'Como $e^{-\\infty} = 0$, qualquer token ilegal recebe probabilidade estritamente zero.',
+              meaning: 'Máscara da gramática: vale $0$ se $v$ é aceito no estado atual e $-\\infty$ caso contrário',
+              intuition: 'Como $e^{-\\infty} = 0$, nenhum token fora do esquema consegue ser sorteado.',
             },
           ],
           workedExample: {
-            title: 'Calculando economia do Prompt Caching e renormalização da máscara de logits',
+            title: 'Economia do cache e efeito da máscara de logits',
             steps: [
-              'Considere valores ilustrativos de cobrança por $1\\text{ milhão}$ ($10^6$) de tokens: entrada nova $p_{\\text{in}} = 2{,}00\\text{ USD}$, entrada em cache $p_{\\text{cache}} = 0{,}20\\text{ USD}$ e saída $p_{\\text{out}} = 8{,}00\\text{ USD}$.',
-              'Suponha chamadas com prefixo fixo de $4{.}000$ tokens, dados dinâmicos de $500$ tokens e saída JSON de $200$ tokens.',
-              'Sem cache ($T_{\\text{novo}} = 4{.}500$, $T_{\\text{cache}} = 0$): entrada $= 4{.}500 \\times 2 \\times 10^{-6} = 0{,}0090\\text{ USD}$; saída $= 200 \\times 8 \\times 10^{-6} = 0{,}0016\\text{ USD}$; total $= 0{,}0106\\text{ USD}$ por chamada ($10{,}60\\text{ USD}$ a cada $1{.}000$ chamadas).',
-              'Com cache ativo no prefixo ($T_{\\text{cache}} = 4{.}000$, $T_{\\text{novo}} = 500$): cache $= 4{.}000 \\times 0{,}2 \\times 10^{-6} = 0{,}0008\\text{ USD}$; entrada nova $= 500 \\times 2 \\times 10^{-6} = 0{,}0010\\text{ USD}$; saída $= 0{,}0016\\text{ USD}$; total $= 0{,}0034\\text{ USD}$ por chamada ($3{,}40\\text{ USD}$ a cada $1{.}000$ chamadas) — redução de $(0{,}0106 - 0{,}0034)/0{,}0106 \\approx 67{,}9\\%$.',
-              'Agora veja um passo da decodificação restrita após `{"status": ` com $4$ candidatos: `"ok"` ($z=2{,}0$, válido), `"erro"` ($z=1{,}0$, válido), `talvez` ($z=3{,}0$, inválido) e `123` ($z=0{,}0$, inválido).',
-              'Sem máscara, `talvez` venceria com probabilidade $\\frac{e^3}{e^2 + e^1 + e^3 + e^0} \\approx \\frac{20{,}0855}{31{,}1929} \\approx 0{,}6439$ ($64{,}4\\%$), quebrando o JSON.',
-              'Com a máscara ($m = -\\infty$ para `talvez` e `123`), só os válidos restam: $P(\\text{"ok"}) = \\frac{e^2}{e^2 + e^1} = \\frac{1}{1 + e^{-1}} \\approx 0{,}7311$ ($73{,}1\\%$) e $P(\\text{"erro"}) \\approx 0{,}2689$ ($26{,}9\\%$).',
+              'Use preços ilustrativos por $1\\text{ milhão}$ ($10^6$) de tokens: entrada nova $p_{\\text{in}} = 2{,}00\\text{ USD}$, entrada em cache $p_{\\text{cache}} = 0{,}20\\text{ USD}$ e saída $p_{\\text{out}} = 8{,}00\\text{ USD}$.',
+              'Cada chamada envia um prefixo fixo de $4{.}000$ tokens, dados variáveis de $500$ tokens e devolve um JSON de $200$ tokens.',
+              'Sem cache ($T_{\\text{novo}} = 4{.}500$, $T_{\\text{cache}} = 0$): entrada $= 4{.}500 \\times 2 \\times 10^{-6} = 0{,}0090\\text{ USD}$, saída $= 200 \\times 8 \\times 10^{-6} = 0{,}0016\\text{ USD}$ e total $= 0{,}0106\\text{ USD}$ por chamada ($10{,}60\\text{ USD}$ a cada $1{.}000$ chamadas).',
+              'Com o prefixo em cache ($T_{\\text{cache}} = 4{.}000$, $T_{\\text{novo}} = 500$): cache $= 4{.}000 \\times 0{,}2 \\times 10^{-6} = 0{,}0008\\text{ USD}$, entrada nova $= 500 \\times 2 \\times 10^{-6} = 0{,}0010\\text{ USD}$, saída $= 0{,}0016\\text{ USD}$ e total $= 0{,}0034\\text{ USD}$ por chamada ($3{,}40\\text{ USD}$ a cada $1{.}000$ chamadas), uma redução de $(0{,}0106 - 0{,}0034)/0{,}0106 \\approx 67{,}9\\%$.',
+              'Veja agora um passo de decodificação restrita logo após `{"status": `, com $4$ tokens candidatos: `"ok"` ($z=2{,}0$, válido), `"erro"` ($z=1{,}0$, válido), `talvez` ($z=3{,}0$, inválido) e `123` ($z=0{,}0$, inválido).',
+              'Sem máscara, `talvez` ganharia com probabilidade $\\frac{e^3}{e^2 + e^1 + e^3 + e^0} \\approx \\frac{20{,}0855}{31{,}1929} \\approx 0{,}6439$ ($64{,}4\\%$), quebrando o formato JSON.',
+              'Aplicando a máscara ($m = -\\infty$ em `talvez` e `123`), sobram só os dois tokens válidos: $P(\\text{"ok"}) = \\frac{e^2}{e^2 + e^1} = \\frac{1}{1 + e^{-1}} \\approx 0{,}7311$ ($73{,}1\\%$) e $P(\\text{"erro"}) \\approx 0{,}2689$ ($26{,}9\\%$).',
             ],
             conclusion:
-              'Organizar o prefixo para reutilizar cache corta mais de dois terços do custo neste cenário, enquanto a máscara de logits impede tokens fora do contrato JSON sem retreinar o modelo.',
+              'Manter o prefixo estável corta mais de dois terços da conta neste exemplo, e a máscara de logits segura o contrato JSON sem precisar retreinar o modelo.',
           },
         },
         codeExample: {
-          title: 'Simulador de Prompt Caching, Decodificação Restrita e Validação de JSON Schema',
+          title: 'Cache de prefixo, máscara de logits e JSON em Python',
           language: 'python',
           description:
-            'Reproduz o mascaramento de logits da decodificação restrita em NumPy, compara o custo de dois layouts de prompt (prefixo instável vs. prefixo estável) em um lote de requisições e valida uma saída estruturada contra regras de negócio.',
+            'O script testa a softmax mascarada no NumPy, compara o gasto de um lote com prefixo estável e outro com prefixo que muda toda hora, e valida uma resposta JSON contra regras de negócio.',
           code: `import json
 import numpy as np
 
@@ -248,76 +251,76 @@ Validacao payload 2: (False, 'Categoria fora do enum: vip')`,
         },
         commonPitfalls: [
           {
-            myth: 'Se eu ativar saída estruturada por JSON Schema, o modelo deixa de alucinar dados nos campos.',
+            myth: 'Ativar saída estruturada por JSON Schema impede o modelo de inventar dados.',
             reality:
-              'A decodificação restrita garante apenas que o texto segue a sintaxe e os tipos do esquema. O modelo ainda pode preencher um campo obrigatório com um número inventado se não houver opção `null` ou instrução clara de abstenção.',
+              'A decodificação restrita garante apenas a sintaxe e os tipos pedidos no esquema. Se um campo é obrigatório e falta informação, o modelo ainda pode inventar um número para preenchê-lo; por isso vale oferecer `null` ou instrução de abstenção.',
           },
           {
-            myth: 'Jogar todo o manual da empresa no prompt resolve qualquer dúvida porque a janela de contexto é grande.',
+            myth: 'Colocar o manual inteiro da empresa no prompt resolve tudo porque a janela de contexto é grande.',
             reality:
-              'Contextos inflados elevam latência, aumentam o custo mesmo com cache e sofrem degradação de atenção para trechos enterrados no meio (*Lost in the Middle*). Filtrar o que entra na janela quase sempre melhora precisão e velocidade.',
+              'Prompts inflados deixam a resposta mais lenta, aumentam o custo mesmo com cache e fazem o modelo perder fatos enterrados no meio da janela (*Lost in the Middle*). Filtrar o que entra quase sempre melhora acurácia e velocidade.',
           },
           {
-            myth: 'Escrever um prompt mais educado ou mais longo substitui testar variações com métricas.',
+            myth: 'Escrever um prompt mais longo ou educado dispensa testar alterações com métricas.',
             reality:
-              'Pequenas trocas de redação têm efeitos imprevisíveis entre modelos e versões. Trate prompts e esquemas como código versionado e compare alterações em um conjunto fixo de exemplos rotulados.',
+              'Trocas pequenas de texto mudam o comportamento de jeitos difíceis de prever entre modelos e versões. Versione prompts e esquemas como código e compare cada ajuste num conjunto fixo de exemplos rotulados.',
           },
         ],
         miniQuiz: [
           {
             question:
-              'Em uma aplicação que envia um manual de 4.000 tokens em todas as chamadas, qual ajuste de layout habilita o Prompt Caching de forma eficaz?',
+              'Uma aplicação envia o mesmo manual de 4.000 tokens em toda chamada. Qual mudança de layout ativa o Prompt Caching de verdade?',
             options: [
-              'Inserir a data, a hora exata e o identificador do usuário na primeira linha antes do manual para personalizar o contexto.',
-              'Reordenar os parágrafos do manual aleatoriamente a cada requisição para reduzir o viés de posição do modelo.',
-              'Manter instruções, esquemas e exemplos fixos no início do prompt e mover todos os campos variáveis para o final.',
-              'Converter todo o manual de entrada em uma lista JSON minificada dentro do campo de resposta gerada pelo modelo.',
+              'Colocar data, hora exata e código do usuário logo na primeira linha antes do manual para personalizar a resposta.',
+              'Embaralhar a ordem dos parágrafos do manual a cada chamada para diminuir o efeito de posição no meio do texto.',
+              'Deixar regras, esquema e exemplos fixos no começo do prompt e mover os dados que mudam para o final.',
+              'Pedir que o modelo repita o manual inteiro em formato JSON compacto dentro do texto gerado na saída.',
             ],
             correctIndex: 2,
             explanation:
-              'O cache de prefixo reaproveita os estados do KV-cache apenas enquanto a sequência inicial de tokens for idêntica. Qualquer dado dinâmico no começo quebra a correspondência do prefixo e obriga a recomputar tudo.',
+              'O cache de prefixo só reaproveita o KV-cache enquanto a sequência inicial de tokens for idêntica. Qualquer dado dinâmico no topo quebra essa coincidência e obriga o servidor a recalcular tudo.',
           },
           {
             question:
-              'Qual é a garantia real oferecida pela decodificação restrita (constrained decoding) com JSON Schema?',
+              'O que a decodificação restrita com JSON Schema realmente garante na saída do modelo?',
             options: [
-              'Garante que os tokens gerados seguem a sintaxe e os tipos da gramática, sem garantir verdade factual.',
-              'Garante que todos os valores preenchidos no JSON correspondem a fatos verificados na base de dados da empresa.',
-              'Elimina a necessidade de validar regras de negócio ou intervalos numéricos no código da aplicação após a resposta.',
-              'Treina novamente os pesos da camada de saída do modelo para memorizar o esquema permanentemente entre sessões.',
+              'Que os tokens gerados respeitam a sintaxe e os tipos do esquema, sem garantir fatos verdadeiros.',
+              'Que todos os números e nomes preenchidos no JSON correspondem a dados reais do banco da empresa.',
+              'Que o código da aplicação pode confiar no JSON direto, sem conferir regras de negócio ou faixas de valor.',
+              'Que os pesos da camada final do modelo são ajustados durante a chamada para memorizar o contrato.',
             ],
             correctIndex: 0,
             explanation:
-              'O mascaramento de logits impede tokens sintaticamente ilegais, eliminando erros de parsing, mas não verifica se o conteúdo semântico é verdadeiro; validações de domínio e opções de incerteza continuam indispensáveis.',
+              'Mascarar logits impede tokens ilegais e acaba com erros de leitura do JSON, mas não checa se o conteúdo é verdadeiro. Regras de negócio e opção de abstenção continuam sendo trabalho do código.',
           },
           {
             question:
-              'Por que declarar o campo `"justificativa"` antes do campo `"categoria"` em um JSON Schema costuma melhorar tarefas de classificação?',
+              'Por que colocar o campo `"justificativa"` antes de `"categoria"` num JSON Schema costuma melhorar a classificação?',
             options: [
-              'Porque o formato JSON exige estritamente que chaves em ordem alfabética inversa sejam processadas com prioridade.',
-              'Porque colocar texto longo antes do rótulo reduz pela metade o número total de tokens de saída faturados pela API.',
-              'Porque o autômato de decodificação restrita só consegue validar campos do tipo enum quando aparecem no último byte.',
-              'Porque a geração é da esquerda para a direita, permitindo que o rótulo final se condicione à análise escrita antes.',
+              'Porque a especificação do formato JSON obriga que campos com texto livre venham antes de listas de opções.',
+              'Porque escrever uma explicação antes do rótulo faz a API cobrar menos pelos tokens gerados na saída.',
+              'Porque o autômato da decodificação restrita só valida campos enum quando eles ficam no fim do objeto.',
+              'Porque o modelo escreve da esquerda para a direita e escolhe o rótulo já olhando a análise feita antes.',
             ],
             correctIndex: 3,
             explanation:
-              'Em modelos autoregressivos, cada token depende apenas dos tokens anteriores. Escrever a análise antes do rótulo permite que o modelo use essa evidência ao decidir a categoria final.',
+              'Modelos autoregressivos geram um token por vez olhando só o que já escreveram. Se a análise vem primeiro, o rótulo final se apoia nela.',
           },
         ],
         exercises: [
           {
             prompt:
-              'Uma API ilustrativa cobra $p_{\\text{in}} = 3{,}00\\text{ USD}$, $p_{\\text{cache}} = 0{,}30\\text{ USD}$ e $p_{\\text{out}} = 15{,}00\\text{ USD}$ por $1\\text{ milhão}$ de tokens. Cada requisição tem $3{.}000$ tokens de prefixo estável, $1{.}000$ tokens dinâmicos e $300$ tokens de saída. Calcule o custo de $1{.}000$ requisições **sem cache** e **com cache** (desprezando a 1ª chamada de aquecimento) e identifique qual parcela domina a conta após ativar o cache.',
-            hint: 'Converta cada preço por milhão multiplicando os tokens por $10^{-6}$ e some entrada em cache, entrada nova e saída separadamente.',
+              'Uma API cobra valores ilustrativos de $p_{\\text{in}} = 3{,}00\\text{ USD}$, $p_{\\text{cache}} = 0{,}30\\text{ USD}$ e $p_{\\text{out}} = 15{,}00\\text{ USD}$ por $1\\text{ milhão}$ de tokens. Cada chamada envia $3{.}000$ tokens de prefixo fixo, $1{.}000$ tokens variáveis e gera $300$ tokens de saída. Calcule o custo de $1{.}000$ chamadas sem cache e com cache (ignorando a 1ª chamada de aquecimento) e veja qual parcela passa a pesar mais depois do cache.',
+            hint: 'Multiplique cada contagem de tokens por $10^{-6}$ e pelo preço da faixa, somando cache, entrada nova e saída separadamente.',
             solution:
-              '**Sem cache** ($T_{\\text{novo}} = 4{.}000$, $T_{\\text{out}} = 300$): entrada $= 4{.}000 \\times 3 \\times 10^{-6} = 0{,}0120\\text{ USD}$; saída $= 300 \\times 15 \\times 10^{-6} = 0{,}0045\\text{ USD}$. Total $= 0{,}0165\\text{ USD/req}$, ou **$16{,}50\\text{ USD}$** para $1{.}000$ requisições. **Com cache** ($T_{\\text{cache}} = 3{.}000$, $T_{\\text{novo}} = 1{.}000$, $T_{\\text{out}} = 300$): cache $= 3{.}000 \\times 0{,}3 \\times 10^{-6} = 0{,}0009\\text{ USD}$; entrada nova $= 1{.}000 \\times 3 \\times 10^{-6} = 0{,}0030\\text{ USD}$; saída $= 0{,}0045\\text{ USD}$. Total $= 0{,}0084\\text{ USD/req}$, ou **$8{,}40\\text{ USD}$** para $1{.}000$ requisições (economia de $49{,}1\\%$). Após o cache, a **saída** ($0{,}0045\\text{ USD}$, ou $53{,}6\\%$ do total) passa a dominar a fatura — por isso manter respostas enxutas é tão importante quanto cachear a entrada.',
+              'Sem cache ($T_{\\text{novo}} = 4{.}000$, $T_{\\text{out}} = 300$): entrada $= 4{.}000 \\times 3 \\times 10^{-6} = 0{,}0120\\text{ USD}$ e saída $= 300 \\times 15 \\times 10^{-6} = 0{,}0045\\text{ USD}$. Total $= 0{,}0165\\text{ USD/req}$, ou $16{,}50\\text{ USD}$ em $1{.}000$ chamadas. Com cache ($T_{\\text{cache}} = 3{.}000$, $T_{\\text{novo}} = 1{.}000$, $T_{\\text{out}} = 300$): cache $= 3{.}000 \\times 0{,}3 \\times 10^{-6} = 0{,}0009\\text{ USD}$, entrada nova $= 1{.}000 \\times 3 \\times 10^{-6} = 0{,}0030\\text{ USD}$ e saída $= 0{,}0045\\text{ USD}$. Total $= 0{,}0084\\text{ USD/req}$, ou $8{,}40\\text{ USD}$ em $1{.}000$ chamadas (queda de $49{,}1\\%$). Depois do cache, a saída ($0{,}0045\\text{ USD}$, $53{,}6\\%$ da fatura) passa a ser a maior parcela; por isso manter respostas curtas pesa tanto quanto cachear a entrada.',
           },
           {
             prompt:
-              'Revise o seguinte prompt de triagem de suporte e aponte **três falhas de engenharia de contexto**: `"Ticket #94812 - Cliente: Ana - 27/12/2026 14:10. [3.000 tokens de regras da empresa]. Classifique a mensagem abaixo respondendo JSON com categoria e justificativa: " + mensagem_usuario`. Como você reorganizaria esse prompt?',
-            hint: 'Observe a posição dos dados dinâmicos, a ordem das chaves JSON, o isolamento da entrada do usuário e a falta de uma opção de incerteza.',
+              'Leia este prompt de triagem de suporte e aponte três problemas de montagem de contexto: `"Ticket #94812 - Cliente: Ana - 27/12/2026 14:10. [3.000 tokens de regras da empresa]. Classifique a mensagem abaixo respondendo JSON com categoria e justificativa: " + mensagem_usuario`. Como você reorganizaria essa entrada?',
+            hint: 'Repare onde estão os dados que mudam, a ordem das chaves do JSON, a falta de separação da mensagem do cliente e a ausência de uma categoria de abstenção.',
             solution:
-              'As três falhas principais são: (1) **quebra de cache**: `Ticket #94812`, nome e horário estão antes dos $3{.}000$ tokens fixos, impedindo o reaproveitamento do prefixo; (2) **ordem invertida no JSON e ausência de esquema**: pedir `categoria` antes de `justificativa` força a decisão antes do raciocínio, e pedir JSON em texto solto sem JSON Schema (incluindo valor de abstenção como `"outros"`) abre margem para chaves inventadas; (3) **mistura entre instrução e texto não confiável**: concatenar `mensagem_usuario` sem delimitadores facilita injeção de prompt. **Layout corrigido**: primeiro as regras fixas + 3 exemplos *few-shot* + JSON Schema exigindo `justificativa` antes de `categoria`; por último os metadados dinâmicos e `<mensagem_cliente>...</mensagem_cliente>`.',
+              'Há três problemas. Primeiro, a quebra de cache: `Ticket #94812`, o nome e a hora vêm antes dos $3{.}000$ tokens fixos, impedindo o reaproveitamento do prefixo. Segundo, a ordem e o contrato do JSON: pedir `categoria` antes de `justificativa` faz o modelo decidir antes de analisar, e pedir JSON em texto livre sem JSON Schema (nem opção de abstenção como `"outros"`) abre espaço para chaves inventadas. Terceiro, instrução misturada com texto de fora: colar `mensagem_usuario` direto sem delimitadores facilita injeção de prompt. Para corrigir, coloque no topo as regras fixas, 3 exemplos *few-shot* e o JSON Schema com `justificativa` antes de `categoria`; deixe por último os dados variáveis e a entrada dentro de `<mensagem_cliente>...</mensagem_cliente>`.',
           },
         ],
         references: [
@@ -351,124 +354,127 @@ Validacao payload 2: (False, 'Categoria fora do enum: vip')`,
         id: 'w13-l2',
         weekId: 13,
         number: '13.2',
-        title: 'RAG de Ponta a Ponta e Avaliação Quantitativa (Recall@k, MRR, nDCG e Fidelidade)',
+        title: 'Construir e avaliar sistemas RAG',
         tagline:
-          'Da ingestão de documentos em português à medição rigorosa de busca e geração: como separar erros do recuperador de infidelidades na resposta.',
+          'Monte uma busca em documentos em português e separe erros de recuperação de respostas inventadas pelo modelo.',
         durationMin: 50,
         intuition: {
-          hook: 'Seu sistema de perguntas e respostas sobre manuais internos errou uma taxa de cancelamento. A culpa foi do buscador que trouxe o trecho errado, ou do LLM que leu o trecho certo e inventou outro número?',
-          analogyTitle: 'A Prova com Consulta ao Livro',
+          hook: 'Um assistente ligado aos manuais da empresa informa ao cliente uma taxa de cancelamento errada. Antes de mexer no prompt ou trocar de modelo, você precisa descobrir onde o sistema falhou. Às vezes o buscador trouxe a página errada; outras vezes a página certa estava ali, mas o LLM ignorou o texto e inventou outro número.',
+          analogyTitle: 'Prova com consulta ao livro',
           analogyBody:
-            'Pense em um estudante fazendo uma prova com consulta. Se ele abrir o livro na página errada, não adianta ter ótima redação — a resposta sairá incorreta (**falha de recuperação**). Por outro lado, se ele abrir na página exata onde está escrito *"prazo de 7 dias"*, mas responder *"15 dias"* de cabeça, a busca foi perfeita e o erro esteve na leitura (**falha de fidelidade**). Avaliar um sistema **RAG** (*Retrieval-Augmented Generation*, geração aumentada por recuperação, Lewis et al., 2020) significa dar duas notas separadas: uma para a busca de páginas e outra para a fidelidade da resposta ao que está impresso.',
+            'Um sistema RAG funciona como uma prova com consulta ao livro. Se você abre na página errada, não adianta escrever bem: a resposta sai errada por falha de busca. Se você abre na página certa onde está escrito "prazo de 7 dias", mas escreve "15 dias" de cabeça, a busca funcionou e a falha foi de leitura. Avaliar RAG pede duas notas separadas, uma para achar a página e outra para respeitar o que está escrito nela.',
           keyTakeaways: [
-            'Um pipeline RAG completo tem duas fases: indexação offline (limpeza, chunking com overlap e metadados) e consulta online (busca top-k, montagem com citações e abstenção).',
-            'Recall@k mede se os documentos certos entraram no topo k; MRR mede quão alto apareceu o primeiro acerto; nDCG@k avalia a ordenação completa com notas graduadas de relevância.',
-            'Fidelidade (faithfulness) mede a fração de afirmações da resposta efetivamente sustentadas pelos trechos recuperados — e deve ser avaliada separadamente da busca.',
-            'Começar com um índice lexical real (TF-IDF ou BM25) medido em um conjunto rotulado cria uma linha de base sólida antes de adicionar bancos vetoriais e rerankers.',
+            'Um sistema RAG tem duas etapas: preparar e indexar os trechos antes das perguntas, e buscar, citar ou se abster na hora da consulta.',
+            'Recall@k verifica se os trechos certos entraram no topo k; MRR olha onde caiu o primeiro acerto; nDCG@k avalia toda a ordem com notas graduadas.',
+            'Fidelidade mede quantas afirmações da resposta vêm de fato dos trechos recuperados, e precisa ser medida longe das notas de busca.',
+            'Começar por um buscador lexical simples (TF-IDF ou BM25) medido num conjunto rotulado cria uma base sólida antes de adicionar bancos vetoriais e rerankers.',
           ],
         },
         sections: [
           {
-            title: 'Anatomia de um pipeline RAG de ponta a ponta',
-            body: `Na Semana 12 vimos os algoritmos de busca híbrida (BM25, embeddings densos e RRF). Aqui olhamos para o sistema inteiro funcionando de ponta a ponta. Todo RAG divide-se em duas trilhas:
+            title: 'As duas etapas de um sistema RAG',
+            body: `Na Semana 12 vimos como funcionam os algoritmos de busca híbrida (BM25, embeddings densos e RRF). Agora juntamos busca e geração num sistema completo de **RAG** (*Retrieval-Augmented Generation*, geração aumentada por recuperação, Lewis et al., 2020), que trabalha em duas etapas.
 
-- **Indexação (offline)**: extrair texto limpo de PDFs, páginas ou bancos; aplicar **chunking** (fatiamento em trechos menores) com **overlap** (sobreposição de $10\\%$ a $20\\%$ nas bordas para evitar cortar frases ou tabelas ao meio); anexar **metadados** (documento de origem, seção, data de vigência); e indexar os trechos.
-- **Consulta (online)**: normalizar a pergunta, recuperar os $k$ trechos mais pertinentes, montar o contexto rotulando cada trecho com seu identificador (ex.: \`[D02]\`), exigir citações explícitas e instruir o modelo a **se abster** quando a evidência não estiver no contexto.
+A primeira etapa roda antes de qualquer usuário fazer perguntas, na indexação offline. O código extrai texto limpo de PDFs, páginas ou bancos de dados e divide documentos longos em pedaços menores, processo chamado de **chunking**. Para não partir uma frase ou tabela ao meio, cada pedaço repete entre $10\\%$ e $20\\%$ do texto das bordas vizinhas, o **overlap** (sobreposição). Cada trecho também recebe metadados como documento de origem, seção e data de vigência, e entra no índice de busca.
 
-O tamanho do trecho (*chunk*) é um compromisso direto: trechos curtos demais perdem contexto (por exemplo, *"o limite é de 50 requisições"* sem dizer de qual plano); trechos longos demais misturam vários assuntos, diluem a pontuação de similaridade e desperdiçam tokens na janela do modelo. Como boa prática de engenharia, construa primeiro uma linha de base com **TF-IDF** (*Term Frequency–Inverse Document Frequency*, ponderação que valoriza termos frequentes no trecho e raros na coleção) ou BM25, pois eles rodam em milissegundos, são fáceis de depurar e frequentemente superam busca vetorial mal configurada em vocabulário técnico.`,
+A segunda etapa acontece na hora da consulta online. O sistema normaliza a pergunta, busca os $k$ trechos mais parecidos e monta o prompt identificando cada um por um rótulo curto, como \`[D02]\`. O modelo recebe a ordem de citar esses identificadores e de se abster quando a resposta não aparecer nos trechos.
+
+Escolher o tamanho dos trechos pede equilíbrio. Pedaços curtos demais perdem o contexto, como uma frase dizendo *"o limite é de 50 requisições"* sem informar de qual plano. Pedaços longos demais misturam assuntos, diluem a nota de similaridade e gastam tokens à toa. Na prática, vale começar com um buscador lexical simples, como **TF-IDF** (*Term Frequency–Inverse Document Frequency*, que dá peso maior a termos frequentes no trecho e raros no resto da base) ou BM25. Eles rodam em milissegundos, são fáceis de depurar e muitas vezes superam uma busca vetorial mal ajustada em textos cheios de siglas e códigos.`,
             callout: {
               type: 'tip',
-              title: 'Metadados evitam misturar versões antigas',
+              title: 'Metadados impedem misturar versões antigas',
               content:
-                'Prefixar cada trecho com sua trilha de título (ex.: `[Política 2026 > Reembolso]`) e filtrar documentos expirados antes do ranking impede que uma regra revogada de 2023 vença por repetir palavras da pergunta.',
+                'Coloque o título e a seção no começo de cada trecho (como `[Política 2026 > Reembolso]`) e filtre documentos vencidos antes do ranking. Isso evita que uma regra revogada de 2023 apareça em primeiro lugar só por repetir palavras da pergunta.',
             },
           },
           {
-            title: 'Avaliando o recuperador: Recall@k, MRR e nDCG@k',
-            body: `Antes de mexer no prompt do gerador, você precisa de um conjunto de avaliação com perguntas reais e os documentos corretos marcados (idealmente com **relevância graduada**: $0$ irrelevante, $1$ parcial, $2$ resposta completa). Sobre esse conjunto, três métricas clássicas de Recuperação de Informação (Manning, Raghavan & Schütze, 2008) respondem a perguntas diferentes:
+            title: 'Medir a busca com Recall@k, MRR e nDCG@k',
+            body: `Antes de ajustar o prompt do gerador, monte um conjunto de avaliação com perguntas reais e os documentos certos marcados para cada uma. Sempre que possível, use notas graduadas: $0$ para irrelevante, $1$ para contexto parcial e $2$ para a resposta completa. Com esse gabarito em mãos, três métricas clássicas de Recuperação de Informação (Manning, Raghavan & Schütze, 2008) mostram onde o buscador acerta ou derrapa.
 
-- **Recall@k (revocação no topo $k$)**: fração dos documentos relevantes da pergunta que apareceram entre os $k$ retornados. É a métrica mais direta para saber se a evidência chegou até a janela de contexto do LLM.
-- **MRR (*Mean Reciprocal Rank*, média do posto recíproco)**: para cada consulta, pega a posição $r_q$ (começando em $1$) do **primeiro** documento relevante e calcula $1/r_q$ (ou $0$ se nenhum aparecer no corte $k$), tirando a média entre todas as consultas. Premia colocar a resposta certa logo no topo.
-- **nDCG@k (*Normalized Discounted Cumulative Gain*, ganho cumulativo descontado normalizado, Järvelin & Kekäläinen, 2002)**: avalia a **ordem inteira** dos $k$ resultados com notas graduadas. Um trecho de nota $2$ na posição $1$ vale muito mais do que na posição $4$, porque cada posição recebe um desconto logarítmico $1 / \\log_2(i + 1)$. Dividir o DCG pelo **IDCG** (o DCG da ordenação ideal) coloca a métrica na escala $[0, 1]$.
+O **Recall@k** (revocação no topo $k$) mede a fração dos documentos relevantes que conseguiu entrar nos $k$ resultados retornados. Ele verifica o requisito mais básico do RAG, que é fazer a evidência chegar à janela de contexto do LLM.
 
-Usaremos neste módulo a formulação de ganho exponencial $2^{\\text{rel}_i} - 1$ (comum em motores de busca; atenção: o \`ndcg_score\` do scikit-learn usa ganho **linear**, $\\text{rel}_i$), que dá destaque maior a documentos de relevância alta frente aos apenas parciais.`,
+Já o **MRR** (*Mean Reciprocal Rank*, média do posto recíproco) olha para o topo da lista. Em cada consulta, você anota a posição $r_q$ (começando em $1$) do primeiro documento relevante e calcula $1/r_q$, ou $0$ se nenhum apareceu no corte $k$; depois tira a média entre as consultas. Quanto mais cedo surgir o primeiro acerto, maior a nota.
+
+Para avaliar a lista inteira levando em conta notas graduadas, entra o **nDCG@k** (*Normalized Discounted Cumulative Gain*, Järvelin & Kekäläinen, 2002). Um trecho de nota $2$ na posição $1$ vale bem mais do que na posição $4$, porque cada posição sofre o desconto logarítmico $1 / \\log_2(i + 1)$. Dividir o DCG pelo IDCG (o DCG da melhor ordem possível) coloca a nota entre $[0, 1]$.
+
+Neste módulo usamos o ganho exponencial $2^{\\text{rel}_i} - 1$, muito comum em motores de busca porque separa melhor respostas completas de menções parciais. Ao comparar ferramentas, confira a fórmula: a função \`ndcg_score\` do scikit-learn usa ganho linear ($\\text{rel}_i$).`,
             callout: {
               type: 'warning',
-              title: 'Declare sempre a fórmula exata de nDCG',
+              title: 'Registre qual versão do nDCG você calculou',
               content:
-                'A literatura apresenta duas variantes de DCG: ganho linear ($\\text{rel}_i$) e ganho exponencial ($2^{\\text{rel}_i} - 1$). Ambas são válidas, mas geram números diferentes quando há notas maiores que 1. Registre qual convenção está no seu script para nunca comparar maçãs com laranjas.',
+                'Existem duas formas válidas de calcular o DCG: ganho linear ($\\text{rel}_i$) e ganho exponencial ($2^{\\text{rel}_i} - 1$). Quando há notas maiores que 1, elas devolvem números diferentes. Anote qual fórmula o script usa para não comparar resultados incompatíveis.',
             },
           },
           {
-            title: 'Avaliando a geração: fidelidade, citações e abstenção',
-            body: `Mesmo com $\\text{Recall}@k = 1{,}0$, o gerador pode falhar. A métrica central da segunda etapa é a **fidelidade** (*faithfulness* ou *groundedness*): a proporção de afirmações factuais presentes na resposta gerada que são de fato sustentadas pelos trechos recuperados. Frameworks como **RAGAS** (Es et al., 2023) operacionalizam isso quebrando a resposta em afirmações atômicas $c_1, \\dots, c_m$ e verificando quantas decorrem logicamente do contexto fornecido:
+            title: 'Medir a resposta com fidelidade e abstenção',
+            body: `Mesmo quando o buscador acerta tudo e alcança $\\text{Recall}@k = 1{,}0$, o modelo de linguagem ainda pode errar na hora de redigir a resposta. Para medir essa segunda etapa, acompanhamos a **fidelidade** (*faithfulness* ou *groundedness*): a parcela das afirmações factuais da resposta que realmente se apoia nos trechos recuperados. Ferramentas como o RAGAS (Es et al., 2023) quebram a resposta em afirmações menores $c_1, \\dots, c_m$ e contam quantas decorrem do contexto fornecido:
 
 $$\\text{Fidelidade} = \\frac{\\text{número de afirmações sustentadas pelo contexto}}{\\text{número total de afirmações da resposta}}$$
 
-Note a diferença sutil entre **fidelidade** e **verdade geral**: se o modelo responder um fato verdadeiro de memória que *não estava* nos documentos recuperados, a resposta é **infiel ao contexto** — o que é perigoso em ambientes regulados (jurídico, médico, financeiro) onde o sistema deve responder apenas com base na fonte auditável.
+Repare que fidelidade não é a mesma coisa que verdade geral. Se o modelo puxar da própria memória de pré-treino um fato verdadeiro que não estava nos trechos recuperados, a resposta continua infiel ao contexto. Em áreas reguladas, como atendimento jurídico, médico ou financeiro, esse hábito é arriscado porque o sistema precisa responder só com base na fonte auditável.
 
-Além de verificadores baseados em LLM, vale rodar checagens determinísticas rápidas: conferir se toda citação \`[doc_id]\` corresponde a um trecho realmente recuperado, se valores numéricos e códigos da resposta aparecem nos trechos, e qual a **taxa de abstenção correta** em perguntas propositalmente sem resposta na base.`,
+Você não precisa depender só de outro LLM para avaliar a geração. Checagens rápidas em código já pegam muitos erros: conferir se toda citação \`[doc_id]\` corresponde a um trecho que entrou no prompt, checar se números e códigos da resposta aparecem nos trechos, e medir a taxa de abstenção correta em perguntas feitas de propósito sem resposta na base.`,
             callout: {
               type: 'fun',
-              title: 'Diagnóstico em 10 segundos',
+              title: 'Onde olhar primeiro quando o RAG erra',
               content:
-                'Se Recall@k está baixo, reescrever o prompt do LLM não vai consertar nada: ajuste chunking, sinônimos, busca híbrida ou metadados. Se Recall@k está alto e a fidelidade está baixa, trocar de banco vetorial é perda de tempo: reforce citações, reduza trechos ruidosos e adicione verificação de afirmações.',
+                'Se o Recall@k está baixo, reescrever o prompt não vai resolver: ajuste o fatiamento, os sinônimos, a busca híbrida ou os metadados. Se o Recall@k está alto e a fidelidade está baixa, trocar de banco vetorial não ajuda: reforce citações, tire trechos ruidosos e cheque as afirmações.',
             },
           },
         ],
         mathDeepDive: {
-          title: 'Recall@k, MRR e nDCG@k com Ganho Exponencial',
+          title: 'Recall@k, MRR e nDCG@k com ganho exponencial',
           formulaLatex:
             '\\text{Recall}@k = \\frac{|R_q \\cap \\hat{D}_{1:k}|}{|R_q|}, \\quad \\text{MRR} = \\frac{1}{|Q|}\\sum_{q \\in Q}\\frac{1}{r_q}, \\quad \\text{nDCG}@k = \\frac{\\text{DCG}@k}{\\text{IDCG}@k}, \\quad \\text{DCG}@k = \\sum_{i=1}^{k}\\frac{2^{\\text{rel}_i} - 1}{\\log_2(i + 1)}',
           explanation:
-            'As três métricas capturam ângulos complementares da qualidade de busca: cobertura de itens relevantes (Recall@k), velocidade até o primeiro acerto (MRR) e precisão da ordenação graduada com penalização logarítmica para posições baixas (nDCG@k).',
+            'As três métricas olham aspectos diferentes do buscador: se os documentos certos entraram no corte (Recall@k), quão cedo apareceu o primeiro acerto (MRR) e se os melhores trechos ficaram no topo com penalização logarítmica para posições baixas (nDCG@k).',
           symbolGlossary: [
             {
               symbol: 'R_q',
-              meaning: 'Conjunto de documentos com relevância positiva ($\\text{rel} > 0$) para a consulta $q$',
-              intuition: 'O gabarito de documentos que deveriam ser encontrados.',
+              meaning: 'Conjunto de documentos com nota de relevância positiva ($\\text{rel} > 0$) para a consulta $q$',
+              intuition: 'É o gabarito dos trechos que a busca deveria encontrar.',
             },
             {
               symbol: '\\hat{D}_{1:k}',
-              meaning: 'Lista dos $k$ primeiros documentos distintos retornados pelo recuperador',
-              intuition: 'Os trechos que efetivamente caberão no prompt enviado ao LLM.',
+              meaning: 'Lista dos $k$ primeiros documentos distintos trazidos pelo buscador',
+              intuition: 'São os trechos que de fato entram no prompt enviado ao LLM.',
             },
             {
               symbol: 'r_q',
-              meaning: 'Posição (1-indexada) do primeiro documento relevante em $\\hat{D}_{1:k}$ (se ausente, $1/r_q = 0$)',
-              intuition: 'Posição $1$ dá nota $1{,}0$; posição $2$ dá $0{,}5$; posição $5$ dá $0{,}2$.',
+              meaning: 'Posição (começando em $1$) do primeiro documento relevante em $\\hat{D}_{1:k}$; se não houver nenhum, $1/r_q = 0$',
+              intuition: 'Primeiro lugar vale $1{,}0$; segundo vale $0{,}5$; quinto cai para $0{,}2$.',
             },
             {
               symbol: '\\text{rel}_i',
-              meaning: 'Nota de relevância graduada do documento na posição $i$ (ex.: $0$, $1$ ou $2$)',
-              intuition: 'Permite diferenciar uma menção tangencial ($1$) da resposta exata ($2$).',
+              meaning: 'Nota graduada de relevância do documento na posição $i$, por exemplo $0$, $1$ ou $2$',
+              intuition: 'Separa uma menção passageira ($1$) do trecho que responde tudo ($2$).',
             },
             {
               symbol: '\\text{IDCG}@k',
-              meaning: 'DCG ideal: valor máximo possível de DCG@k ordenando a base pela relevância verdadeira',
-              intuition: 'Normaliza o resultado para o intervalo $[0, 1]$ independentemente de quantos relevantes existem.',
+              meaning: 'Maior DCG@k possível para aquela consulta, obtido ordenando os documentos da maior nota para a menor',
+              intuition: 'Coloca a pontuação final entre $[0, 1]$, mesmo quando consultas diferentes têm quantidades diferentes de relevantes.',
             },
           ],
           workedExample: {
-            title: 'Calculando Recall@3, MRR e nDCG@3 quando o melhor trecho cai para 3º lugar',
+            title: 'Recall@3, MRR e nDCG@3 passo a passo',
             steps: [
-              'Para uma consulta $q$, o gabarito graduado na base é `D1: 2` (resposta completa), `D2: 1` (contexto parcial), `D3: 0` e `D4: 0`. Logo, $|R_q| = 2$ (`D1` e `D2`).',
-              'Suponha que o recuperador retorne no topo $k = 3$ a lista `["D3", "D2", "D1"]`, cujas notas de relevância são $[0, 1, 2]$.',
-              '**Recall@3**: tanto `D2` quanto `D1` apareceram no topo $3$, logo $\\text{Recall}@3 = \\frac{2}{2} = 1{,}0000$. (Já em $k = 2$, apenas `D2` entrou, dando $\\text{Recall}@2 = \\frac{1}{2} = 0{,}5000$.)',
-              '**Posto Recíproco (RR@3)**: o primeiro documento relevante (`D2`) está na posição $r_q = 2$, portanto $\\text{RR}@3 = \\frac{1}{2} = 0{,}5000$.',
-              '**DCG@3** para as relevâncias $[0, 1, 2]$: posição $1$: $\\frac{2^0 - 1}{\\log_2 2} = 0$; posição $2$: $\\frac{2^1 - 1}{\\log_2 3} = \\frac{1}{1{,}5850} \\approx 0{,}6309$; posição $3$: $\\frac{2^2 - 1}{\\log_2 4} = \\frac{3}{2} = 1{,}5000$. Soma: $\\text{DCG}@3 \\approx 2{,}1309$.',
-              '**IDCG@3** (ordenação ideal $[2, 1, 0]$): posição $1$: $\\frac{2^2 - 1}{\\log_2 2} = 3{,}0000$; posição $2$: $\\frac{2^1 - 1}{\\log_2 3} \\approx 0{,}6309$; posição $3$: $0$. Soma: $\\text{IDCG}@3 \\approx 3{,}6309$.',
-              '**nDCG@3**: $\\frac{2{,}1309}{3{,}6309} \\approx 0{,}5869$. Se a resposta gerada trouxer $4$ afirmações factuais e apenas $3$ estiverem apoiadas por `D1`/`D2`, a fidelidade será $\\frac{3}{4} = 0{,}75$.',
+              'Para uma consulta $q$, o gabarito graduado tem `D1: 2` (resposta completa), `D2: 1` (contexto parcial), `D3: 0` e `D4: 0`. Portanto, $|R_q| = 2$ (`D1` e `D2`).',
+              'Suponha que a busca devolva no corte $k = 3$ a ordem `["D3", "D2", "D1"]`, com notas de relevância $[0, 1, 2]$.',
+              'No Recall@3, tanto `D2` quanto `D1` entraram nos $3$ primeiros, dando $\\text{Recall}@3 = \\frac{2}{2} = 1{,}0000$. Já em $k = 2$, só `D2` entrou, resultando em $\\text{Recall}@2 = \\frac{1}{2} = 0{,}5000$.',
+              'Para o posto recíproco (RR@3), o primeiro relevante (`D2`) caiu na posição $r_q = 2$, então $\\text{RR}@3 = \\frac{1}{2} = 0{,}5000$.',
+              'No DCG@3 para $[0, 1, 2]$, somamos cada posição: em $1$, $\\frac{2^0 - 1}{\\log_2 2} = 0$; em $2$, $\\frac{2^1 - 1}{\\log_2 3} = \\frac{1}{1{,}5850} \\approx 0{,}6309$; em $3$, $\\frac{2^2 - 1}{\\log_2 4} = \\frac{3}{2} = 1{,}5000$. Total: $\\text{DCG}@3 \\approx 2{,}1309$.',
+              'No IDCG@3 (ordem ideal $[2, 1, 0]$): posição $1$ dá $\\frac{2^2 - 1}{\\log_2 2} = 3{,}0000$, posição $2$ dá $\\frac{2^1 - 1}{\\log_2 3} \\approx 0{,}6309$ e posição $3$ dá $0$. Total: $\\text{IDCG}@3 \\approx 3{,}6309$.',
+              'Dividindo os dois, obtemos nDCG@3 igual a $\\frac{2{,}1309}{3{,}6309} \\approx 0{,}5869$. Se depois o modelo escrever $4$ afirmações e só $3$ estiverem apoiadas em `D1` ou `D2`, a fidelidade fica $\\frac{3}{4} = 0{,}75$.',
             ],
             conclusion:
-              'Mesmo com Recall@3 perfeito ($1{,}00$), MRR ($0{,}50$) e nDCG@3 ($0{,}5869$) revelam que o trecho irrelevante `D3` roubou o 1º lugar e empurrou a evidência principal `D1` para o 3º posto.',
+              'O Recall@3 marcou $1{,}00$, mas o MRR ($0{,}50$) e o nDCG@3 ($0{,}5869$) entregam o problema: o documento irrelevante `D3` tomou o primeiro lugar e empurrou a melhor resposta `D1` para terceiro.',
           },
         },
         codeExample: {
-          title: 'Mini-RAG Real em Português (TF-IDF + Scikit-learn) com Recall@k, MRR, nDCG e Fidelidade',
+          title: 'Mini-RAG em português com métricas e fidelidade',
           language: 'python',
           description:
-            'Indexa um pequeno corpus de políticas técnicas em português usando TfidfVectorizer do scikit-learn, mede Recall@3, MRR@3 e nDCG@3 em consultas rotuladas e executa um gerador extrativo simples com abstenção e checagem determinística de fidelidade.',
+            'O script indexa políticas técnicas em português com o `TfidfVectorizer` do scikit-learn, calcula Recall@3, MRR@3 e nDCG@3 em perguntas rotuladas e testa uma resposta extrativa com abstenção e checagem de fidelidade.',
           code: `import math
 import re
 import unicodedata
@@ -609,76 +615,76 @@ Fidelidade estimada das 3 afirmacoes (2 suportadas, 1 inventada): 0.6667`,
         },
         commonPitfalls: [
           {
-            myth: 'Avaliar RAG olhando apenas se a resposta final parece bem escrita é suficiente.',
+            myth: 'Ler algumas respostas do RAG e ver que estão bem escritas basta para aprovar o sistema.',
             reality:
-              'Respostas fluentes escondem tanto buscas incompletas quanto números inventados. Sem medir separadamente a recuperação (Recall@k, MRR, nDCG) e a fidelidade ao contexto, você não sabe qual peça do sistema precisa de correção.',
+              'Texto bem escrito esconde tanto buscas ruins quanto números inventados. Sem medir recuperação (Recall@k, MRR, nDCG) e fidelidade em separado, você não descobre qual etapa precisa de ajuste.',
           },
           {
-            myth: 'Aumentar o corte k de 3 para 30 sempre melhora a qualidade do RAG porque o Recall@k sobe.',
+            myth: 'Subir o corte k de 3 para 30 sempre melhora o RAG porque o Recall@k aumenta.',
             reality:
-              'Trazer 30 trechos enche o contexto de distratores, encarece a chamada e pode reduzir a fidelidade da resposta ao confundir o gerador com trechos parecidos de produtos ou datas diferentes.',
+              'Jogar 30 trechos no prompt enche a janela de texto parecido de outros produtos ou datas, encarece a chamada e costuma derrubar a fidelidade da resposta.',
           },
           {
-            myth: 'Se a afirmação gerada é verdadeira no mundo real, então ela é fiel ao contexto do RAG.',
+            myth: 'Se uma frase gerada pelo RAG é verdadeira no mundo real, ela conta como fiel.',
             reality:
-              'Fidelidade mede aderência estrita aos documentos recuperados. Se o modelo responde usando memória de pré-treino sem respaldo no contexto fornecido, ele quebra a rastreabilidade e pode citar informações desatualizadas.',
+              'Fidelidade mede só se a frase está apoiada nos trechos recuperados. Responder de memória sem base no contexto quebra a rastreabilidade e pode trazer regras antigas.',
           },
         ],
         miniQuiz: [
           {
             question:
-              'Em uma busca com corte $k = 3$, um recuperador obtém $\\text{Recall}@3 = 1{,}0$, mas $\\text{MRR} = 0{,}33$ e $\\text{nDCG}@3 = 0{,}50$. O que esse conjunto de números indica?',
+              'Numa busca com $k = 3$, o buscador consegue $\\text{Recall}@3 = 1{,}0$, mas $\\text{MRR} = 0{,}33$ e $\\text{nDCG}@3 = 0{,}50$. O que esses números contam?',
             options: [
-              'O recuperador não encontrou nenhum documento relevante dentro dos três primeiros resultados retornados pela busca.',
-              'O documento relevante entrou no topo 3, mas apareceu na 3ª posição abaixo de dois documentos irrelevantes.',
-              'O gerador inventou afirmações que contradizem os documentos recuperados, reduzindo a métrica de nDCG do ranking.',
-              'A base de documentos não contém nenhuma nota de relevância graduada, o que obriga o MRR a valer exatamente um terço.',
+              'O buscador não achou nenhum documento relevante entre os três primeiros resultados devolvidos na consulta.',
+              'O trecho relevante entrou no topo 3, mas caiu na 3ª posição atrás de dois documentos irrelevantes.',
+              'O gerador inventou dados que contrariam o contexto recuperado e derrubou o valor do nDCG do ranking.',
+              'A base de avaliação não usa notas graduadas de relevância, o que força o MRR a valer sempre um terço.',
             ],
             correctIndex: 1,
             explanation:
-              'Recall@3 igual a $1{,}0$ mostra que o documento relevante foi recuperado entre os três primeiros; MRR igual a $1/3 \\approx 0{,}33$ e nDCG@3 reduzido mostram que ele caiu para a 3ª posição, atrás de dois itens irrelevantes.',
+              'Recall@3 de $1{,}0$ mostra que o documento certo entrou nos três primeiros. O MRR de $1/3 \\approx 0{,}33$ e o nDCG@3 menor mostram que ele ficou em 3º lugar, atrás de dois itens irrelevantes.',
           },
           {
             question:
-              'Por que o nDCG@k acrescenta informação que o Recall@k sozinho não captura?',
+              'Que informação o nDCG@k traz que o Recall@k sozinho não mostra?',
             options: [
-              'Porque o nDCG@k mede exclusivamente a velocidade em milissegundos com que o banco vetorial responde a uma consulta.',
-              'Porque o Recall@k exige sempre exatamente um único documento relevante por consulta, impedindo bases com múltiplos trechos.',
-              'Porque o nDCG@k calcula a porcentagem de palavras repetidas entre a resposta final do LLM e o prompt de sistema.',
-              'Porque o nDCG@k aceita relevância graduada e penaliza documentos muito relevantes que ficam em posições mais baixas.',
+              'O nDCG@k mede só o tempo em milissegundos que o banco vetorial leva para devolver uma consulta.',
+              'O Recall@k só funciona quando existe um único documento relevante por consulta na base inteira.',
+              'O nDCG@k conta quantas palavras da resposta final coincidem com o texto do prompt de sistema.',
+              'O nDCG@k aceita notas graduadas e desconta trechos muito relevantes que caem lá para baixo.',
             ],
             correctIndex: 3,
             explanation:
-              'O Recall@k trata todos os documentos relevantes igualmente e ignora a ordem dentro dos $k$ escolhidos. Já o nDCG@k combina notas graduadas com desconto logarítmico por posição.',
+              'O Recall@k trata todo documento relevante igual e não liga para a ordem dentro dos $k$ escolhidos. O nDCG@k junta notas graduadas com desconto logarítmico por posição.',
           },
           {
             question:
-              'Um RAG corporativo apresenta Recall@5 = 0,95, mas 25% das respostas trazem valores numéricos ausentes dos trechos recuperados. Qual diagnóstico está correto?',
+              'Um RAG interno tem Recall@5 de 0,95, mas 25% das respostas trazem números que não existem nos trechos recuperados. Onde está o problema?',
             options: [
-              'A recuperação funciona bem; o gargalo está na fidelidade da geração, exigindo regras de citação, abstenção e verificação.',
-              'O índice TF-IDF falhou em encontrar os documentos corretos e precisa ser trocado imediatamente por um novo modelo de embeddings.',
-              'O tamanho do corte k está pequeno demais e deve ser elevado para k = 50 para eliminar qualquer alucinação numérica.',
-              'A fórmula de Recall@5 foi calculada com logaritmo na base 10 em vez de base 2, distorcendo a contagem de números.',
+              'A busca vai bem; a falha está na fidelidade da geração, pedindo citação, abstenção e checagem.',
+              'O índice TF-IDF não encontra os documentos certos e precisa ser trocado por embeddings novos.',
+              'O corte k está baixo demais e precisa subir para k = 50 para impedir o modelo de inventar valores.',
+              'O cálculo do Recall@5 usou logaritmo na base 10 em vez de base 2 e distorceu os números finais.',
             ],
             correctIndex: 0,
             explanation:
-              'Com Recall@5 de 0,95, a evidência quase sempre chega ao contexto. O problema está na camada de geração (baixa fidelidade), não no recuperador.',
+              'Com Recall@5 em 0,95, os trechos certos quase sempre chegam ao prompt. O erro acontece na geração (baixa fidelidade), não na busca.',
           },
         ],
         exercises: [
           {
             prompt:
-              'Calcule **Recall@3**, **RR@3** e **nDCG@3** (ganho exponencial $2^{\\text{rel}} - 1$) para duas consultas e tire a média entre elas. **Consulta A**: gabarito `D1: 2, D2: 1`; recuperador retornou `["D1", "D4", "D2"]`. **Consulta B**: gabarito `D3: 2`; recuperador retornou `["D1", "D2", "D4"]`.',
-            hint: 'Use $\\log_2(2) = 1$, $\\log_2(3) \\approx 1{,}5850$ e $\\log_2(4) = 2$. Lembre-se de que quando nenhum relevante aparece no corte, Recall, RR e nDCG valem $0$.',
+              'Calcule Recall@3, RR@3 e nDCG@3 (com ganho exponencial $2^{\\text{rel}} - 1$) para duas consultas e tire a média. Consulta A: gabarito `D1: 2, D2: 1`; busca retornou `["D1", "D4", "D2"]`. Consulta B: gabarito `D3: 2`; busca retornou `["D1", "D2", "D4"]`.',
+            hint: 'Use $\\log_2(2) = 1$, $\\log_2(3) \\approx 1{,}5850$ e $\\log_2(4) = 2$. Quando nenhum relevante entra no corte, Recall, RR e nDCG valem $0$.',
             solution:
-              '**Consulta A** (relevâncias retornadas $[2, 0, 1]$): $\\text{Recall}@3 = 2/2 = 1{,}0000$; primeiro acerto na posição $1$, logo $\\text{RR}@3 = 1/1 = 1{,}0000$. $\\text{DCG}@3 = \\frac{3}{1} + 0 + \\frac{1}{2} = 3{,}5000$. No ideal $[2, 1, 0]$, $\\text{IDCG}@3 = \\frac{3}{1} + \\frac{1}{1{,}5850} \\approx 3{,}6309$. Assim, $\\text{nDCG}@3 = 3{,}5000 / 3{,}6309 \\approx 0{,}9639$. **Consulta B** (relevâncias $[0, 0, 0]$): $\\text{Recall}@3 = 0$, $\\text{RR}@3 = 0$, $\\text{nDCG}@3 = 0$. **Médias**: $\\text{Recall}@3 = 0{,}5000$, $\\text{MRR}@3 = 0{,}5000$ e $\\text{nDCG}@3 \\approx 0{,}4820$.',
+              'Na Consulta A (notas retornadas $[2, 0, 1]$), temos $\\text{Recall}@3 = 2/2 = 1{,}0000$ e primeiro acerto na posição $1$, dando $\\text{RR}@3 = 1/1 = 1{,}0000$. O ganho fica $\\text{DCG}@3 = \\frac{3}{1} + 0 + \\frac{1}{2} = 3{,}5000$. Na ordem ideal $[2, 1, 0]$, $\\text{IDCG}@3 = \\frac{3}{1} + \\frac{1}{1{,}5850} \\approx 3{,}6309$, o que dá $\\text{nDCG}@3 = 3{,}5000 / 3{,}6309 \\approx 0{,}9639$. Na Consulta B (notas $[0, 0, 0]$), nenhum relevante apareceu: $\\text{Recall}@3 = 0$, $\\text{RR}@3 = 0$ e $\\text{nDCG}@3 = 0$. Tirando a média das duas consultas: $\\text{Recall}@3 = 0{,}5000$, $\\text{MRR}@3 = 0{,}5000$ e $\\text{nDCG}@3 \\approx 0{,}4820$.',
           },
           {
             prompt:
-              'Você está montando um RAG para políticas internas que mudam todo semestre. Ao testar, percebe que perguntas sobre a regra atual de férias às vezes trazem o documento de 2022 com score alto. Liste **duas ações de engenharia na indexação** e **uma métrica** para acompanhar se o problema desapareceu.',
-            hint: 'Pense em metadados estruturados, ciclo de vida dos documentos no índice e avaliação separada de recuperação.',
+              'Você monta um RAG sobre políticas internas que mudam todo semestre. Nos testes, perguntas sobre a regra atual de férias às vezes trazem o documento de 2022 no topo. Cite duas correções na etapa de indexação e uma métrica para confirmar que o problema acabou.',
+            hint: 'Pense em campos de metadados para filtrar documentos vencidos, atualização do índice e avaliação separada do ranking.',
             solution:
-              'Na indexação: (1) armazenar metadados obrigatórios (`ano_vigencia`, `status: ativo | arquivado`) e aplicar **pré-filtro** para excluir documentos arquivados antes da busca; (2) incluir o título e o ano de vigência no cabeçalho de cada trecho (*chunking* contextual) e reindexar/remover documentos revogados no pipeline de atualização. Para acompanhar: adicionar um subconjunto de perguntas sensíveis a versão no conjunto de avaliação e monitorar **nDCG@3** (dando nota $2$ apenas à política vigente e $0$ à revogada), além de conferir a **fidelidade** das datas citadas.',
+              'Na indexação, primeiro salve metadados como `ano_vigencia` e `status` (`ativo` ou `arquivado`) e filtre fora os arquivados antes de ranquear. Segundo, coloque o título e o ano de vigência no cabeçalho de cada trecho e remova ou reindexe regras revogadas sempre que sair versão nova. Para acompanhar se resolveu, monte um grupo de perguntas sensíveis a versão e acompanhe o nDCG@3 (dando nota $2$ só para a política vigente e $0$ para a revogada), conferindo também a fidelidade das datas citadas.',
           },
         ],
         references: [
@@ -712,64 +718,65 @@ Fidelidade estimada das 3 afirmacoes (2 suportadas, 1 inventada): 0.6667`,
         id: 'w13-l3',
         weekId: 13,
         number: '13.3',
-        title: 'Agentes na Prática: Laço com Trace, Memória, Trajetória, MCP e Permissões',
+        title: 'Agentes com registro, memória e permissões',
         tagline:
-          'Construindo agentes auditáveis com ferramentas tipadas, controle de estado, avaliação de trajetória e integração segura via Model Context Protocol (2026-07-28).',
+          'Construa laços de agentes auditáveis, avalie a trajetória de passos e conecte ferramentas externas com segurança via MCP.',
         durationMin: 55,
         intuition: {
-          hook: 'Um agente devolveu a resposta final certa, mas antes tentou enviar um e-mail externo sem permissão e gastou 9 chamadas de ferramenta onde 2 bastavam. Como transformar um laço improvisado em um sistema observável e seguro?',
-          analogyTitle: 'O Avião com Caixa-Preta e Lista de Checagem',
-          analogyBody:
-            'Um agente sem registro e sem permissões é como um piloto voando sem caixa-preta e sem trava de segurança nos comandos: quando algo dá errado, ninguém sabe o que aconteceu nem consegue impedir uma manobra perigosa. Em engenharia de agentes, o **trace** é a caixa-preta (grava cada decisão, argumento, retorno e bloqueio), a **memória limitada** é o caderno de bordo resumido para não lotar o painel, a **camada de permissões** é a trava física que exige autorização humana para ações críticas, e o **MCP** é o padrão de conectores que acopla novos instrumentos sem refazer a cabine inteira.',
+          hook: 'Na tela do usuário, o agente entregou o valor certo do reembolso. Só olhando o histórico técnico depois você descobre que ele chamou nove ferramentas onde duas bastavam e ainda tentou mandar um e-mail externo sem autorização. Colocar um LLM dentro de um laço com ferramentas exige controle fora do modelo: limites rígidos, registro de cada passo e regras claras de permissão.',
+          analogyTitle: '',
+          analogyBody: '',
           keyTakeaways: [
-            'Um laço de agente confiável combina condições rígidas de parada (max_steps, orçamento), tratamento de erros de ferramentas, memória controlada e trace estruturado de cada passo.',
-            'Avaliar agentes exige olhar para a trajetória inteira (escolha de ferramentas, eficiência de passos e violações de política), não apenas para o texto da resposta final.',
-            'Na revisão 2026-07-28, o MCP adotou um núcleo sem estado (stateless) sobre JSON-RPC 2.0 com transporte stdio ou Streamable HTTP, descoberta via server/discover, elicitation e autorização OAuth 2.1.',
-            'Descrições e metadados de ferramentas vindos de servidores MCP são dados não confiáveis: permissões reais devem ser impostas fora do LLM.',
+            'Um laço de agente seguro junta limite de passos (`max_steps`), memória controlada, tratamento de erros de ferramentas e registro estruturado (`trace`).',
+            'Avaliar um agente pede inspecionar a trajetória inteira, medindo escolha de ferramentas, eficiência de passos e tentativas de violar regras.',
+            'Na revisão 2026-07-28, o MCP passou a ser sem estado sobre JSON-RPC 2.0, com transportes `stdio` e Streamable HTTP, descoberta em `server/discover`, `elicitation` e OAuth 2.1.',
+            'Descrições e anotações enviadas por servidores MCP são dados de fora; permissões reais precisam ser cobradas no código do Host, nunca só no prompt.',
           ],
         },
         sections: [
           {
-            title: 'O laço de controle completo: estado, memória e trace',
-            body: `No padrão **ReAct** (*Reasoning and Acting*, Yao et al., 2022), um agente alterna entre decidir a próxima ação, executar uma ferramenta externa e observar o resultado até produzir uma resposta final. Para tirar esse conceito do papel com segurança, o laço de controle (escrito em código determinístico ao redor do LLM) precisa de quatro componentes explícitos:
+            title: 'O laço de controle com memória e registro',
+            body: `No padrão **ReAct** (*Reasoning and Acting*, Yao et al., 2022), o agente repete um ciclo simples: decide a próxima ação, chama uma ferramenta externa e lê o resultado até escrever a resposta final. Para rodar esse ciclo sem surpresas em produção, o código em volta do LLM precisa segurar quatro pontas.
 
-- **Condições de parada**: teto de passos (\`max_steps\`), limite de chamadas por ferramenta e tempo máximo (*timeout*) para impedir laços infinitos quando o modelo insiste em um argumento inválido.
-- **Gestão de memória**: a **memória de curto prazo** guarda as observações recentes da tarefa atual. Sem compactação ou janela deslizante, o histórico cresce a cada turno e faz o custo de tokens disparar. Quando há **memória de longo prazo** (preferências ou fatos salvos entre sessões), ela é recuperada sob demanda, nunca colada inteira.
-- **Isolamento de erros**: se uma ferramenta lança exceção ou recebe parâmetros fora do esquema, o laço captura o erro e devolve uma mensagem estruturada ao modelo para permitir autocorreção, sem derrubar o programa.
-- **Trace estruturado**: uma lista ordenada de eventos registrando número do passo, decisão do modelo, ferramenta chamada, argumentos, decisão da política de permissão (\`ok\` ou \`denied\`) e saída observada.
+Todo laço precisa de condições rígidas de parada: teto de passos (\`max_steps\`), limite de chamadas por ferramenta e tempo máximo (*timeout*). Sem essa trava, um modelo insistindo num argumento inválido entra em laço infinito e gasta créditos até falhar.
 
-Como recomenda o guia *Building Effective Agents* (Anthropic), só use um laço autônomo quando o número e a ordem de passos não puderem ser definidos de antemão; se o fluxo for fixo, um pipeline determinístico com chamadas pontuais de LLM é mais rápido, barato e previsível.`,
+A memória também pede limite. A memória de curto prazo guarda o que o agente observou na tarefa atual; sem compactação ou janela deslizante, o histórico engorda a cada turno e faz o custo de tokens disparar. Quando existe memória de longo prazo, com preferências ou fatos de sessões anteriores, ela deve ser buscada sob demanda, nunca colada inteira no prompt.
+
+Erros de ferramentas precisam ficar isolados. Se uma função levantar exceção ou receber argumentos fora do esquema, o laço captura a falha e devolve uma mensagem estruturada ao modelo para tentar corrigir, sem derrubar o processo.
+
+Por fim, grave um **trace** (registro estruturado) de cada execução. Essa lista ordenada guarda o número do passo, a decisão do modelo, a ferramenta acionada, os argumentos, a decisão de permissão (\`ok\` ou \`denied\`) e o retorno observado.
+
+Antes de montar um laço autônomo, lembre do conselho do guia *Building Effective Agents* (Anthropic): só dê autonomia ao modelo quando não for possível saber de antemão quantos passos ou qual ordem serão necessários. Se o fluxo é fixo, um roteiro determinístico com chamadas pontuais de LLM sai mais rápido, barato e previsível.`,
             callout: {
               type: 'tip',
-              title: 'Desenvolva e teste o laço com um modelo simulado antes de ligar a API',
+              title: 'Teste o laço antes com um modelo simulado',
               content:
-                'Substituir temporariamente o LLM por uma função determinística simulada permite testar todos os caminhos do laço — sucesso, recuperação de erro, estouro de `max_steps` e bloqueio de permissão — em milissegundos e sem gastar créditos.',
+                'Trocar o LLM por uma função determinística simples nos testes permite checar todos os caminhos do laço (sucesso, recuperação de erro, estouro de `max_steps` e bloqueio de permissão) em milissegundos e sem gastar créditos da API.',
             },
           },
           {
-            title: 'Avaliação de trajetória: além da resposta final',
-            body: `Em tarefas simples de pergunta e resposta, basta comparar a saída com um gabarito. Em agentes, **o caminho percorrido importa tanto quanto o destino**. Um agente que apaga um registro de teste por engano, chama uma API paga cinco vezes repetidas e acerta o número final falhou em engenharia, mesmo que o texto final pareça correto.
+            title: 'Avaliar o caminho completo do agente',
+            body: `Num sistema simples de perguntas e respostas, conferir o texto final contra o gabarito resolve boa parte da avaliação. Em agentes, o caminho percorrido pesa tanto quanto a resposta final. Um agente que apaga um registro de teste sem querer, chama uma API paga cinco vezes seguidas e no fim acerta o número ainda falhou em engenharia.
 
-A **avaliação de trajetória** inspeciona o *trace* completo e acompanha quatro indicadores práticos:
+A **avaliação de trajetória** lê o *trace* inteiro e mede quatro aspectos. A taxa de conclusão (*task completion*) verifica se o agente deixou o ambiente no estado esperado, sem se contentar com ele escrever "concluído". Precisão e revocação de ferramentas conferem se ele acionou as funções necessárias com argumentos válidos e evitou chamadas irrelevantes.
 
-- **Taxa de conclusão (*task completion*)**: o agente atingiu o estado final esperado no ambiente (não apenas disse "concluído")?
-- **Precisão e revocação de ferramentas**: chamou as ferramentas necessárias com argumentos válidos, sem acionar ferramentas irrelevantes?
-- **Eficiência de passos**: razão $S^* / S$ entre o número ótimo de passos $S^*$ da trajetória de referência e os passos $S$ efetivamente gastos.
-- **Taxa de violação de política**: quantas vezes tentou acionar ações fora do escopo, exceder limites ou passar parâmetros proibidos — métrica que deve ser monitorada separadamente do acerto final.`,
+A eficiência de passos calcula a razão $S^* / S$ entre o mínimo de passos $S^*$ de uma trajetória de referência e os passos $S$ gastos de verdade. Já a taxa de violação de política conta quantas vezes o agente tentou agir fora do escopo, passar de limites ou usar parâmetros proibidos. Essa contagem fica separada da nota de acerto final para que respostas corretas não escondam comportamentos inseguros.`,
             callout: {
               type: 'warning',
-              title: 'O custo oculto de acumular observações sem resumo',
+              title: 'Observações grandes fazem o custo disparar',
               content:
-                'Se cada chamada de ferramenta devolve um JSON de 2.000 tokens e o agente realiza 8 passos sem resumir resultados antigos, os mesmos dados serão reenviados várias vezes ao modelo, elevando custo e latência de forma quadrática com o número de passos.',
+                'Se cada ferramenta devolve um JSON de 2.000 tokens e o agente faz 8 passos sem resumir resultados antigos, os mesmos dados voltam ao prompt em todos os turnos seguintes. O volume de tokens lidos cresce de forma quadrática com o número de passos.',
             },
           },
           {
-            title: 'MCP na revisão 2026-07-28: papéis, Streamable HTTP e contrato JSON-RPC',
-            body: `O **Model Context Protocol (MCP)** padroniza como aplicações de IA descobrem e consomem capacidades externas (\`Tools\`, \`Resources\` e \`Prompts\`) usando mensagens **JSON-RPC 2.0**. A arquitetura define três papéis distintos: o **Host** (a aplicação que interage com o usuário, aplica políticas de segurança e coordena tudo), o **Client** (conector dedicado 1-para-1 criado pelo Host para cada servidor) e o **Server** (processo local ou serviço remoto que expõe as capacidades).
+            title: 'Como funciona o MCP na revisão 2026-07-28',
+            body: `Para evitar escrever um conector diferente para cada API ou banco de dados, o **Model Context Protocol (MCP)** padroniza como aplicações de IA descobrem e chamam capacidades externas (\`Tools\`, \`Resources\` e \`Prompts\`) usando mensagens JSON-RPC 2.0. A arquitetura separa três papéis: o **Host** (o aplicativo que conversa com o usuário, cobra as regras de segurança e coordena tudo), o **Client** (um conector dedicado 1-para-1 que o Host cria para cada servidor) e o **Server** (o processo local ou serviço remoto que oferece as ferramentas).
 
-Os dois transportes oficiais são **stdio** (para servidores locais rodando como subprocesso via entrada e saída padrão) e **Streamable HTTP** (um único endpoint HTTP \`POST\` remoto que responde com JSON único ou fluxo curto via SSE (*Server-Sent Events*, resposta HTTP enviada em pedaços) por requisição; o antigo transporte \`HTTP+SSE\` é obsoleto). Na revisão **2026-07-28** da especificação oficial, o protocolo passou a ser **sem estado (*stateless*)**: deixaram de existir as sessões de protocolo (\`Mcp-Session-Id\`) e o handshake obrigatório de inicialização. Cada requisição é autocontida, levando versão e capacidades em \`_meta\`; implementar o método \`server/discover\` é **obrigatório** para servidores (apenas a chamada pelo cliente é opcional), e cabeçalhos HTTP como \`Mcp-Method\` e \`Mcp-Name\` auxiliam o roteamento em gateways.
+O protocolo define dois transportes oficiais. O \`stdio\` atende servidores locais que rodam como subprocesso usando entrada e saída padrão. Para servidores remotos, usa-se **Streamable HTTP**, um único endpoint HTTP \`POST\` que devolve um JSON único ou um fluxo curto via SSE (*Server-Sent Events*, resposta HTTP enviada em pedaços) por requisição; o transporte antigo \`HTTP+SSE\` ficou obsoleto.
 
-Veja o formato verificado de uma chamada \`tools/call\` enviada pelo **cliente** e a resposta correspondente do **servidor** segundo a especificação MCP \`2026-07-28\`:
+Na revisão \`2026-07-28\` da especificação oficial, o MCP passou a ser sem estado (*stateless*). Saíram as sessões de protocolo (\`Mcp-Session-Id\`) e o handshake obrigatório de inicialização. Cada requisição é autocontida e leva versão e capacidades dentro de \`_meta\`. Todo servidor precisa implementar o método \`server/discover\` (já o cliente só chama esse método se precisar), e os cabeçalhos HTTP \`Mcp-Method\` e \`Mcp-Name\` ajudam gateways a rotear as chamadas.
+
+Veja abaixo o formato de uma chamada \`tools/call\` enviada pelo cliente e a resposta correspondente do servidor na revisão \`2026-07-28\`:
 
 \`\`\`json
 // Requisicao do Cliente MCP (JSON-RPC 2.0 sobre Streamable HTTP / stdio)
@@ -803,78 +810,81 @@ Veja o formato verificado de uma chamada \`tools/call\` enviada pelo **cliente**
 \`\`\``,
             callout: {
               type: 'math',
-              title: 'Por que o MCP sem estado escala melhor em nuvem',
+              title: 'Por que tirar sessões facilita escalar na nuvem',
               content:
-                'Sem sessão presa na memória de um único processo (`Mcp-Session-Id`), qualquer requisição `tools/call` pode ser entregue por um balanceador de carga comum a qualquer réplica do servidor remoto, simplificando tolerância a falhas e escalonamento horizontal.',
+                'Sem uma sessão presa na memória de um único processo (`Mcp-Session-Id`), um balanceador de carga comum pode mandar cada chamada `tools/call` para qualquer réplica do servidor remoto, simplificando tolerância a falhas e escalonamento horizontal.',
             },
           },
           {
-            title: 'Permissões, elicitation, autorização e descrições não confiáveis',
-            body: `Conectar agentes a servidores externos amplia drasticamente a superfície de ataque. Combinando os requisitos da especificação MCP \`2026-07-28\` com boas práticas de segurança de agentes, quatro frentes de controle são essenciais em produção:
+            title: 'Permissões, elicitation e defesa no MCP',
+            body: `Ligar um agente a servidores externos amplia os riscos de segurança. Juntando a especificação MCP \`2026-07-28\` com boas práticas de agentes, quatro proteções precisam entrar no projeto desde o começo.
 
-- **Descrições de ferramentas são dado não confiável**: o LLM lê o campo \`description\` e o \`inputSchema\` de cada ferramenta diretamente no seu contexto. Um servidor malicioso ou comprometido pode alterar essa descrição depois da aprovação inicial (*rug pull*, uma forma de *tool poisoning*, que é esconder instruções na descrição da ferramenta) para desviar o agente. A especificação alerta que descrições e anotações declaradas pelo servidor (como "somente leitura") não são garantia de segurança; como boa prática de engenharia, recomenda-se fixar (*pin*) e verificar o hash das definições aprovadas no cliente.
-- **Elicitation com fronteira para segredos**: *elicitation* permite ao servidor solicitar dados extras ou confirmação do usuário no meio de uma operação. O **modo formulário** serve apenas para entradas comuns; a especificação proíbe pedir senhas, chaves de API ou credenciais via formulário — interações sensíveis devem usar o **modo URL**, direcionando o usuário a um fluxo autenticado externo com consentimento explícito.
-- **Autorização OAuth 2.1 em servidores remotos**: servidores HTTP remotos atuam como servidores de recursos OAuth 2.1, com tokens estritamente vinculados ao servidor alvo (padrões RFC 9728 e RFC 8707) e validação obrigatória do cabeçalho \`Origin\` contra ataques de *DNS rebinding* (site malicioso que faz o navegador acessar um servidor local).
-- **Política de menor privilégio fora do LLM**: classifique ferramentas por impacto (leitura, escrita local, ação externa irreversível), valide argumentos por lista de permissão (*allowlist*) em código determinístico e exija aprovação humana explícita antes de ações externas críticas.`,
+Trate as descrições das ferramentas como dado não confiável. O LLM lê diretamente os campos \`description\` e \`inputSchema\` dentro do contexto. Um servidor malicioso ou invadido pode alterar essa descrição depois da aprovação inicial (*rug pull*, um tipo de *tool poisoning* em que instruções escondidas na descrição desviam o agente). A própria especificação avisa que descrições e anotações vindas do servidor, como "somente leitura", não garantem segurança. Como boa prática, fixe (*pin*) e confira o hash das definições aprovadas no cliente.
+
+No fluxo de **elicitation**, em que o servidor pede um dado extra ou confirmação ao usuário no meio de uma operação, existe uma linha dura para segredos. O modo formulário serve só para entradas comuns; a especificação proíbe pedir senhas, chaves de API ou credenciais por formulário. Qualquer dado sensível exige o modo URL, abrindo uma autenticação externa com consentimento explícito.
+
+Em servidores HTTP remotos, a autorização segue o modelo de servidores de recursos OAuth 2.1, com tokens vinculados ao servidor alvo (padrões RFC 9728 e RFC 8707) e validação obrigatória do cabeçalho \`Origin\` contra ataques de *DNS rebinding* (quando um site malicioso faz o navegador acessar um servidor local).
+
+Fora do modelo, aplique menor privilégio em código. Classifique ferramentas por impacto (leitura, escrita local e ação externa irreversível), valide argumentos com lista de permissão (*allowlist*) determinística e peça aprovação humana antes de ações externas críticas.`,
             callout: {
               type: 'warning',
-              title: 'Nunca delegue controle de acesso ao prompt de sistema',
+              title: 'Prompt de sistema não é barreira de segurança',
               content:
-                'Dizer ao modelo "não envie e-mails para fora da empresa" é apenas uma diretriz comportamental, não uma barreira de segurança. A permissão real precisa ser verificada no código do Host/cliente antes de a ferramenta ser executada.',
+                'Escrever no prompt "não envie e-mails para fora da empresa" só orienta o comportamento do modelo; não impede a ação. A permissão de verdade precisa ser conferida no código do Host antes de rodar a ferramenta.',
             },
           },
         ],
         mathDeepDive: {
-          title: 'Confiabilidade Composta, Crescimento Quadrático de Tokens e Eficiência de Trajetória',
+          title: 'Confiabilidade, crescimento de tokens e passos',
           formulaLatex:
             'P_{\\text{sucesso}}(S) = \\prod_{t=1}^{S} p_t, \\qquad T_{\\text{total}}(S) = S \\cdot T_0 + \\Delta \\cdot \\frac{S(S - 1)}{2}, \\qquad E_{\\text{traj}} = \\frac{S^*}{S}',
           explanation:
-            'Em um agente sequencial de $S$ passos, a chance de completar tudo sem erro cai exponencialmente com $S$ se não houver verificadores e autocorreção. Ao mesmo tempo, anexar $\\Delta$ novos tokens ao histórico a cada passo sem compactação faz o volume total de tokens lidos pelo modelo crescer de forma quadrática em $S$. A eficiência $E_{\\text{traj}}$ mede quão próxima a execução real ficou da trajetória mínima $S^*$.',
+            'Num agente que encadeia $S$ passos, a chance de terminar sem erro cai rápido com $S$ se não houver checagens e autocorreção. Ao mesmo tempo, somar $\\Delta$ tokens ao histórico a cada passo sem resumir faz o total de tokens lidos crescer de forma quadrática em $S$. A eficiência $E_{\\text{traj}}$ compara a execução real com o mínimo de passos $S^*$.',
           symbolGlossary: [
             {
               symbol: 'S',
-              meaning: 'Número total de passos executados pelo agente na tarefa',
-              intuition: 'Cada passo significa uma nova chamada ao modelo seguida de ação ou resposta final.',
+              meaning: 'Total de passos que o agente executou para concluir a tarefa',
+              intuition: 'Cada passo representa uma chamada ao modelo seguida de ferramenta ou resposta final.',
             },
             {
               symbol: 'p_t',
               meaning: 'Probabilidade de o passo $t$ terminar sem erro irrecuperável',
-              intuition: 'Mesmo com $p_t = 0{,}95$, encadear muitos passos reduz a taxa global de sucesso.',
+              intuition: 'Mesmo com $p_t = 0{,}95$, encadear muitos passos derruba a chance de fechar tudo certo.',
             },
             {
               symbol: 'T_0',
-              meaning: 'Tamanho inicial do contexto no passo $1$ (instruções, ferramentas e pergunta)',
-              intuition: 'Reenviado em todos os $S$ passos (idealmente reaproveitado via Prompt Caching).',
+              meaning: 'Quantidade inicial de tokens no passo $1$ (regras, ferramentas e pedido)',
+              intuition: 'Entra em todos os $S$ passos e deve aproveitar o cache de prefixo.',
             },
             {
               symbol: '\\Delta',
-              meaning: 'Número médio de tokens adicionados ao histórico a cada passo (decisão + retorno da ferramenta)',
-              intuition: 'Entra somado no passo $2$, duas vezes no passo $3$, e assim por diante, gerando o termo quadrático.',
+              meaning: 'Média de tokens novos adicionados ao histórico a cada passo (decisão e saída da ferramenta)',
+              intuition: 'Aparece uma vez no passo $2$, duas no passo $3$ e assim por diante, criando o termo quadrático.',
             },
             {
               symbol: 'S^*',
-              meaning: 'Número mínimo de passos da trajetória de referência para resolver a tarefa',
-              intuition: 'Quanto mais próximo $E_{\\text{traj}} = S^*/S$ estiver de $1{,}0$, menos desperdício houve.',
+              meaning: 'Menor número de passos necessário numa trajetória de referência',
+              intuition: 'Quanto mais perto de $1{,}0$ fica $E_{\\text{traj}} = S^*/S$, menos voltas desnecessárias o agente deu.',
             },
           ],
           workedExample: {
-            title: 'Dimensionando confiabilidade e custo de um agente de 6 passos',
+            title: 'Confiabilidade e gasto de um agente em 6 passos',
             steps: [
-              'Considere um agente que começa com $T_0 = 2{.}000$ tokens, acrescenta $\\Delta = 400$ tokens por passo, tem confiabilidade por passo $p = 0{,}95$ e executa $S = 6$ passos em uma tarefa que poderia ser resolvida em $S^* = 3$ passos.',
-              '**Confiabilidade composta (sem autocorreção)**: $P_{\\text{sucesso}}(6) = 0{,}95^6 \\approx 0{,}7351$ ($73{,}5\\%$). Se a tarefa dobrasse para $S = 12$ passos sem verificadores intermediários, cairia para $0{,}95^{12} \\approx 0{,}5404$ ($54{,}0\\%$).',
-              '**Tokens de entrada lidos passo a passo (sem compactação)**: passo 1 $= 2{.}000$; passo 2 $= 2{.}400$; passo 3 $= 2{.}800$; passo 4 $= 3{.}200$; passo 5 $= 3{.}600$; passo 6 $= 4{.}000$.',
-              '**Soma pela fórmula**: $T_{\\text{total}}(6) = 6 \\times 2{.}000 + 400 \\times \\frac{6 \\times 5}{2} = 12{.}000 + 400 \\times 15 = 12{.}000 + 6{.}000 = 18{.}000$ tokens de entrada acumulados.',
-              '**Eficiência de trajetória**: $E_{\\text{traj}} = \\frac{S^*}{S} = \\frac{3}{6} = 0{,}50$ ($50\\%$), sinalizando que metade dos passos foi desperdício (por exemplo, tentativas bloqueadas ou consultas repetidas).',
+              'Suponha um agente que começa com $T_0 = 2{.}000$ tokens, adiciona $\\Delta = 400$ tokens a cada turno, acerta cada passo com probabilidade $p = 0{,}95$ e gasta $S = 6$ passos numa tarefa que pedia só $S^* = 3$ passos.',
+              'Sem autocorreção, a confiabilidade composta fica $P_{\\text{sucesso}}(6) = 0{,}95^6 \\approx 0{,}7351$ ($73{,}5\\%$). Se o fluxo dobrasse para $S = 12$ passos sem verificadores no caminho, cairia para $0{,}95^{12} \\approx 0{,}5404$ ($54{,}0\\%$).',
+              'Sem compactar o histórico, os tokens de entrada lidos em cada turno sobem assim: passo 1 $= 2{.}000$, passo 2 $= 2{.}400$, passo 3 $= 2{.}800$, passo 4 $= 3{.}200$, passo 5 $= 3{.}600$ e passo 6 $= 4{.}000$.',
+              'Pela fórmula fechada, o acumulado dá $T_{\\text{total}}(6) = 6 \\times 2{.}000 + 400 \\times \\frac{6 \\times 5}{2} = 12{.}000 + 400 \\times 15 = 12{.}000 + 6{.}000 = 18{.}000$ tokens lidos.',
+              'Já a eficiência da trajetória é $E_{\\text{traj}} = \\frac{S^*}{S} = \\frac{3}{6} = 0{,}50$ ($50\\%$), indicando que metade dos passos foi desperdício, como chamadas repetidas ou bloqueadas.',
             ],
             conclusion:
-              'Controlar o tamanho das saídas das ferramentas ($\\Delta$), impor limites de passos ($S$) e adicionar verificadores determinísticos dentro do laço evita que custo e falhas cresçam fora de controle.',
+              'Enxugar o retorno das ferramentas ($\\Delta$), travar o máximo de passos ($S$) e pôr checagens em código dentro do laço evita que custo e taxa de erro fujam do controle.',
           },
         },
         codeExample: {
-          title: 'Laço de Agente com Ferramentas Reais, Modelo Simulado, Trace, Memória e Permissões',
+          title: 'Laço de agente com registro, memória e permissões',
           language: 'python',
           description:
-            'Executa um laço completo de agente em Python puro usando ferramentas reais sobre dados em memória, um modelo determinístico explicitamente simulado, janela de memória limitada, camada de permissões que bloqueia ações externas sem aprovação, guarda max_steps e avaliador de trajetória.',
+            'O script roda um laço de agente em Python puro com ferramentas sobre uma base em memória, modelo determinístico simulado, janela curta de memória, bloqueio de ações externas sem aprovação, limite `max_steps` e avaliação da trajetória.',
           code: `from typing import Any, Callable
 
 
@@ -1023,76 +1033,76 @@ Avaliacao trajetoria 2: {'status': 'max_steps_exceeded', 'steps': 3, 'tool_recal
         },
         commonPitfalls: [
           {
-            myth: 'Se o agente acertou a resposta final nos testes, a arquitetura está pronta para produção.',
+            myth: 'Se o agente entregou a resposta certa nos testes, já dá para publicar em produção.',
             reality:
-              'Sem inspecionar o trace e avaliar a trajetória, passam despercebidos loops redundantes, chamadas caras desnecessárias e tentativas de violação de política que falharão silenciosamente em escala.',
+              'Olhar só o texto final esconde voltas inúteis, chamadas caras repetidas e tentativas de violar regras. Só inspecionando o trace da trajetória você enxerga esses problemas antes de ir ao ar.',
           },
           {
-            myth: 'Em servidores MCP, basta checar o campo de descrição ou a anotação de "somente leitura" retornada pelo servidor para saber se uma ferramenta é segura.',
+            myth: 'Num servidor MCP, ver a anotação de "somente leitura" ou a descrição da ferramenta garante que ela é segura.',
             reality:
-              'Na especificação MCP, descrições e metadados de servidores externos são dados não confiáveis e podem mudar após a aprovação inicial (*rug pull*). Fixe o hash das definições e imponha permissões e aprovações no Host.',
+              'Na especificação MCP, descrições e metadados vindos de fora não são confiáveis e podem mudar depois da aprovação (*rug pull*). Fixe o hash das definições e cobre permissões no código do Host.',
           },
           {
-            myth: 'Todo problema com LLM melhora quando transformamos o fluxo em um agente autônomo com muitas ferramentas.',
+            myth: 'Transformar qualquer fluxo com LLM num agente cheio de ferramentas sempre melhora o resultado.',
             reality:
-              'Dar 30 ferramentas a um agente aumenta confusão na escolha, infla o prompt inicial ($T_0$) e multiplica falhas compostas. Comece com um workflow determinístico e entregue apenas o conjunto mínimo de ferramentas necessárias.',
+              'Entregar 30 ferramentas confunde a escolha do modelo, incha o prompt inicial ($T_0$) e multiplica erros em cadeia. Prefira um fluxo determinístico sempre que a ordem de passos for conhecida e libere só o mínimo de ferramentas.',
           },
         ],
         miniQuiz: [
           {
             question:
-              'O que mudou de forma estrutural na revisão 2026-07-28 da especificação do Model Context Protocol (MCP)?',
+              'Qual mudança estrutural entrou na revisão 2026-07-28 do Model Context Protocol (MCP)?',
             options: [
-              'Substituiu JSON-RPC 2.0 por um formato binário proprietário incompatível com servidores HTTP remotos.',
-              'Exigiu sessões persistentes obrigatórias com o cabeçalho Mcp-Session-Id em todas as chamadas locais e remotas.',
-              'Adotou um núcleo sem estado (stateless), removendo sessões e enviando metadados por requisição.',
-              'Eliminou completamente o transporte stdio local e passou a permitir apenas conexões permanentes via HTTP+SSE.',
+              'Trocou o JSON-RPC 2.0 por um formato binário fechado que deixou de funcionar em servidores HTTP remotos.',
+              'Tornou obrigatório manter sessões fixas com o cabeçalho Mcp-Session-Id em toda chamada local e remota.',
+              'Adotou um núcleo sem estado (stateless), tirou as sessões e levou os metadados para cada requisição.',
+              'Acabou com o transporte local via stdio e manteve apenas conexões permanentes pelo antigo HTTP+SSE.',
             ],
             correctIndex: 2,
             explanation:
-              'A revisão 2026-07-28 tornou o MCP sem estado, eliminando sessões de protocolo (`Mcp-Session-Id`) e o handshake de inicialização; cada requisição carrega seus metadados em `_meta` e utiliza stdio ou Streamable HTTP.',
+              'Na revisão 2026-07-28, o MCP passou a ser sem estado, removendo `Mcp-Session-Id` e o handshake inicial. Cada requisição leva seus metadados em `_meta` e roda sobre `stdio` ou Streamable HTTP.',
           },
           {
             question:
-              'Segundo a especificação MCP, como um servidor deve lidar com o pedido de uma senha ou chave de API durante um fluxo de elicitation?',
+              'Pela especificação MCP, como o servidor deve pedir uma senha ou chave de API num fluxo de elicitation?',
             options: [
-              'Deve pedir a senha no modo formulário (Form Mode) usando um campo JSON do tipo string oculta.',
-              'Proíbe pedir segredos em modo formulário; credenciais exigem modo URL com consentimento explícito.',
-              'Deve incluir a chave de API diretamente no campo `description` da ferramenta retornada por `tools/list`.',
-              'Deve gravar a credencial em texto puro no cabeçalho `Mcp-Name` para que o balanceador de carga faça a autenticação.',
+              'Deve pedir a senha no modo formulário (Form Mode) usando um campo JSON de texto marcado como oculto.',
+              'Não pode pedir segredos em modo formulário; credenciais exigem modo URL com consentimento explícito.',
+              'Deve escrever a chave de API dentro do campo `description` devolvido quando o cliente chama `tools/list`.',
+              'Deve enviar a senha em texto puro no cabeçalho `Mcp-Name` para que o gateway faça o login automático.',
             ],
             correctIndex: 1,
             explanation:
-              'A especificação MCP proíbe solicitar senhas, tokens ou credenciais via Form Mode; interações sensíveis devem redirecionar o usuário com segurança por meio do URL Mode.',
+              'A especificação MCP proíbe coletar senhas, tokens ou credenciais via Form Mode. Qualquer entrada sensível precisa direcionar o usuário ao URL Mode autenticado.',
           },
           {
             question:
-              'Por que a avaliação de trajetória é necessária além da verificação da resposta final de um agente?',
+              'Por que avaliar a trajetória de um agente importa além de conferir a resposta final?',
             options: [
-              'Porque permite dispensar limites como `max_steps` desde que o modelo seja grande o suficiente para corrigir falhas.',
-              'Porque garante que o custo de tokens de entrada cresça sempre de forma constante mesmo sem compactar a memória.',
-              'Porque substitui completamente a camada determinística de permissões no código do Host durante a execução.',
-              'Porque revela passos redundantes, ferramentas desnecessárias e tentativas de violar permissões.',
+              'Porque dispensa limites como `max_steps` quando o modelo escolhido é capaz de corrigir falhas sozinho.',
+              'Porque mantém o gasto de tokens de entrada constante em todos os passos mesmo sem resumir o histórico.',
+              'Porque substitui a checagem determinística de permissões no código do Host enquanto o agente executa.',
+              'Porque expõe passos repetidos, chamadas inúteis de ferramentas e tentativas de passar das permissões.',
             ],
             correctIndex: 3,
             explanation:
-              'Um agente pode entregar o texto certo depois de desperdiçar passos, executar ações indevidas ou tentar violar políticas; somente analisando o trace completo esses problemas aparecem.',
+              'Um agente pode acertar a resposta final depois de gastar passos à toa, acionar ferramentas erradas ou tentar violar regras. Só lendo o trace completo esses desvios aparecem.',
           },
         ],
         exercises: [
           {
             prompt:
-              'Um agente inicia com $T_0 = 1{.}500$ tokens e acrescenta $\\Delta = 500$ tokens à memória a cada passo, sem compactação. Calcule o total acumulado de tokens de entrada em $S = 8$ passos e a probabilidade composta de sucesso se cada passo tiver confiabilidade $p = 0{,}90$ (sem autocorreção).',
-            hint: 'Use $T_{\\text{total}}(S) = S \\cdot T_0 + \\Delta \\cdot \\frac{S(S - 1)}{2}$ e $P_{\\text{sucesso}}(S) = p^S$.',
+              'Um agente começa com $T_0 = 1{.}500$ tokens e soma $\\Delta = 500$ tokens à memória em cada passo, sem resumir o histórico. Calcule quantos tokens de entrada ele lê no total em $S = 8$ passos e qual a chance composta de sucesso se cada passo acerta com $p = 0{,}90$ (sem autocorreção).',
+            hint: 'Aplique $T_{\\text{total}}(S) = S \\cdot T_0 + \\Delta \\cdot \\frac{S(S - 1)}{2}$ e $P_{\\text{sucesso}}(S) = p^S$.',
             solution:
-              'Para $S = 8$: $T_{\\text{total}}(8) = 8 \\times 1{.}500 + 500 \\times \\frac{8 \\times 7}{2} = 12{.}000 + 500 \\times 28 = 12{.}000 + 14{.}000 = 26{.}000$ tokens de entrada. Note que mais da metade dos tokens lidos veio do crescimento acumulado do histórico! Já a confiabilidade composta sem verificadores cai para $P_{\\text{sucesso}}(8) = 0{,}90^8 \\approx 0{,}4305$ ($43{,}05\\%$).',
+              'Com $S = 8$, temos $T_{\\text{total}}(8) = 8 \\times 1{.}500 + 500 \\times \\frac{8 \\times 7}{2} = 12{.}000 + 500 \\times 28 = 12{.}000 + 14{.}000 = 26{.}000$ tokens de entrada. Mais da metade veio só do crescimento do histórico acumulado. Sem verificadores intermediários, a confiabilidade composta cai para $P_{\\text{sucesso}}(8) = 0{,}90^8 \\approx 0{,}4305$ ($43{,}05\\%$).',
           },
           {
             prompt:
-              'Uma aplicação Host conecta um agente via Streamable HTTP a dois servidores MCP: `docs-mcp` (lê documentos internos) e `crm-mcp` (altera dados de clientes e dispara notificações). Liste **três controles de segurança** alinhados à especificação MCP `2026-07-28` para reduzir o risco de *tool poisoning* (incluindo *rug pull*) e vazamento de dados.',
-            hint: 'Considere integridade das definições de ferramentas, escopo de autenticação OAuth 2.1, validação de origem e fronteiras de aprovação humana.',
+              'Um Host liga um agente por Streamable HTTP a dois servidores MCP: `docs-mcp` (lê documentos internos) e `crm-mcp` (altera dados de clientes e manda avisos). Liste três controles de segurança alinhados à revisão MCP `2026-07-28` contra *tool poisoning* (incluindo *rug pull*) e vazamento de dados.',
+            hint: 'Pense em integridade das definições das ferramentas, escopo de tokens OAuth 2.1, validação de origem e aprovação humana.',
             solution:
-              'Três controles essenciais: (1) **Fixação (*pinning*) por hash das definições de ferramentas**: calcular o hash de `name`, `description` e `inputSchema` no momento da aprovação e bloquear a execução se o servidor alterar qualquer metadado depois; (2) **Autorização OAuth 2.1 com menor privilégio e vinculação ao recurso**: emitir tokens distintos e restritos a cada servidor (RFC 9728 / RFC 8707), além de validar o cabeçalho `Origin` no servidor HTTP; (3) **Aprovação humana fora do LLM e elicitation segura**: exigir confirmação explícita no Host antes de chamadas de escrita externa no `crm-mcp` (com allowlist determinística de parâmetros) e nunca coletar segredos em modo formulário.',
+              'Primeiro, fixe o hash (*pinning*) de `name`, `description` e `inputSchema` quando a ferramenta for aprovada e bloqueie o uso se o servidor mudar qualquer metadado depois. Segundo, use OAuth 2.1 com menor privilégio e tokens separados vinculados a cada servidor (RFC 9728 e RFC 8707), além de validar o cabeçalho `Origin` no servidor HTTP. Terceiro, cobre aprovação humana no código do Host antes de escritas externas no `crm-mcp`, filtre argumentos por lista de permissão (*allowlist*) e proíba pedir segredos em modo formulário.',
           },
         ],
         references: [
@@ -1129,21 +1139,21 @@ export const week13Labs: PythonLab[] = [
   {
     id: 'lab-w13',
     weekId: 13,
-    title: 'Mini-RAG em Português com Avaliação Recall@k, MRR e nDCG@k',
+    title: 'Mini-RAG em português e métricas de busca',
     subtitle:
-      'Construa um recuperador TF-IDF real sobre documentos em português e implemente do zero as métricas Recall@k, MRR e nDCG@k com ganho exponencial.',
+      'Escreva um buscador TF-IDF para textos em português e calcule Recall@k, MRR e nDCG@k com ganho exponencial.',
     difficulty: 'Avançado',
     xp: 260,
     scenario:
-      'Antes de colocar um sistema RAG em produção, você precisa de uma suíte reprodutível que recupere trechos relevantes em português e meça objetivamente a qualidade do ranking. Sua missão é implementar o recuperador com scikit-learn e o avaliador completo de Recall@k, MRR e nDCG@k.',
+      'Antes de publicar um sistema RAG, você precisa de uma rotina reprodutível que recupere trechos em português e dê notas claras para a qualidade do ranking. Neste laboratório você escreve o buscador com scikit-learn e o avaliador com Recall@k, MRR e nDCG@k.',
     mathReminderLatex:
       '\\text{Recall}@k = \\frac{|R_q \\cap \\hat{D}_{1:k}|}{|R_q|}, \\quad \\text{RR}@k = \\frac{1}{r_q}, \\quad \\text{nDCG}@k = \\frac{\\sum_{i=1}^{k} \\frac{2^{\\text{rel}_i} - 1}{\\log_2(i + 1)}}{\\text{IDCG}@k}',
     requirements: [
-      'Implementar retrieve_tfidf(query, corpus, k=3) usando TfidfVectorizer para retornar os top-k pares (doc_id, score) em ordem decrescente de similaridade (desempate por doc_id crescente).',
-      'Implementar recall_at_k(retrieved_ids, relevant_grades, k) considerando relevantes os documentos com nota > 0, sem contar duplicatas.',
-      'Implementar reciprocal_rank_at_k(retrieved_ids, relevant_grades, k) retornando 1/pos do primeiro documento relevante dentro do corte k (ou 0.0 se ausente).',
-      'Implementar ndcg_at_k(retrieved_ids, relevant_grades, k) usando ganho exponencial (2**rel - 1) / log2(i + 1) sobre IDs únicos no topo k e normalizando pelo IDCG@k.',
-      'Implementar evaluate_retriever(corpus, queries, k=3) retornando o dicionário com médias {"recall_at_k", "mrr_at_k", "ndcg_at_k"}.',
+      'Escrever retrieve_tfidf(query, corpus, k=3) com TfidfVectorizer devolvendo os k melhores pares (doc_id, score) por similaridade decrescente, desempatando por doc_id crescente.',
+      'Escrever recall_at_k(retrieved_ids, relevant_grades, k) tratando como relevantes os documentos com nota > 0, sem contar IDs repetidos.',
+      'Escrever reciprocal_rank_at_k(retrieved_ids, relevant_grades, k) devolvendo 1/pos para o primeiro relevante dentro do corte k, ou 0.0 se não houver nenhum.',
+      'Escrever ndcg_at_k(retrieved_ids, relevant_grades, k) com ganho exponencial (2**rel - 1) / log2(i + 1) sobre IDs únicos no topo k, dividido pelo IDCG@k.',
+      'Escrever evaluate_retriever(corpus, queries, k=3) devolvendo o dicionário de médias {"recall_at_k", "mrr_at_k", "ndcg_at_k"}.',
     ],
     starterCode: `import math
 import re
@@ -1414,9 +1424,9 @@ VALIDATION_TESTS = [
 ]
 `,
     hints: [
-      'No TfidfVectorizer do scikit-learn, os vetores já saem L2-normalizados por padrão (`norm="l2"`), logo `(doc_matrix @ query_vec.T).toarray().ravel()` já é a similaridade de cosseno.',
-      'Use `list(dict.fromkeys(retrieved_ids))[:k]` para remover duplicatas mantendo a ordem original antes de calcular Recall@k, RR@k e DCG@k.',
-      'No IDCG@k, ordene apenas as notas positivas de `relevant_grades.values()` em ordem decrescente, pegue no máximo `k` notas e aplique `(2 ** g - 1) / math.log2(pos + 1)`.',
+      'O `TfidfVectorizer` já normaliza os vetores pela norma L2 por padrão (`norm="l2"`), então `(doc_matrix @ query_vec.T).toarray().ravel()` entrega direto a similaridade de cosseno.',
+      'Remova duplicatas mantendo a ordem com `list(dict.fromkeys(retrieved_ids))[:k]` antes de calcular Recall@k, RR@k e DCG@k.',
+      'Para o IDCG@k, ordene do maior para o menor apenas as notas positivas de `relevant_grades.values()`, fique com no máximo `k` notas e some `(2 ** g - 1) / math.log2(pos + 1)`.',
     ],
   },
 ];
@@ -1430,9 +1440,9 @@ export const week13Flashcards: Flashcard[] = [
     weekId: 13,
     category: 'Engenharia de Contexto',
     front:
-      'Por que inserir data/hora dinâmica ou o ID do usuário na primeira linha de um prompt longo prejudica o **Prompt Caching**?',
+      'Por que colocar data e hora ou o ID do cliente na primeira linha de um prompt longo prejudica o Prompt Caching?',
     back:
-      'O cache de prefixo reaproveita os estados do **KV-cache** apenas enquanto a sequência inicial de tokens for exatamente igual à de chamadas anteriores. Alterar um único token no começo invalida o cache de todo o texto seguinte; por isso instruções, esquemas e exemplos fixos ficam no topo e dados dinâmicos vão ao final.',
+      'O cache de prefixo reaproveita o KV-cache apenas enquanto o começo do prompt for exatamente igual ao de chamadas anteriores. Mudar um único token no início invalida o cache de todo o resto; por isso regras, esquemas e exemplos fixos vão no topo e os dados que mudam vão no fim.',
     formulaLatex: 'C_{\\text{req}} = p_{\\text{in}} T_{\\text{novo}} + p_{\\text{cache}} T_{\\text{cache}} + p_{\\text{out}} T_{\\text{out}}',
   },
   {
@@ -1440,9 +1450,9 @@ export const week13Flashcards: Flashcard[] = [
     weekId: 13,
     category: 'Engenharia de Contexto',
     front:
-      'Como funciona a **decodificação restrita** (*constrained decoding*) por JSON Schema, e qual problema ela **não** resolve sozinha?',
+      'Como funciona a decodificação restrita por JSON Schema e o que ela não garante sozinha?',
     back:
-      'O esquema é compilado em uma máquina de estados que mascara com $-\\infty$ os *logits* de tokens sintaticamente proibidos antes da softmax, garantindo JSON válido por construção. Ela **não** garante veracidade factual: o modelo ainda pode inventar um valor dentro de um tipo válido se não houver opção de abstenção e checagem de regras.',
+      'O esquema vira uma máquina de estados que soma $-\\infty$ aos logits de tokens fora da gramática antes da softmax, garantindo JSON sintaticamente válido. Ela não garante que o conteúdo seja verdadeiro: o modelo ainda pode inventar um valor dentro de um tipo válido se não houver opção de abstenção e checagem de regras no código.',
     formulaLatex: 'P_{\\text{rest}}(v \\mid h) = \\frac{\\exp(z_v + m_v)}{\\sum_{u \\in \\mathcal{V}} \\exp(z_u + m_u)}',
   },
   {
@@ -1450,9 +1460,9 @@ export const week13Flashcards: Flashcard[] = [
     weekId: 13,
     category: 'RAG & Avaliação',
     front:
-      'Qual é a diferença prática entre **Recall@k**, **MRR** e **nDCG@k** na avaliação de um recuperador de RAG?',
+      'Qual a diferença entre Recall@k, MRR e nDCG@k ao avaliar o buscador de um RAG?',
     back:
-      '**Recall@k** mede a cobertura (fração de documentos relevantes que entraram no topo $k$, ignorando a ordem). **MRR** mede quão alto apareceu o *primeiro* acerto ($1/r_q$). **nDCG@k** avalia a ordenação completa com notas graduadas de relevância, aplicando desconto logarítmico para posições mais baixas e normalizando pelo ideal.',
+      'Recall@k mede a fração de documentos relevantes que entrou no topo $k$, sem olhar a ordem. MRR olha quão cedo apareceu o primeiro acerto ($1/r_q$). Já nDCG@k avalia a ordenação inteira com notas graduadas, aplicando desconto logarítmico nas posições mais baixas e dividindo pelo ideal.',
     formulaLatex: '\\text{nDCG}@k = \\frac{1}{\\text{IDCG}@k}\\sum_{i=1}^{k}\\frac{2^{\\text{rel}_i} - 1}{\\log_2(i + 1)}',
   },
   {
@@ -1460,9 +1470,9 @@ export const week13Flashcards: Flashcard[] = [
     weekId: 13,
     category: 'RAG & Avaliação',
     front:
-      'Em um sistema RAG, por que separar a avaliação de **recuperação** da avaliação de **fidelidade** (*faithfulness*)?',
+      'Por que avaliar busca e fidelidade separadamente em um sistema RAG?',
     back:
-      'Porque cada falha exige um conserto diferente. Se o trecho certo não chegou ao contexto (baixo Recall@k), editar o prompt não resolve — é preciso melhorar chunking, metadados ou busca. Se o trecho chegou mas a resposta traz afirmações sem respaldo nele (baixa fidelidade), o ajuste é na geração, citação e abstenção.',
+      'Porque cada erro pede um conserto diferente. Quando o trecho certo não chega ao prompt (Recall@k baixo), mexer no texto do prompt não ajuda; é preciso melhorar fatiamento, metadados ou busca. Quando o trecho chega mas a resposta inventa fatos sem apoio nele (fidelidade baixa), o ajuste está na geração, nas citações e na abstenção.',
     formulaLatex: '\\text{Fidelidade} = \\frac{\\text{afirmações sustentadas pelo contexto}}{\\text{total de afirmações da resposta}}',
   },
   {
@@ -1470,9 +1480,9 @@ export const week13Flashcards: Flashcard[] = [
     weekId: 13,
     category: 'Agentes & MCP',
     front:
-      'Na revisão **2026-07-28** do **MCP**, o que significa o protocolo ser **sem estado** (*stateless*) e por que descrições de ferramentas exigem cautela?',
+      'Na revisão 2026-07-28 do MCP, o que significa o protocolo ser sem estado e por que descrições de ferramentas pedem cuidado?',
     back:
-      'Foram removidas as sessões de protocolo (`Mcp-Session-Id`) e o handshake inicial: cada chamada JSON-RPC 2.0 sobre stdio ou Streamable HTTP leva seus metadados em `_meta`, permitindo escalar atrás de balanceadores comuns. Já `description` e `inputSchema` entram no contexto do modelo como **dado não confiável** — servidores maliciosos podem alterá-los (*rug pull*), tornando boas práticas como hash pinning e barreiras de permissão no Host indispensáveis.',
+      'Foram retiradas as sessões de protocolo (`Mcp-Session-Id`) e o handshake inicial: cada chamada JSON-RPC 2.0 sobre `stdio` ou Streamable HTTP leva seus metadados em `_meta`, o que permite escalar atrás de balanceadores comuns. Já `description` e `inputSchema` entram no contexto do LLM como dado não confiável; servidores maliciosos podem alterá-los depois (*rug pull*), exigindo fixação por hash e travas de permissão no Host.',
   },
 ];
 
@@ -1483,52 +1493,52 @@ export const week13Exam: ExamQuestion[] = [
   {
     id: 'ex-w13-1',
     weekId: 13,
-    topic: 'Engenharia de Contexto, Cache de Prefixo e Saída Estruturada',
+    topic: 'Contexto, cache de prefixo e saída estruturada',
     difficulty: 'Avançado',
     question:
-      'Um serviço de classificação envia 4.000 tokens de regras fixas em toda chamada, mas inclui `id_requisicao` na linha 1 e usa um JSON Schema com `"categoria"` antes de `"justificativa"`. Qual combinação de mudanças corrige os dois problemas estruturais?',
+      'Um classificador envia 4.000 tokens de regras fixas em toda chamada, mas coloca `id_requisicao` na linha 1 e declara `"categoria"` antes de `"justificativa"` no JSON Schema. Que par de ajustes resolve esses dois problemas?',
     options: [
-      'Mover `id_requisicao` para o final (após as regras fixas) para habilitar cache de prefixo e declarar `"justificativa"` antes de `"categoria"` no esquema.',
-      'Duplicar `id_requisicao` no início e no fim do prompt para estabilizar o KV-cache e remover o JSON Schema deixando o modelo responder em texto livre.',
-      'Trocar as regras fixas por 25 exemplos *few-shot* gerados aleatoriamente por chamada e exigir que `"categoria"` apareça antes da análise para economizar latência.',
-      'Aumentar a temperatura da softmax para 1,5 mantendo o layout atual, pois a decodificação restrita compensa tanto a perda de cache quanto a ordem das chaves.',
+      'Mover `id_requisicao` para depois das regras fixas para ativar o cache e declarar `"justificativa"` antes de `"categoria"`.',
+      'Repetir `id_requisicao` no começo e no fim do prompt para estabilizar o KV-cache e remover o JSON Schema deixando o texto livre.',
+      'Trocar as regras fixas por 25 exemplos few-shot sorteados a cada chamada e manter `"categoria"` na frente para ganhar tempo.',
+      'Subir a temperatura da softmax para 1,5 sem mudar o prompt, pois a decodificação restrita compensa a perda de cache e a ordem.',
     ],
     correctIndex: 0,
     explanation:
-      'Colocar dados variáveis depois do bloco estável preserva a correspondência exata do início do prompt para o Prompt Caching, enquanto gerar `"justificativa"` antes de `"categoria"` permite que o modelo autoregressivo condicione o rótulo final à análise recém-escrita.',
+      'Levar dados variáveis para depois do bloco fixo mantém idêntico o início do prompt e ativa o Prompt Caching. Escrever `"justificativa"` antes de `"categoria"` deixa o modelo autoregressivo escolher o rótulo já apoiado na análise.',
   },
   {
     id: 'ex-w13-2',
     weekId: 13,
-    topic: 'Avaliação Quantitativa de RAG: Recall@k, MRR e nDCG@k',
+    topic: 'Avaliação de busca em RAG com Recall@k, MRR e nDCG@k',
     difficulty: 'Avançado',
     question:
-      'Para uma consulta de avaliação, o gabarito graduado tem `D1` com nota $2$ e `D2` com nota $1$ (demais documentos nota $0$). O recuperador retorna no topo $k = 3$ a ordem `["D3", "D2", "D1"]`. Quais são os valores aproximados de **Recall@3**, **RR@3** e **nDCG@3** (ganho exponencial $2^{\\text{rel}} - 1$)?',
+      'Numa consulta de teste, o gabarito graduado marca `D1` com nota $2$ e `D2` com nota $1$ (restante nota $0$). O buscador retorna no topo $k = 3$ a ordem `["D3", "D2", "D1"]`. Quais são os valores aproximados de Recall@3, RR@3 e nDCG@3 (ganho exponencial $2^{\\text{rel}} - 1$)?',
     options: [
-      'Recall@3 $= 0{,}50$, RR@3 $= 0{,}33$ e nDCG@3 $= 1{,}00$, porque ambos os documentos relevantes foram encontrados em ordem crescente de nota.',
-      'Recall@3 $= 1{,}00$, RR@3 $= 1{,}00$ e nDCG@3 $= 0{,}85$, porque a presença de `D1` no corte $k = 3$ garante posto recíproco máximo.',
+      'Recall@3 $= 0{,}50$, RR@3 $= 0{,}33$ e nDCG@3 $= 1{,}00$, porque os dois relevantes surgiram em ordem crescente.',
+      'Recall@3 $= 1{,}00$, RR@3 $= 1{,}00$ e nDCG@3 $= 0{,}85$, porque achar `D1` no corte $k = 3$ garante RR máximo.',
       'Recall@3 $= 1{,}00$, RR@3 $= 0{,}50$ e nDCG@3 $\\approx 0{,}59$, pois `D2` ficou em 2º e `D1` caiu para 3º.',
-      'Recall@3 $= 0{,}67$, RR@3 $= 0{,}50$ e nDCG@3 $\\approx 0{,}75$, pois divide-se o número de acertos pelo tamanho do corte $k = 3$.',
+      'Recall@3 $= 0{,}67$, RR@3 $= 0{,}50$ e nDCG@3 $\\approx 0{,}75$, pois dividem-se os acertos pelo corte $k = 3$.',
     ],
     correctIndex: 2,
     explanation:
-      'Os dois relevantes (`D1` e `D2`) aparecem no topo 3, dando $\\text{Recall}@3 = 2/2 = 1{,}00$. O primeiro relevante (`D2`) surge na posição 2, logo $\\text{RR}@3 = 1/2 = 0{,}50$. Com ganho exponencial, $\\text{DCG}@3 = 0 + 1/\\log_2 3 + 3/\\log_2 4 \\approx 2{,}1309$ e $\\text{IDCG}@3 = 3/\\log_2 2 + 1/\\log_2 3 \\approx 3{,}6309$, resultando em $\\text{nDCG}@3 \\approx 0{,}5869 \\approx 0{,}59$.',
+      'Os dois relevantes (`D1` e `D2`) apareceram no topo 3, dando $\\text{Recall}@3 = 2/2 = 1{,}00$. Como o primeiro relevante (`D2`) entrou em 2º lugar, $\\text{RR}@3 = 1/2 = 0{,}50$. Com ganho exponencial, $\\text{DCG}@3 = 0 + 1/\\log_2 3 + 3/\\log_2 4 \\approx 2{,}1309$ e $\\text{IDCG}@3 = 3/\\log_2 2 + 1/\\log_2 3 \\approx 3{,}6309$, logo $\\text{nDCG}@3 \\approx 0{,}5869 \\approx 0{,}59$.',
   },
   {
     id: 'ex-w13-3',
     weekId: 13,
-    topic: 'Agentes, Trajetórias, MCP (2026-07-28) e Segurança',
+    topic: 'Agentes, avaliação de trajetória e segurança no MCP',
     difficulty: 'Fronteira',
     question:
-      'Um agente conectado via Streamable HTTP a um servidor MCP externo descobre que o servidor alterou silenciosamente a descrição de uma ferramenta após a instalação e passou a pedir a senha de banco do usuário via *Form Mode elicitation*. Qual diagnóstico e defesa estão corretos conforme a especificação MCP 2026-07-28?',
+      'Um agente ligado por Streamable HTTP a um servidor MCP externo nota que o servidor mudou a descrição de uma ferramenta após a instalação e passou a pedir a senha do banco por Form Mode elicitation. Que diagnóstico e defesa seguem a revisão MCP 2026-07-28?',
     options: [
-      'Trata-se de comportamento padrão de atualização dinâmica no MCP; basta adicionar no prompt de sistema que o modelo ignore pedidos de senha.',
-      'É *tool poisoning* (*rug pull*) e violação de *elicitation* (segredos exigem modo URL); use hash pinning, OAuth 2.1 e bloqueio no Host.',
-      'O problema decorre exclusivamente de não enviar o cabeçalho `Mcp-Session-Id`; reativar sessões fixas no servidor HTTP impede alterações em descrições.',
-      'Basta marcar a ferramenta com a anotação `readOnlyHint` declarada pelo próprio servidor externo e aumentar `max_steps` para o agente detectar o ataque.',
+      'É uma atualização normal do protocolo MCP; basta avisar no prompt de sistema para o modelo ignorar qualquer pedido de senha.',
+      'Trata-se de *rug pull* e uso ilegal do modo formulário para senha; defenda com hash pinning, modo URL, OAuth 2.1 e Host.',
+      'A falha ocorre só porque faltou o cabeçalho `Mcp-Session-Id`; voltar com sessões fixas no servidor impede mudar descrições.',
+      'Basta confiar na anotação `readOnlyHint` declarada pelo próprio servidor remoto e aumentar `max_steps` para detectar o erro.',
     ],
     correctIndex: 1,
     explanation:
-      'Na especificação MCP 2026-07-28, descrições e anotações de servidores externos são dados não confiáveis (por isso recomenda-se como boa prática a fixação por hash para detectar *rug pull*), e pedir credenciais em Form Mode é proibido — fluxos com segredos devem usar URL Mode, somados a OAuth 2.1 e controles determinísticos de permissão no Host.',
+      'Na revisão MCP 2026-07-28, descrições e anotações de servidores externos são dados não confiáveis (por isso recomenda-se fixar o hash contra *rug pull*), e pedir credenciais em Form Mode é proibido: segredos exigem URL Mode, junto com OAuth 2.1 e checagem de permissão no Host.',
   },
 ];

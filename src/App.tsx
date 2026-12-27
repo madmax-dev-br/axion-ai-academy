@@ -384,6 +384,11 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const headerContainerClass =
+    activeTab === 'curriculum'
+      ? 'mx-auto w-full max-w-[1260px] px-4 sm:px-6'
+      : 'larg';
+
   const mainClassName =
     activeTab === 'home'
       ? 'w-full flex-1'
@@ -394,7 +399,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[var(--papel)] text-[var(--tinta)] flex flex-col overflow-x-clip">
       <header className="no-print border-b border-[var(--linha)] bg-[var(--papel)]">
-        <div className="larg flex items-center gap-4 sm:gap-6 py-3.5">
+        <div className={`${headerContainerClass} flex items-center gap-4 sm:gap-6 py-3.5`}>
           <a
             href="#/"
             onClick={(e) => {
@@ -492,7 +497,7 @@ export default function App() {
             aria-label="Navegação principal"
             className="md:hidden border-t border-[var(--linha)] bg-[var(--papel)]"
           >
-            <div className="larg py-3 flex flex-wrap gap-x-5 gap-y-2 text-[17px]">
+            <div className={`${headerContainerClass} py-3 flex flex-wrap gap-x-5 gap-y-2 text-[17px]`}>
               {NAV_ITEMS.map((item) => {
                 const isActive = activeTab === item.id;
                 return (

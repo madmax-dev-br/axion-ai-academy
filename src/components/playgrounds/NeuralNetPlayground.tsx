@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Play, Pause, RotateCcw, Sparkles } from 'lucide-react';
+import { Play, Pause } from 'lucide-react';
 import { MathFormula } from '../MathText';
 
 type DatasetType = 'xor' | 'circle' | 'spiral' | 'linear';
@@ -76,7 +76,7 @@ function initWeights(hidden: number): MlpWeights {
 }
 
 function act(z: number, fn: ActivationType): number {
-  if (fn === 'relu') return z > 0 ? z : 0.01 * z; // LeakyReLU avoids dead neurons for live demo
+  if (fn === 'relu') return z > 0 ? z : 0.01 * z;
   if (fn === 'sigmoid') return 1 / (1 + Math.exp(-Math.max(-20, Math.min(20, z))));
   return Math.tanh(z);
 }
@@ -130,22 +130,24 @@ export const NeuralNetPlayground: React.FC = () => {
     const w = weightsRef.current;
     const step = 4;
 
+    ctx.fillStyle = '#102620';
+    ctx.fillRect(0, 0, W, H);
+
     for (let py = 0; py < H; py += step) {
       const x2 = 1.15 - (py / H) * 2.3;
       for (let px = 0; px < W; px += step) {
         const x1 = (px / W) * 2.3 - 1.15;
         const { yHat } = forwardOne(w, x1, x2, activation);
-        // Blend between Amber (class 0) and Cyan/Indigo (class 1)
-        const r = Math.round(245 * (1 - yHat) + 34 * yHat);
-        const g = Math.round(158 * (1 - yHat) + 211 * yHat);
-        const b = Math.round(11 * (1 - yHat) + 238 * yHat);
-        ctx.fillStyle = `rgba(${r},${g},${b},0.48)`;
+        // Blend between chalk yellow (class 0) and pen blue (class 1)
+        const r = Math.round(245 * (1 - yHat) + 126 * yHat);
+        const g = Math.round(215 * (1 - yHat) + 178 * yHat);
+        const b = Math.round(101 * (1 - yHat) + 255 * yHat);
+        ctx.fillStyle = `rgba(${r},${g},${b},0.46)`;
         ctx.fillRect(px, py, step, step);
       }
     }
 
-    // Draw decision boundary contour faint crosshair
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.strokeStyle = 'rgba(241,246,242,0.20)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(W / 2, 0);
@@ -154,16 +156,15 @@ export const NeuralNetPlayground: React.FC = () => {
     ctx.lineTo(W, H / 2);
     ctx.stroke();
 
-    // Draw samples
     for (const pt of dataRef.current) {
       const px = ((pt.x1 + 1.15) / 2.3) * W;
       const py = ((1.15 - pt.x2) / 2.3) * H;
       ctx.beginPath();
       ctx.arc(px, py, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = pt.y === 1 ? '#22d3ee' : '#f59e0b';
+      ctx.fillStyle = pt.y === 1 ? '#9ec5ff' : '#f5d765';
       ctx.fill();
-      ctx.strokeStyle = '#090b10';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#0c241e';
+      ctx.lineWidth = 1.8;
       ctx.stroke();
     }
   }, [activation]);
@@ -191,7 +192,6 @@ export const NeuralNetPlayground: React.FC = () => {
           lossSum += -(pt.y * Math.log(yHat + eps) + (1 - pt.y) * Math.log(1 - yHat + eps));
           if ((yHat >= 0.5 ? 1 : 0) === pt.y) correct++;
 
-          // Backprop: dL/dz2 = yHat - y
           const dz2 = yHat - pt.y;
           db2 += dz2;
           for (let h = 0; h < H; h++) {
@@ -249,48 +249,77 @@ export const NeuralNetPlayground: React.FC = () => {
   const currentLoss = lossHistory.length > 0 ? lossHistory[lossHistory.length - 1] : 0.693;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-lg font-bold text-primary">Rede Neural (MLP) Treinando ao Vivo no Navegador</h3>
-          <p className="text-sm text-secondary">
-            Forward pass + Backpropagation analítico rodando em tempo real. Veja a fronteira não-linear dobrar o espaço!
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-4">
+        <div className="space-y-1">
+          <h2 className="m-0 text-[24px] font-extrabold leading-[1.2] text-[var(--tinta)]">
+            Rede neural (MLP) treinando ao vivo
+          </h2>
+          <p className="m-0 max-w-[64ch] text-[16px] leading-[1.6] text-[var(--grafite)]">
+            Forward pass e backpropagation rodando a cada época para separar duas classes no plano.
           </p>
         </div>
-        <div className="flex items-center gap-2 text-xs font-mono">
-          <span className="rounded-lg bg-elevated px-2.5 py-1 border border-subtle text-cyan-400">
-            Época: {epoch}
-          </span>
-          <span className="rounded-lg bg-elevated px-2.5 py-1 border border-subtle text-emerald-400">
-            Acurácia: {accuracy}%
-          </span>
-          <span className="rounded-lg bg-elevated px-2.5 py-1 border border-subtle text-amber-400">
-            BCE Loss: {currentLoss.toFixed(3)}
-          </span>
-        </div>
+
+        <dl className="m-0 flex flex-wrap gap-x-6 gap-y-2 text-[16px] tabular-nums">
+          <div>
+            <dt className="inline text-[var(--grafite)]">Época: </dt>
+            <dd className="m-0 inline font-bold text-[var(--tinta)]">{epoch}</dd>
+          </div>
+          <div>
+            <dt className="inline text-[var(--grafite)]">Acurácia: </dt>
+            <dd className="m-0 inline font-bold text-[var(--ok-text)]">{accuracy}%</dd>
+          </div>
+          <div>
+            <dt className="inline text-[var(--grafite)]">Erro BCE: </dt>
+            <dd className="m-0 inline font-bold text-[var(--tinta)]">{currentLoss.toFixed(3)}</dd>
+          </div>
+        </dl>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-12">
-        <div className="lg:col-span-6 space-y-3">
-          <div className="overflow-hidden rounded-2xl border border-subtle bg-slate-950 flex items-center justify-center p-3">
-            <canvas ref={canvasRef} width={360} height={360} className="w-full max-w-[360px] aspect-square rounded-xl" />
-          </div>
-          {/* Mini loss sparkline */}
-          <div className="rounded-xl bg-surface p-3 border border-subtle">
-            <div className="flex justify-between text-[11px] text-muted mb-1.5">
-              <span>Curva de Erro (Binary Cross-Entropy)</span>
-              <span>{lossHistory.length > 0 ? `${lossHistory[0].toFixed(2)} → ${currentLoss.toFixed(3)}` : 'Pronta para treinar'}</span>
+      <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+        <div className="space-y-4 lg:col-span-6 min-w-0">
+          <div className="flex flex-col items-center rounded-[4px] border border-[var(--codigo-borda)] bg-[var(--chart-bg)] p-3">
+            <canvas
+              ref={canvasRef}
+              width={360}
+              height={360}
+              aria-label="Fronteira de decisão aprendida pela rede neural"
+              className="aspect-square w-full max-w-[360px]"
+            />
+            <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-[var(--codigo-suave)]">
+              <span className="flex items-center gap-1.5">
+                <span className="inline-block h-3 w-3 rounded-[2px] bg-[#f5d765]" aria-hidden="true" />
+                Classe 0
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="inline-block h-3 w-3 rounded-[2px] bg-[#9ec5ff]" aria-hidden="true" />
+                Classe 1
+              </span>
             </div>
-            <svg viewBox="0 0 300 54" className="w-full h-14">
+          </div>
+
+          <div className="border-y border-[var(--linha)] py-3">
+            <div className="mb-1.5 flex flex-wrap justify-between gap-2 text-[15px] text-[var(--grafite)]">
+              <span className="font-semibold text-[var(--tinta)]">
+                Curva de erro (Binary Cross-Entropy)
+              </span>
+              <span className="tabular-nums">
+                {lossHistory.length > 0
+                  ? `${lossHistory[0].toFixed(2)} → ${currentLoss.toFixed(3)}`
+                  : 'Pronta para treinar'}
+              </span>
+            </div>
+            <svg viewBox="0 0 300 58" className="h-14 w-full" aria-hidden="true">
+              <line x1={0} y1={54} x2={300} y2={54} stroke="var(--linha)" strokeWidth={1} />
               {lossHistory.length > 1 && (
                 <polyline
                   fill="none"
-                  stroke="#6366f1"
-                  strokeWidth={2.2}
+                  stroke="var(--caneta)"
+                  strokeWidth={2.5}
                   points={lossHistory
                     .map((v, i) => {
                       const x = (i / Math.max(1, lossHistory.length - 1)) * 296 + 2;
-                      const y = 50 - Math.min(1, v / 0.85) * 46;
+                      const y = 52 - Math.min(1, v / 0.85) * 48;
                       return `${x},${y}`;
                     })
                     .join(' ')}
@@ -300,28 +329,30 @@ export const NeuralNetPlayground: React.FC = () => {
           </div>
         </div>
 
-        <div className="lg:col-span-6 space-y-4 rounded-2xl bg-surface p-5 border border-subtle">
-          <div>
-            <label className="text-xs font-semibold uppercase tracking-wider text-muted">Dataset</label>
-            <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="space-y-5 lg:col-span-6 min-w-0">
+          <div className="space-y-2">
+            <div className="text-[15px] font-bold text-[var(--tinta)]">Conjunto de dados</div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Escolher dataset">
               {(
                 [
-                  ['xor', 'XOR Clássico'],
+                  ['xor', 'XOR'],
                   ['circle', 'Círculos'],
                   ['spiral', 'Espiral'],
                   ['linear', 'Linear'],
                 ] as const
               ).map(([id, label]) => (
                 <button
+                  type="button"
                   key={id}
+                  aria-pressed={datasetType === id}
                   onClick={() => {
                     setDatasetType(id);
                     resetNet(id, hiddenSize);
                   }}
-                  className={`rounded-lg px-2.5 py-2 text-xs font-semibold border transition ${
+                  className={`cursor-pointer rounded-[4px] px-2.5 py-2 text-[15px] ${
                     datasetType === id
-                      ? 'bg-indigo-600/20 border-indigo-500 text-indigo-300'
-                      : 'bg-elevated border-subtle text-secondary hover:text-primary'
+                      ? 'border-2 border-[var(--caneta)] bg-[var(--papel-suave)] font-bold text-[var(--tinta)]'
+                      : 'border border-[var(--linha-forte)] bg-transparent text-[var(--grafite)] hover:border-[var(--caneta)] hover:text-[var(--tinta)]'
                   }`}
                 >
                   {label}
@@ -330,32 +361,44 @@ export const NeuralNetPlayground: React.FC = () => {
             </div>
           </div>
 
-          <div>
-            <label className="text-xs font-semibold uppercase tracking-wider text-muted">Função de Ativação</label>
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              {(['tanh', 'relu', 'sigmoid'] as const).map((fn) => (
+          <div className="space-y-2">
+            <div className="text-[15px] font-bold text-[var(--tinta)]">Função de ativação</div>
+            <div className="grid grid-cols-3 gap-2" role="group" aria-label="Escolher função de ativação">
+              {(
+                [
+                  ['tanh', 'tanh'],
+                  ['relu', 'ReLU'],
+                  ['sigmoid', 'sigmoid'],
+                ] as const
+              ).map(([fn, label]) => (
                 <button
+                  type="button"
                   key={fn}
+                  aria-pressed={activation === fn}
                   onClick={() => setActivation(fn)}
-                  className={`rounded-lg px-2.5 py-2 text-xs font-semibold uppercase border transition ${
+                  className={`cursor-pointer rounded-[4px] px-2.5 py-2 text-[15px] ${
                     activation === fn
-                      ? 'bg-cyan-500/20 border-cyan-500 text-cyan-300'
-                      : 'bg-elevated border-subtle text-secondary hover:text-primary'
+                      ? 'border-2 border-[var(--caneta)] bg-[var(--papel-suave)] font-bold text-[var(--tinta)]'
+                      : 'border border-[var(--linha-forte)] bg-transparent text-[var(--grafite)] hover:border-[var(--caneta)] hover:text-[var(--tinta)]'
                   }`}
                 >
-                  {fn}
+                  {label}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <div className="flex justify-between text-xs">
-                <span className="text-primary font-semibold">Neurônios Ocultos</span>
-                <span className="font-mono text-indigo-400">{hiddenSize}</span>
-              </div>
+              <label
+                htmlFor="mlp-hidden"
+                className="flex justify-between text-[15px] font-bold text-[var(--tinta)]"
+              >
+                <span>Neurônios ocultos</span>
+                <span className="tabular-nums text-[var(--caneta)]">{hiddenSize}</span>
+              </label>
               <input
+                id="mlp-hidden"
                 type="range"
                 min={2}
                 max={14}
@@ -366,56 +409,73 @@ export const NeuralNetPlayground: React.FC = () => {
                   setHiddenSize(val);
                   resetNet(datasetType, val);
                 }}
-                className="mt-2 w-full accent-indigo-500"
+                className="mt-1.5 block h-8 w-full cursor-pointer accent-[var(--caneta)]"
               />
             </div>
+
             <div>
-              <div className="flex justify-between text-xs">
-                <span className="text-primary font-semibold">Learning Rate</span>
-                <span className="font-mono text-cyan-400">{lr.toFixed(2)}</span>
-              </div>
+              <label
+                htmlFor="mlp-lr"
+                className="flex justify-between text-[15px] font-bold text-[var(--tinta)]"
+              >
+                <span>Taxa de aprendizado</span>
+                <span className="tabular-nums text-[var(--caneta)]">{lr.toFixed(2)}</span>
+              </label>
               <input
+                id="mlp-lr"
                 type="range"
                 min={0.05}
                 max={1.5}
                 step={0.05}
                 value={lr}
                 onChange={(e) => setLr(parseFloat(e.target.value))}
-                className="mt-2 w-full accent-cyan-500"
+                className="mt-1.5 block h-8 w-full cursor-pointer accent-[var(--caneta)]"
               />
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2.5">
             <button
+              type="button"
               onClick={() => setPlaying((p) => !p)}
-              className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2.5 text-sm font-semibold transition"
+              className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-[4px] border-0 bg-[var(--btn-primary-bg)] px-4 py-2.5 text-[16px] font-extrabold text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)]"
             >
-              {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-              {playing ? 'Pausar Treino' : 'Treinar Rede'}
+              {playing ? (
+                <Pause className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Play className="h-4 w-4" aria-hidden="true" />
+              )}
+              {playing ? 'Pausar treino' : 'Treinar rede'}
             </button>
             <button
+              type="button"
               onClick={() => trainEpochs(15)}
-              className="flex items-center gap-1.5 rounded-xl bg-elevated hover:bg-subtle px-3.5 py-2.5 text-sm font-semibold text-primary border border-subtle"
+              className="cursor-pointer rounded-[4px] border border-[var(--linha-forte)] bg-transparent px-3.5 py-2.5 text-[15px] font-semibold text-[var(--tinta)] hover:border-[var(--caneta)]"
             >
-              <Sparkles className="h-4 w-4 text-amber-400" /> +15 Épocas
+              +15 épocas
             </button>
             <button
+              type="button"
               onClick={() => resetNet()}
-              className="flex items-center gap-1.5 rounded-xl bg-elevated hover:bg-subtle px-3.5 py-2.5 text-sm font-semibold text-secondary border border-subtle"
+              className="cursor-pointer rounded-[4px] border border-[var(--linha-forte)] bg-transparent px-3.5 py-2.5 text-[15px] font-semibold text-[var(--tinta)] hover:border-[var(--caneta)]"
             >
-              <RotateCcw className="h-4 w-4" />
+              Reiniciar
             </button>
           </div>
 
-          <div className="rounded-xl bg-elevated p-3.5 border border-subtle space-y-2 text-xs">
-            <div className="font-semibold text-primary">Equação desta MLP (2 → {hiddenSize} → 1)</div>
-            <MathFormula
-              latex={String.raw`\hat{y} = \sigma\!\left(W_2 \cdot \phi(W_1 x + b_1) + b_2\right)`}
-              display
-            />
-            <p className="text-secondary leading-relaxed">
-              Teste o dataset <strong>Espiral</strong> com apenas <strong>2 neurônios</strong> (subajuste / underfitting) e depois suba para <strong>10–12 neurônios</strong> com Tanh — observe a capacidade de representação crescer diante dos seus olhos!
+          <div className="space-y-2 border-t border-[var(--linha)] pt-4">
+            <div className="text-[15px] font-bold text-[var(--tinta)]">
+              Equação desta rede (2 → {hiddenSize} → 1)
+            </div>
+            <div className="overflow-x-auto py-1">
+              <MathFormula
+                latex={String.raw`\hat{y} = \sigma\!\left(W_2 \cdot \phi(W_1 x + b_1) + b_2\right)`}
+                display
+              />
+            </div>
+            <p className="m-0 text-[15px] leading-[1.55] text-[var(--grafite)]">
+              Teste o conjunto Espiral com 2 neurônios para ver subajuste e depois suba para 10–12
+              neurônios com tanh para ver a fronteira dobrar ao redor dos pontos.
             </p>
           </div>
         </div>

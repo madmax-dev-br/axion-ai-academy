@@ -1,13 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  X,
-  Download,
-  Upload,
-  Trash2,
-  AlertTriangle,
-  CheckCircle2,
-  Database,
-} from 'lucide-react';
+import { X } from 'lucide-react';
 import type { UserProgress } from '../types/course';
 
 interface ProgressManagerModalProps {
@@ -57,7 +49,7 @@ export const ProgressManagerModal: React.FC<ProgressManagerModalProps> = ({
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      setFeedback({ kind: 'ok', text: 'Backup do progresso exportado em JSON com sucesso.' });
+      setFeedback({ kind: 'ok', text: 'Arquivo de progresso exportado em JSON.' });
     } catch {
       setFeedback({ kind: 'err', text: 'Não foi possível gerar o arquivo de exportação.' });
     }
@@ -71,7 +63,7 @@ export const ProgressManagerModal: React.FC<ProgressManagerModalProps> = ({
       const content = typeof reader.result === 'string' ? reader.result : '';
       const res = onImportJson(content);
       if (res.ok) {
-        setFeedback({ kind: 'ok', text: 'Progresso validado e restaurado com sucesso!' });
+        setFeedback({ kind: 'ok', text: 'Progresso validado e restaurado neste navegador.' });
         setConfirmReset(false);
       } else {
         setFeedback({ kind: 'err', text: res.error });
@@ -89,7 +81,7 @@ export const ProgressManagerModal: React.FC<ProgressManagerModalProps> = ({
     setConfirmReset(false);
     setFeedback({
       kind: 'ok',
-      text: 'Todo o progresso local foi zerado (aulas, XP, flashcards, exame e rascunhos de labs).',
+      text: 'Todo o progresso salvo neste navegador foi apagado.',
     });
   };
 
@@ -97,72 +89,75 @@ export const ProgressManagerModal: React.FC<ProgressManagerModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0c241e]/65 p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Gerenciar progresso salvo no navegador"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-3xl bg-surface border border-strong shadow-2xl overflow-hidden"
+        className="w-full max-w-lg overflow-hidden rounded-[4px] border-2 border-[var(--linha-forte)] bg-[var(--papel)] text-[var(--tinta)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-subtle">
-          <div className="flex items-center gap-2.5">
-            <Database className="h-5 w-5 text-indigo-400" />
-            <h2 className="text-base font-bold text-primary">Gerenciar Progresso Local</h2>
-          </div>
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--linha)] px-5 py-4">
+          <h2 className="m-0 text-[20px] font-extrabold leading-[1.25] text-[var(--tinta)]">
+            Progresso salvo
+          </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fechar janela"
-            className="rounded-lg p-1.5 text-muted hover:text-primary hover:bg-elevated"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-transparent bg-transparent text-[var(--grafite)] hover:bg-[var(--papel-suave)] hover:text-[var(--tinta)]"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="p-5 space-y-4">
-          <p className="text-xs text-secondary leading-relaxed">
-            Seu progresso fica salvo apenas neste navegador (<code className="font-mono text-cyan-400">localStorage</code>). Use exportar e importar para fazer backup ou transferir seus estudos para outro dispositivo.
+        <div className="space-y-5 p-5">
+          <p className="m-0 text-[16px] leading-[1.55] text-[var(--grafite)]">
+            Seu progresso fica salvo só neste navegador (
+            <code className="rounded-[4px] border border-[var(--linha)] bg-[var(--inline-code-bg)] px-1.5 py-0.5 font-mono text-[0.9em] text-[var(--tinta)]">
+              localStorage
+            </code>
+            ). Exporte um arquivo JSON para guardar uma cópia ou continuar em outro aparelho.
           </p>
 
-          {/* Current Stats Summary */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
-            <div className="rounded-xl bg-elevated p-2.5 border border-subtle">
-              <div className="text-muted text-[10px]">XP Total</div>
-              <div className="font-mono font-bold text-amber-400">{progress.xp}</div>
+          <dl className="m-0 grid grid-cols-3 gap-4 border-y border-[var(--linha)] py-3.5 text-left">
+            <div>
+              <dt className="text-[15px] text-[var(--grafite)]">Aulas feitas</dt>
+              <dd className="m-0 mt-0.5 text-[22px] font-extrabold tabular-nums text-[var(--tinta)]">
+                {progress.completedLessons.length}
+              </dd>
             </div>
-            <div className="rounded-xl bg-elevated p-2.5 border border-subtle">
-              <div className="text-muted text-[10px]">Aulas</div>
-              <div className="font-mono font-bold text-primary">{progress.completedLessons.length}</div>
+            <div>
+              <dt className="text-[15px] text-[var(--grafite)]">Exercícios</dt>
+              <dd className="m-0 mt-0.5 text-[22px] font-extrabold tabular-nums text-[var(--tinta)]">
+                {progress.passedPythonLabs.length}
+              </dd>
             </div>
-            <div className="rounded-xl bg-elevated p-2.5 border border-subtle">
-              <div className="text-muted text-[10px]">Labs OK</div>
-              <div className="font-mono font-bold text-emerald-400">{progress.passedPythonLabs.length}</div>
+            <div>
+              <dt className="text-[15px] text-[var(--grafite)]">Rascunhos</dt>
+              <dd className="m-0 mt-0.5 text-[22px] font-extrabold tabular-nums text-[var(--tinta)]">
+                {draftsCount}
+              </dd>
             </div>
-            <div className="rounded-xl bg-elevated p-2.5 border border-subtle">
-              <div className="text-muted text-[10px]">Rascunhos</div>
-              <div className="font-mono font-bold text-cyan-400">{draftsCount}</div>
-            </div>
-          </div>
+          </dl>
 
-          {/* Export / Import actions */}
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="flex flex-wrap gap-3">
             <button
               type="button"
               onClick={handleExport}
-              className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2.5 text-xs font-bold transition"
+              className="flex-1 cursor-pointer rounded-[4px] border-0 bg-[var(--btn-primary-bg)] px-4 py-2.5 text-[16px] font-extrabold text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)]"
             >
-              <Download className="h-4 w-4" /> Exportar JSON
+              Exportar progresso
             </button>
 
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="flex items-center justify-center gap-2 rounded-xl bg-elevated hover:bg-subtle text-primary px-4 py-2.5 text-xs font-bold border border-strong transition"
+              className="flex-1 cursor-pointer rounded-[4px] border border-[var(--linha-forte)] bg-transparent px-4 py-2.5 text-[16px] font-semibold text-[var(--tinta)] hover:border-[var(--caneta)]"
             >
-              <Upload className="h-4 w-4 text-cyan-400" /> Importar JSON
+              Importar arquivo JSON
             </button>
             <input
               ref={fileInputRef}
@@ -177,53 +172,46 @@ export const ProgressManagerModal: React.FC<ProgressManagerModalProps> = ({
             <div
               role="status"
               aria-live="polite"
-              className={`rounded-xl p-3 text-xs border flex items-start gap-2 ${
+              className={`border-l-[3px] pl-3.5 py-1 text-[15px] leading-[1.5] ${
                 feedback.kind === 'ok'
-                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200'
-                  : 'bg-rose-500/15 border-rose-500/40 text-rose-200'
+                  ? 'border-[var(--acerto-borda)] text-[var(--tinta)]'
+                  : 'border-[var(--corretor)] text-[var(--corretor)] font-semibold'
               }`}
             >
-              {feedback.kind === 'ok' ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-              ) : (
-                <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
-              )}
-              <span>{feedback.text}</span>
+              {feedback.text}
             </div>
           )}
 
-          {/* Reset with two-step confirmation */}
-          <div className="pt-3 border-t border-subtle">
+          <div className="border-t border-[var(--linha)] pt-4">
             {!confirmReset ? (
               <button
                 type="button"
                 onClick={() => setConfirmReset(true)}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 px-4 py-2.5 text-xs font-bold border border-rose-500/35 transition"
+                className="cursor-pointer rounded-[4px] border border-[var(--corretor)] bg-transparent px-4 py-2 text-[15px] font-semibold text-[var(--corretor)] hover:bg-[var(--erro-bg)]"
               >
-                <Trash2 className="h-4 w-4" /> Zerar todo o progresso
+                Zerar todo o progresso
               </button>
             ) : (
-              <div className="rounded-2xl bg-rose-500/10 border border-rose-500/40 p-4 space-y-3">
-                <div className="flex items-start gap-2 text-xs text-rose-200">
-                  <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
-                  <span>
-                    <strong>Confirmação necessária:</strong> esta ação apaga aulas concluídas, notas de quizzes/exame, autoavaliação do capstone, flashcards SM-2, XP e códigos salvos dos labs. Exporte um backup antes se quiser guardar.
-                  </span>
-                </div>
-                <div className="flex justify-end gap-2">
+              <div className="space-y-3 border-l-[3px] border-[var(--corretor)] pl-4">
+                <p className="m-0 text-[15px] leading-[1.55] text-[var(--tinta)]">
+                  Confirme antes de apagar. Esta ação remove aulas concluídas, notas de quizzes e
+                  da prova final, autoavaliação do projeto final, cartões de revisão e rascunhos de
+                  código. Exporte uma cópia antes se quiser guardar.
+                </p>
+                <div className="flex flex-wrap gap-2.5">
                   <button
                     type="button"
                     onClick={() => setConfirmReset(false)}
-                    className="rounded-lg bg-surface hover:bg-elevated px-3.5 py-1.5 text-xs font-semibold text-primary border border-subtle"
+                    className="cursor-pointer rounded-[4px] border border-[var(--linha-forte)] bg-transparent px-4 py-2 text-[15px] font-semibold text-[var(--tinta)] hover:border-[var(--caneta)]"
                   >
                     Cancelar
                   </button>
                   <button
                     type="button"
                     onClick={handleConfirmReset}
-                    className="rounded-lg bg-rose-600 hover:bg-rose-500 px-3.5 py-1.5 text-xs font-bold text-white"
+                    className="cursor-pointer rounded-[4px] border-0 bg-[#b92d26] px-4 py-2 text-[15px] font-bold text-white hover:bg-[#96231d]"
                   >
-                    Sim, zerar tudo
+                    Apagar progresso salvo
                   </button>
                 </div>
               </div>

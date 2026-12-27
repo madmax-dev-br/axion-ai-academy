@@ -8,7 +8,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Nivelamento',
     weekId: 0,
     definition:
-      'Nome dado a um espaço na memória do computador para guardar um valor (número, texto, lista ou tabela) e reutilizá-lo no código.',
+      'Nome que guarda um valor na memória (número, texto, lista ou tabela) para você reutilizar ou alterar esse dado ao longo do programa.',
   },
   {
     id: 'gl-numpy-array',
@@ -16,7 +16,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Nivelamento',
     weekId: 0,
     definition:
-      'Estrutura numérica do pacote NumPy que armazena números do mesmo tipo em bloco contínuo de memória e executa contas vetorizadas sem laços manuais.',
+      'Tabela numérica do NumPy que mantém valores do mesmo tipo juntos na memória e faz contas em bloco, sem precisar escrever laços `for` em Python.',
   },
   {
     id: 'gl-somatorio',
@@ -24,7 +24,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Nivelamento',
     weekId: 0,
     definition:
-      'Notação matemática compacta para somar vários termos em sequência; por exemplo, $\\sum_{i=1}^{3} x_i = x_1 + x_2 + x_3$.',
+      'Jeito curto de escrever a soma de vários termos em sequência, como $\\sum_{i=1}^{3} x_i = x_1 + x_2 + x_3$. No código, faz o mesmo papel de um laço que acumula valores.',
   },
   {
     id: 'gl-logaritmo',
@@ -32,7 +32,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Nivelamento',
     weekId: 0,
     definition:
-      'Operação inversa da exponenciação: indica a que potência elevar a base para obter um número. Transforma produtos de probabilidades em somas estáveis.',
+      'Conta inversa da potência: diz quantas vezes você multiplica a base para chegar num número. Em IA, troca produtos longos de probabilidades por somas que não zeram por falta de precisão.',
   },
   {
     id: 'gl-venv',
@@ -40,7 +40,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Nivelamento',
     weekId: 0,
     definition:
-      'Pasta isolada que guarda uma instalação própria de Python e pacotes para um projeto, evitando conflitos de versão entre trabalhos diferentes.',
+      'Pasta separada que guarda o Python e as bibliotecas de um único projeto. Evita que instalar um pacote novo quebre outro trabalho na mesma máquina.',
   },
   {
     id: 'gl-git',
@@ -48,7 +48,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Nivelamento',
     weekId: 0,
     definition:
-      'Sistema de controle de versão que registra o histórico de alterações do código em commits, permitindo comparar mudanças e trabalhar em ramificações.',
+      'Ferramenta que grava o histórico de mudanças do código em versões chamadas commits. Permite voltar atrás, comparar alterações e trabalhar em ramos separados.',
   },
 
   // Semana 1 — Fundações & Álgebra Linear
@@ -58,7 +58,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Fundações',
     weekId: 1,
     definition:
-      'Treinamento em que cada exemplo vem acompanhado da resposta correta (rótulo), permitindo ao modelo aprender um mapeamento de entradas para saídas.',
+      'Treinamento em que cada exemplo vem com a resposta certa (o rótulo). Olhando milhares desses pares, o modelo aprende a prever a saída para dados novos.',
   },
   {
     id: 'gl-nao-supervisionado',
@@ -66,7 +66,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Fundações',
     weekId: 1,
     definition:
-      'Aprendizado a partir de dados sem rótulos, voltado a descobrir agrupamentos, reduzir dimensões ou detectar padrões incomuns.',
+      'Aqui os dados chegam sem rótulos. O algoritmo busca estrutura por conta própria, como agrupar itens parecidos, reduzir colunas ou apontar casos fora do padrão.',
   },
   {
     id: 'gl-autossupervisionado',
@@ -74,7 +74,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Fundações',
     weekId: 1,
     definition:
-      'Treinamento em que os próprios dados geram o alvo de previsão — como prever o próximo token de um texto sem anotação humana manual.',
+      'O próprio dado vira o gabarito, sem marcação humana. É assim que um LLM treina ao esconder o próximo token de uma frase e tentar prevê-lo.',
   },
   {
     id: 'gl-perceptron',
@@ -82,15 +82,15 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Fundações',
     weekId: 1,
     definition:
-      'Modelo linear proposto por Frank Rosenblatt (1958) que soma entradas ponderadas por pesos, adiciona viés e ajusta esses pesos quando erra a classificação.',
+      'Classificador linear criado por Frank Rosenblatt em 1958. Ele multiplica cada entrada por um peso, soma um viés e corrige esses pesos toda vez que erra a classe.',
   },
   {
     id: 'gl-vetor-embedding',
-    term: 'Vetor e Embedding',
+    term: 'Vetor e embedding',
     category: 'Álgebra Linear',
     weekId: 1,
     definition:
-      'Vetor é uma lista ordenada de números em $\\mathbb{R}^d$. Um embedding é um vetor aprendido que posiciona itens parecidos (palavras, imagens) próximos no espaço.',
+      'Um vetor é uma lista ordenada de números em $\\mathbb{R}^d$. Um embedding é um vetor aprendido pelo modelo que coloca itens parecidos (palavras, frases ou imagens) perto uns dos outros no espaço.',
   },
   {
     id: 'gl-produto-escalar',
@@ -98,7 +98,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Álgebra Linear',
     weekId: 1,
     definition:
-      'Soma dos produtos elemento a elemento de dois vetores: $\\mathbf{a} \\cdot \\mathbf{b} = \\sum_i a_i b_i$. Mede alinhamento combinado com magnitude.',
+      'Multiplica duas listas posição por posição e soma tudo: $\\mathbf{a} \\cdot \\mathbf{b} = \\sum_i a_i b_i$. O resultado junta o alinhamento das direções com o tamanho de cada vetor.',
   },
   {
     id: 'gl-cosseno',
@@ -106,15 +106,15 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Álgebra Linear',
     weekId: 1,
     definition:
-      'Produto escalar dividido pelo produto das normas: $\\frac{\\mathbf{a} \\cdot \\mathbf{b}}{\\|\\mathbf{a}\\|\\|\\mathbf{b}\\|}$. Compara apenas a direção dos vetores, entre $-1$ e $1$.',
+      'Divide o produto escalar pelo produto dos comprimentos dos vetores: $\\frac{\\mathbf{a} \\cdot \\mathbf{b}}{\\|\\mathbf{a}\\|\\|\\mathbf{b}\\|}$. Fica entre $-1$ e $1$ e compara só a direção, ignorando o tamanho.',
   },
   {
     id: 'gl-tensor',
-    term: 'Tensor e Shape',
+    term: 'Tensor e shape',
     category: 'Álgebra Linear',
     weekId: 1,
     definition:
-      'Generalização de escalar (0D), vetor (1D) e matriz (2D) para qualquer número de eixos; o shape descreve o tamanho de cada eixo, como `(lote, tokens, dim)`.',
+      'Estende a ideia de número (0D), vetor (1D) e matriz (2D) para quantos eixos você precisar. O `shape` indica o tamanho de cada eixo, como `(lote, tokens, dim)`.',
   },
 
   // Semana 2 — Cálculo, Probabilidade & Informação
@@ -124,7 +124,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Cálculo & Probabilidade',
     weekId: 2,
     definition:
-      'Taxa de variação instantânea de uma função em relação a uma entrada: mede quanto a saída muda quando damos um passo minúsculo na variável.',
+      'Mede quanto a saída de uma função muda quando você mexe bem pouquinho numa entrada. Mostra a inclinação da curva naquele ponto.',
   },
   {
     id: 'gl-gradiente',
@@ -132,7 +132,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Cálculo & Probabilidade',
     weekId: 2,
     definition:
-      'Vetor formado por todas as derivadas parciais de uma função de perda; aponta na direção de maior crescimento do erro, por isso descemos no sentido oposto.',
+      'Vetor que reúne todas as derivadas parciais da função de perda. Como ele aponta para onde o erro sobe mais depressa, o treino dá passos na direção contrária.',
   },
   {
     id: 'gl-regra-cadeia',
@@ -140,7 +140,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Cálculo & Probabilidade',
     weekId: 2,
     definition:
-      'Regra do cálculo para derivar funções compostas multiplicando as derivadas locais ao longo do caminho: base matemática do backpropagation.',
+      'Regra do cálculo para derivar uma função dentro de outra multiplicando as derivadas de cada etapa pelo caminho. É a conta por trás do backpropagation.',
   },
   {
     id: 'gl-bayes',
@@ -148,7 +148,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Cálculo & Probabilidade',
     weekId: 2,
     definition:
-      'Fórmula que atualiza a probabilidade de uma hipótese à luz de nova evidência, combinando probabilidade prévia (prior) e verossimilhança.',
+      'Fórmula para atualizar a chance de uma hipótese quando chega uma evidência nova, combinando a probabilidade inicial (prior) com o quanto o dado é esperado (verossimilhança).',
   },
   {
     id: 'gl-softmax',
@@ -156,15 +156,15 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Cálculo & Probabilidade',
     weekId: 2,
     definition:
-      'Função que transforma pontuações reais (logits) em probabilidades positivas que somam 1. Na prática subtrai-se o maior logit antes da exponencial para evitar overflow.',
+      'Converte uma lista de pontuações reais (logits) em probabilidades positivas que somam 1. No código, subtrai-se o maior logit antes da exponencial para não estourar a memória numérica (overflow).',
   },
   {
     id: 'gl-mle',
-    term: 'Máxima Verossimilhança (MLE)',
+    term: 'Máxima verossimilhança (MLE)',
     category: 'Cálculo & Probabilidade',
     weekId: 2,
     definition:
-      'Princípio estatístico que escolhe os parâmetros do modelo que tornam os dados observados o mais prováveis possível; equivale a minimizar a log-verossimilhança negativa.',
+      'Critério estatístico que ajusta os parâmetros para deixar os dados observados o mais prováveis possível. Na prática, equivale a minimizar a log-verossimilhança negativa.',
   },
   {
     id: 'gl-entropia',
@@ -172,7 +172,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Teoria da Informação',
     weekId: 2,
     definition:
-      'Medida média de incerteza de uma distribuição de probabilidade; define o limite inferior teórico de bits médios necessários para codificar amostras em bloco.',
+      'Mede a incerteza média de uma distribuição de probabilidade. Também marca o mínimo teórico de bits médios necessários para codificar amostras dela em bloco.',
   },
   {
     id: 'gl-cross-entropy',
@@ -180,7 +180,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Teoria da Informação',
     weekId: 2,
     definition:
-      'Função de perda padrão em classificação e LLMs que penaliza fortemente o modelo quando ele atribui baixa probabilidade à classe ou token verdadeiro.',
+      'Função de perda usada em classificação e LLMs. Ela aplica uma multa grande sempre que o modelo dá probabilidade baixa para a classe ou o token que realmente aconteceu.',
   },
   {
     id: 'gl-kl',
@@ -188,7 +188,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Teoria da Informação',
     weekId: 2,
     definition:
-      'Medida assimétrica de quanto uma distribuição prevista $Q$ se afasta de uma distribuição de referência $P$; é sempre $\\ge 0$ e vale $0$ apenas se $P = Q$.',
+      'Mede quanto uma distribuição prevista $Q$ se afasta de uma distribuição de referência $P$. Não é simétrica, é sempre $\\ge 0$ e só dá $0$ quando $P = Q$.',
   },
   {
     id: 'gl-perplexidade',
@@ -196,17 +196,17 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Teoria da Informação',
     weekId: 2,
     definition:
-      'Exponencial da entropia cruzada média ($e^H$ em nats ou $2^H$ em bits): indica o número efetivo de opções igualmente prováveis entre as quais um LLM está em dúvida.',
+      'Exponencial da entropia cruzada média ($e^H$ em nats ou $2^H$ em bits). Mostra entre quantas palavras igualmente prováveis o LLM ainda fica em dúvida em média.',
   },
 
   // Semana 3 — Machine Learning Clássico & Prática Tabular
   {
     id: 'gl-mse',
-    term: 'MSE (Erro Quadrático Médio)',
+    term: 'MSE (erro quadrático médio)',
     category: 'Machine Learning',
     weekId: 3,
     definition:
-      'Média dos quadrados das diferenças entre previsões e valores reais: $\\frac{1}{n}\\sum (\\hat{y}_i - y_i)^2$. Penaliza erros grandes mais fortemente.',
+      'Calcula a média dos erros ao quadrado entre o previsto e o real: $\\frac{1}{n}\\sum (\\hat{y}_i - y_i)^2$. Por elevar ao quadrado, castiga erros grandes muito mais do que desvios pequenos.',
   },
   {
     id: 'gl-regressao-logistica',
@@ -214,7 +214,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Machine Learning',
     weekId: 3,
     definition:
-      'Classificador linear que passa a combinação linear pela sigmoide para estimar probabilidades binárias, treinado com Binary Cross-Entropy (BCE).',
+      'Modelo linear para classificação binária que passa a soma ponderada pela sigmoide para devolver uma probabilidade entre 0 e 1, ajustado com Binary Cross-Entropy (BCE).',
   },
   {
     id: 'gl-regularizacao',
@@ -222,7 +222,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Machine Learning',
     weekId: 3,
     definition:
-      'Técnicas que limitam o crescimento dos pesos para melhorar a generalização. Coincidem no SGD puro, mas divergem em otimizadores adaptativos como Adam (por isso existe AdamW).',
+      'Seguram o crescimento dos pesos para ajudar o modelo a generalizar melhor. Dão a mesma atualização no SGD puro, mas divergem em otimizadores adaptativos como o Adam, motivo pelo qual se usa o AdamW.',
   },
   {
     id: 'gl-sgd-adam',
@@ -230,23 +230,23 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Machine Learning',
     weekId: 3,
     definition:
-      'Otimizadores iterativos que ajustam parâmetros usando gradientes de minilotes. Momentum acumula velocidade; Adam adapta o passo por parâmetro usando média e variância dos gradientes.',
+      'Otimizadores que atualizam os pesos usando o gradiente de minilotes. O Momentum soma uma inércia aos passos; o Adam ajusta o tamanho do passo para cada parâmetro usando a média e a variância dos gradientes.',
   },
   {
     id: 'gl-overfitting',
-    term: 'Overfitting e Underfitting',
+    term: 'Overfitting e underfitting',
     category: 'Machine Learning',
     weekId: 3,
     definition:
-      'Overfitting ocorre quando o modelo memoriza ruído do treino e vai mal em dados novos; underfitting ocorre quando o modelo é simples demais para capturar o padrão real.',
+      'No overfitting, o modelo decora o ruído dos dados de treino e vai mal em exemplos novos. No underfitting, o modelo é simples demais e não aprende nem o padrão principal.',
   },
   {
     id: 'gl-precisao-recall',
-    term: 'Precisão, Recall e F1',
+    term: 'Precisão, recall e F1',
     category: 'Avaliação',
     weekId: 3,
     definition:
-      'Precisão mede quantos positivos previstos são corretos; Recall mede quantos positivos reais foram encontrados; F1 é a média harmônica entre os dois.',
+      'A precisão diz quantos alarmes positivos acertaram; o recall diz quantos casos positivos reais o modelo encontrou. O F1 combina os dois pela média harmônica.',
   },
   {
     id: 'gl-roc-pr-auc',
@@ -254,7 +254,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Avaliação',
     weekId: 3,
     definition:
-      'Áreas sob curvas de classificação ao variar o limiar de decisão. Em bases muito desbalanceadas, a PR-AUC costuma revelar erros que a ROC-AUC mascara.',
+      'Áreas sob curvas que avaliam o classificador em todos os limiares de corte. Quando a classe positiva é rara, a PR-AUC costuma expor erros que a ROC-AUC esconde.',
   },
   {
     id: 'gl-kmeans',
@@ -262,23 +262,23 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Não Supervisionado',
     weekId: 3,
     definition:
-      'Algoritmo de agrupamento que divide pontos em $k$ grupos alternando entre associar cada ponto ao centroide mais próximo e recalcular a média de cada grupo.',
+      'Algoritmo que separa pontos em $k$ grupos repetindo dois passos: liga cada ponto ao centroide mais perto e move cada centroide para a média do seu grupo.',
   },
   {
     id: 'gl-pca',
-    term: 'PCA (Análise de Componentes Principais)',
+    term: 'PCA (análise de componentes principais)',
     category: 'Não Supervisionado',
     weekId: 3,
     definition:
-      'Método linear de redução de dimensionalidade que projeta os dados nos eixos ortogonais de maior variância, calculado na prática via decomposição SVD.',
+      'Técnica linear para reduzir o número de colunas projetando os dados nos eixos perpendiculares de maior variância. Em bibliotecas numéricas, costuma ser calculada via decomposição SVD.',
   },
   {
     id: 'gl-data-leakage',
-    term: 'Data Leakage (Vazamento de Dados)',
+    term: 'Data Leakage (vazamento de dados)',
     category: 'Machine Learning',
     weekId: 3,
     definition:
-      'Uso indevido de informação do conjunto de validação ou teste durante o pré-processamento ou treino (como normalizar antes de dividir os dados), inflando métricas falsamente.',
+      'Acontece quando informações da validação ou do teste entram sem querer no pré-processamento ou no treino, como normalizar a tabela inteira antes de dividir. As métricas sobem de forma enganosa.',
   },
   {
     id: 'gl-validacao-cruzada',
@@ -286,7 +286,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Avaliação',
     weekId: 3,
     definition:
-      'Divide o treino em $k$ partes, treina $k$ vezes deixando uma parte de fora para validar e tira a média do desempenho para reduzir dependência de uma única divisão.',
+      'Divide os dados de treino em $k$ pedaços iguais e treina $k$ vezes, sempre deixando um pedaço de fora para avaliar. A média das notas evita depender de uma divisão só.',
   },
 
   // Semana 4 — Deep Learning, MLP & PyTorch
@@ -296,7 +296,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Deep Learning',
     weekId: 4,
     definition:
-      'Rede neural composta por camadas lineares intercaladas com funções de ativação não lineares, capaz de dobrar o espaço e separar padrões complexos como XOR.',
+      'Rede neural formada por camadas lineares intercaladas com funções não lineares. Essa mistura permite dobrar o espaço e separar padrões que nenhuma reta consegue dividir, como o XOR.',
   },
   {
     id: 'gl-ativacao',
@@ -304,7 +304,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Deep Learning',
     weekId: 4,
     definition:
-      'Transformação não linear aplicada elemento a elemento após cada camada linear; sem ela, várias camadas empilhadas colapsam em uma única matriz linear.',
+      'Transformação não linear aplicada número a número depois de cada camada linear. Sem ela, empilhar várias camadas equivaleria a multiplicar por uma única matriz.',
   },
   {
     id: 'gl-init',
@@ -312,7 +312,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Deep Learning',
     weekId: 4,
     definition:
-      'Regras para sortear os pesos iniciais com variância calibrada pelo número de entradas, evitando que ativações e gradientes morram ou explodam nas primeiras iterações.',
+      'Regras para sortear os pesos iniciais com variância ajustada ao número de entradas. Evitam que sinais e gradientes desapareçam ou explodam já nos primeiros passos.',
   },
   {
     id: 'gl-backprop',
@@ -320,7 +320,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Deep Learning',
     weekId: 4,
     definition:
-      'Algoritmo que aplica a regra da cadeia de trás para frente no grafo computacional para calcular em uma única passada o gradiente da perda em relação a todos os pesos.',
+      'Algoritmo que aplica a regra da cadeia de trás para frente no grafo de contas. Assim, calcula numa única passada o gradiente da perda em relação a todos os pesos.',
   },
   {
     id: 'gl-early-stopping',
@@ -328,7 +328,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Deep Learning',
     weekId: 4,
     definition:
-      'Critério que interrompe o treino e recupera o melhor checkpoint quando a perda de validação para de melhorar por várias épocas seguidas.',
+      'Regra que interrompe o treino e restaura o melhor checkpoint salvo quando a perda de validação para de cair por várias épocas seguidas.',
   },
 
   // Semana 5 — CNNs, Visão Computacional & Transfer Learning
@@ -338,7 +338,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Deep Learning',
     weekId: 5,
     definition:
-      'Camadas que normalizam ativações intermediárias para estabilizar o treino. BatchNorm normaliza ao longo do lote; LayerNorm normaliza ao longo das features de cada exemplo.',
+      'Camadas que colocam as ativações intermediárias numa escala estável durante o treino. A BatchNorm normaliza ao longo do lote; a LayerNorm normaliza ao longo das colunas de cada exemplo.',
   },
   {
     id: 'gl-resnet',
@@ -346,15 +346,15 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Visão Computacional',
     weekId: 5,
     definition:
-      'Atalho que soma a entrada de um bloco à sua saída ($y = x + F(x)$), facilitando a otimização de redes muito profundas e o fluxo direto de gradientes.',
+      'Atalho que soma a entrada de um bloco direto na saída ($y = x + F(x)$). Isso deixa o gradiente passar sem enfraquecer e torna viável treinar redes muito profundas.',
   },
   {
     id: 'gl-conv2d',
-    term: 'Convolução 2D e Pooling',
+    term: 'Convolução 2D e pooling',
     category: 'Visão Computacional',
     weekId: 5,
     definition:
-      'A convolução desliza filtros pequenos com pesos compartilhados sobre uma imagem para extrair bordas e texturas; o pooling reduz a resolução espacial.',
+      'A convolução desliza filtros pequenos com pesos compartilhados pela imagem para achar bordas e texturas. O pooling resume regiões vizinhas para diminuir altura e largura.',
   },
   {
     id: 'gl-transfer-learning',
@@ -362,7 +362,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Visão Computacional',
     weekId: 5,
     definition:
-      'Reaproveitamento de um modelo pré-treinado em uma base grande, congelando ou ajustando finamente seus pesos para resolver uma tarefa nova com menos dados.',
+      'Reaproveita um modelo já treinado numa base grande para resolver uma tarefa nova com menos dados, congelando parte das camadas ou ajustando os pesos aos poucos.',
   },
   {
     id: 'gl-data-aug',
@@ -370,7 +370,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Visão Computacional',
     weekId: 5,
     definition:
-      'Aplicação de transformações válidas durante o treino (recorte, espelhamento, variação de brilho) para aumentar a diversidade aparente dos dados e reduzir overfitting.',
+      'Cria variações válidas das amostras durante o treino, como recorte, espelhamento e mudança de brilho. Ajuda o modelo a ver mais diversidade e a decorar menos.',
   },
   {
     id: 'gl-vit',
@@ -378,7 +378,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Visão Computacional',
     weekId: 5,
     definition:
-      'Arquitetura que recorta uma imagem em blocos quadrados (patches), projeta cada patch em um vetor e processa a sequência com blocos Transformer.',
+      'Arquitetura que corta a imagem em quadradinhos (patches), transforma cada pedaço num vetor e processa essa fila com blocos Transformer.',
   },
   {
     id: 'gl-iou-nms',
@@ -386,15 +386,15 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Visão Computacional',
     weekId: 5,
     definition:
-      'IoU (Intersection over Union) mede a sobreposição entre duas caixas delimitadoras; NMS (Non-Maximum Suppression) descarta detecções duplicadas do mesmo objeto.',
+      'IoU (Intersection over Union) mede quanto duas caixas delimitadoras se sobrepõem. NMS (Non-Maximum Suppression) descarta caixas duplicadas apontando para o mesmo objeto.',
   },
   {
     id: 'gl-unet-dice',
-    term: 'U-Net e Índice Dice',
+    term: 'U-Net e índice Dice',
     category: 'Visão Computacional',
     weekId: 5,
     definition:
-      'U-Net é uma arquitetura codificador-decodificador com atalhos espaciais para segmentação por pixel; Dice mede a sobreposição entre a máscara prevista e a real.',
+      'U-Net é uma arquitetura que reduz a imagem e depois a reconstrói usando atalhos espaciais para classificar pixel por pixel. O índice Dice mede quanto a máscara prevista coincide com a real.',
   },
 
   // Semana 6 — Sequências, Embeddings & NLP
@@ -404,7 +404,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'NLP & Sequências',
     weekId: 6,
     definition:
-      'Redes recorrentes que processam sequências passo a passo mantendo um estado oculto; a LSTM acrescenta portas (como entrada, esquecimento e saída) para reter dependências longas.',
+      'Redes recorrentes que leem sequências um passo por vez mantendo um resumo interno (estado oculto). A LSTM adiciona portas (entrada, esquecimento e saída) para guardar informações mais antigas.',
   },
   {
     id: 'gl-bpe',
@@ -412,7 +412,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'NLP & Sequências',
     weekId: 6,
     definition:
-      'Algoritmo de tokenização por subpalavras que mescla iterativamente os pares de símbolos adjacentes mais frequentes no corpus até atingir o tamanho desejado de vocabulário.',
+      'Algoritmo de tokenização por subpalavras que junta repetidamente os pares de símbolos vizinhos mais comuns no texto até atingir o tamanho de vocabulário escolhido.',
   },
   {
     id: 'gl-tfidf',
@@ -420,7 +420,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'NLP & Sequências',
     weekId: 6,
     definition:
-      'Peso clássico para textos que combina frequência do termo no documento (TF) com raridade na coleção inteira (IDF), destacando palavras mais informativas.',
+      'Pontuação clássica para busca em texto que multiplica a frequência da palavra no documento (TF) pela raridade dela na coleção inteira (IDF), dando peso maior a termos específicos.',
   },
 
   // Semana 7 — Transformers
@@ -430,7 +430,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Transformers',
     weekId: 7,
     definition:
-      'Mecanismo em que cada token gera consulta ($Q$), chave ($K$) e valor ($V$) para ponderar dinamicamente quais outros tokens da sequência são mais relevantes para seu contexto.',
+      'Cada token produz uma consulta ($Q$), uma chave ($K$) e um valor ($V$). Comparando $Q$ com as chaves $K$, o modelo decide quanto peso dar a cada outro token da sequência.',
   },
   {
     id: 'gl-mha',
@@ -438,7 +438,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Transformers',
     weekId: 7,
     definition:
-      'Executa várias cabeças de atenção em paralelo em subespaços menores, permitindo ao modelo capturar simultaneamente relações sintáticas, semânticas e posicionais.',
+      'Roda várias cabeças de atenção em paralelo em subespaços menores. Cada cabeça pode acompanhar um tipo de relação, como concordância, significado ou proximidade.',
   },
   {
     id: 'gl-mascara-causal',
@@ -446,7 +446,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Transformers',
     weekId: 7,
     definition:
-      'Matriz triangular aplicada antes da softmax que zera a atenção para tokens futuros, impedindo que modelos autoregressivos espiem a resposta durante o treino.',
+      'Matriz triangular aplicada antes da softmax que zera a atenção para tokens futuros. Impede que modelos autoregressivos espiem o que ainda devem prever no treino.',
   },
   {
     id: 'gl-rope',
@@ -454,7 +454,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Transformers',
     weekId: 7,
     definition:
-      'Codificação posicional que rotaciona pares de coordenadas de $Q$ e $K$ por ângulos proporcionais à posição, fazendo o produto escalar depender da distância relativa.',
+      'Codificação de posição que gira pares de coordenadas de $Q$ e $K$ por ângulos proporcionais ao índice do token. Com isso, o produto escalar passa a depender só da distância relativa.',
   },
   {
     id: 'gl-rmsnorm-swiglu',
@@ -462,7 +462,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Transformers',
     weekId: 7,
     definition:
-      'Blocos padrão de LLMs modernos: RMSNorm normaliza apenas pela raiz da média quadrática (sem subtrair média), e SwiGLU usa multiplicação com porta ativada por SiLU na FFN.',
+      'Peças comuns em LLMs atuais: RMSNorm normaliza só pela raiz da média dos quadrados (sem subtrair a média), e SwiGLU usa uma porta multiplicativa com ativação SiLU na camada feed-forward.',
   },
   {
     id: 'gl-moe',
@@ -470,7 +470,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Transformers',
     weekId: 7,
     definition:
-      'Arquitetura esparsa em que um roteador envia cada token apenas a um subconjunto de redes especialistas (top-$k$), aumentando a capacidade total sem multiplicar o custo por token.',
+      'Arquitetura em que um roteador encaminha cada token para apenas um subconjunto de redes especialistas (top-$k$). Aumenta o total de parâmetros sem multiplicar a conta feita por token.',
   },
   {
     id: 'gl-cross-attention',
@@ -478,7 +478,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Transformers',
     weekId: 7,
     definition:
-      'Atenção em que as consultas ($Q$) vêm de uma sequência (como o decodificador) e as chaves e valores ($K, V$) vêm de outra fonte (como o codificador de texto ou imagem).',
+      'Atenção entre duas fontes diferentes: as consultas ($Q$) vêm de uma sequência, como o decodificador, e as chaves e valores ($K, V$) vêm de outra, como um codificador de texto ou imagem.',
   },
 
   // Semana 8 — Inferência, Quantização & Escala
@@ -488,7 +488,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Inferência & Escala',
     weekId: 8,
     definition:
-      'Relações empíricas entre parâmetros, tokens de treino e perda final; mostram que, para um orçamento fixo de computação, modelo e volume de dados devem crescer juntos.',
+      'Relações medidas em experimentos entre número de parâmetros, tokens de treino e erro final. Mostram que, com um orçamento fixo de computação, o tamanho do modelo e a quantidade de dados devem crescer juntos.',
   },
   {
     id: 'gl-sampling',
@@ -496,7 +496,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Inferência & Escala',
     weekId: 8,
     definition:
-      'Controles de decodificação de LLMs: temperatura ajusta a nitidez da distribuição; top-$k$ restringe aos $k$ tokens mais prováveis; top-$p$ (nucleus) corta na massa acumulada $p$.',
+      'Controles usados para escolher o próximo token num LLM. A temperatura deixa a distribuição mais concentrada ou espalhada; top-$k$ mantém só os $k$ tokens mais prováveis; top-$p$ (nucleus) corta assim que a soma das probabilidades passa de $p$.',
   },
   {
     id: 'gl-kv-cache',
@@ -504,7 +504,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Inferência & Escala',
     weekId: 8,
     definition:
-      'Memória em GPU que guarda os vetores $K$ e $V$ dos tokens já processados para evitar recomputá-los a cada novo token gerado.',
+      'Área na memória da GPU que guarda os vetores $K$ e $V$ dos tokens já lidos para o modelo não recalcular tudo a cada palavra nova gerada.',
   },
   {
     id: 'gl-paged-attention',
@@ -512,7 +512,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Inferência & Escala',
     weekId: 8,
     definition:
-      'PagedAttention aloca o KV Cache em blocos não contíguos reduzindo fragmentação para menos de 4%; Continuous Batching insere e remove requisições a cada iteração de decodificação.',
+      'PagedAttention divide o KV Cache em blocos que não precisam ficar seguidos na memória, derrubando o desperdício para menos de 4%. Continuous Batching encaixa e libera pedidos a cada passo de geração.',
   },
   {
     id: 'gl-speculative',
@@ -520,7 +520,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Inferência & Escala',
     weekId: 8,
     definition:
-      'Acelera geração usando um modelo pequeno (rascunho) para propor vários tokens e o modelo grande para verificá-los em paralelo, preservando exatamente a distribuição original.',
+      'Acelera a geração colocando um modelo menor para sugerir vários tokens seguidos enquanto o modelo grande confere todos de uma vez. A saída preserva a mesma distribuição de probabilidades do modelo original.',
   },
   {
     id: 'gl-fp16-bf16',
@@ -528,7 +528,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Inferência & Escala',
     weekId: 8,
     definition:
-      'Formatos de ponto flutuante reduzidos para acelerar treino e inferência em GPUs. BF16 mantém o mesmo alcance numérico do FP32 com menos precisão decimal, evitando overflow frequente.',
+      'Formatos numéricos mais curtos para rodar treino e inferência mais rápido em GPU. O BF16 guarda o mesmo alcance de expoente do FP32, com menos casas decimais, o que evita estouros frequentes.',
   },
   {
     id: 'gl-quantizacao',
@@ -536,7 +536,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Inferência & Escala',
     weekId: 8,
     definition:
-      'Compressão de pesos (e às vezes ativações) de ponto flutuante para representações com menos bits, reduzindo uso de VRAM e largura de banda de memória.',
+      'Troca pesos em ponto flutuante (e às vezes ativações) por números com menos bits. Diminui o gasto de VRAM e a quantidade de dados movidos da memória a cada passo.',
   },
   {
     id: 'gl-ddp-fsdp',
@@ -544,7 +544,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Inferência & Escala',
     weekId: 8,
     definition:
-      'Estratégias de treino distribuído em múltiplas GPUs: DDP replica o modelo inteiro e sincroniza gradientes; FSDP e ZeRO particionam estados do otimizador, gradientes e pesos entre GPUs.',
+      'Formas de treinar um modelo em várias GPUs ao mesmo tempo. No DDP, cada GPU guarda uma cópia completa e soma os gradientes; FSDP e ZeRO repartem estados do otimizador, gradientes e pesos entre as placas.',
   },
 
   // Semana 9 — Alinhamento, RL & Raciocínio
@@ -554,15 +554,15 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Alinhamento & RL',
     weekId: 9,
     definition:
-      'Ajuste fino eficiente em parâmetros que congela os pesos base e treina apenas matrizes de posto baixo ($A$ e $B$). QLoRA aplica LoRA sobre o modelo base quantizado em 4 bits.',
+      'Técnicas de ajuste fino que congelam o modelo original e treinam só matrizes pequenas de posto baixo ($A$ e $B$). A QLoRA faz o mesmo em cima de um modelo base quantizado em 4 bits.',
   },
   {
     id: 'gl-mdp',
-    term: 'MDP (Processo de Decisão de Markov)',
+    term: 'MDP (processo de decisão de Markov)',
     category: 'Alinhamento & RL',
     weekId: 9,
     definition:
-      'Formulação matemática do aprendizado por reforço composta por estados, ações, transições, recompensas e fator de desconto $\\gamma$.',
+      'Modelo matemático do aprendizado por reforço formado por estados, ações, regras de transição, recompensas e um fator de desconto $\\gamma$ para ganhos futuros.',
   },
   {
     id: 'gl-bellman',
@@ -570,7 +570,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Alinhamento & RL',
     weekId: 9,
     definition:
-      'Relação recursiva que expressa o valor de um estado como a recompensa imediata somada ao valor descontado dos estados futuros alcançáveis.',
+      'Relação recursiva que define o valor de um estado como a recompensa imediata somada ao valor descontado dos próximos estados possíveis.',
   },
   {
     id: 'gl-ppo',
@@ -578,7 +578,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Alinhamento & RL',
     weekId: 9,
     definition:
-      'Algoritmo de aprendizado por reforço que limita (clip) o tamanho da atualização da política a cada passo para evitar colapsos de desempenho.',
+      'Algoritmo de aprendizado por reforço que trava o tamanho de cada mudança na política (clipping) para impedir que uma atualização brusca estrague o que o agente já aprendeu.',
   },
   {
     id: 'gl-rlhf-dpo',
@@ -586,7 +586,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Alinhamento & RL',
     weekId: 9,
     definition:
-      'RLHF treina um modelo de recompensa com preferências humanas e otimiza o LLM via RL; DPO otimiza diretamente a política sobre pares preferido/rejeitado sem treinar modelo de recompensa separado.',
+      'No RLHF, você treina um modelo de recompensa com preferências humanas e depois ajusta o LLM por reforço. No DPO, otimiza a política direto sobre pares de resposta preferida e rejeitada, sem treinar modelo de recompensa separado.',
   },
   {
     id: 'gl-grpo',
@@ -594,7 +594,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Alinhamento & RL',
     weekId: 9,
     definition:
-      'Método de RL que amostra várias respostas para o mesmo prompt e estima a vantagem relativa normalizando as recompensas dentro do grupo, dispensando rede crítica separada.',
+      'Algoritmo de reforço que gera várias respostas para o mesmo pedido e calcula a vantagem de cada uma comparando com a média e o desvio do grupo, dispensando uma rede crítica separada.',
   },
   {
     id: 'gl-reward-hacking',
@@ -602,7 +602,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Alinhamento & RL',
     weekId: 9,
     definition:
-      'Fenômeno em que o modelo explora brechas da função de recompensa para conseguir nota alta sem cumprir de fato a intenção da tarefa.',
+      'Acontece quando o modelo descobre um atalho na função de recompensa para tirar nota alta sem fazer o que realmente era esperado.',
   },
 
   // Semana 10 — Difusão, Flow Matching & Controle
@@ -612,7 +612,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Modelos Generativos',
     weekId: 10,
     definition:
-      'Autoencoder Variacional que aprende um espaço latente probabilístico maximizando o ELBO — equilíbrio entre reconstrução fiel e proximidade a uma distribuição normal padrão.',
+      'Autoencoder variacional que aprende um espaço latente probabilístico maximizando o ELBO, um termo que equilibra reconstruir bem o dado original e manter o espaço latente perto de uma distribuição normal padrão.',
   },
   {
     id: 'gl-difusao',
@@ -620,7 +620,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Modelos Generativos',
     weekId: 10,
     definition:
-      'Família generativa que aprende a reverter gradualmente a adição de ruído gaussiano; DDIM permite trajetórias determinísticas com muito menos passos de amostragem.',
+      'Família de modelos geradores que aprende a desfazer aos poucos a adição de ruído gaussiano. O DDIM segue trajetórias determinísticas e precisa de bem menos passos para gerar uma imagem.',
   },
   {
     id: 'gl-flow-matching',
@@ -628,7 +628,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Modelos Generativos',
     weekId: 10,
     definition:
-      'Treina uma rede para prever o campo de velocidade ao longo de caminhos retos entre ruído e dados, simplificando o treinamento e acelerando a geração por EDO.',
+      'Treina a rede para prever a direção e a velocidade ao longo de caminhos retos entre o ruído e o dado real. Simplifica o treino e acelera a geração ao resolver uma equação diferencial ordinária (EDO).',
   },
   {
     id: 'gl-cfg',
@@ -636,7 +636,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Modelos Generativos',
     weekId: 10,
     definition:
-      'Técnica que combina as previsões condicionada (com prompt) e incondicionada (sem prompt) para reforçar a fidelidade ao comando em troca de menor diversidade.',
+      'Mistura a previsão feita com o prompt e a previsão feita sem prompt para puxar a imagem na direção do texto pedido, trocando um pouco de variedade por mais obediência.',
   },
   {
     id: 'gl-fid-clipscore',
@@ -644,7 +644,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Modelos Generativos',
     weekId: 10,
     definition:
-      'FID compara a distribuição de imagens geradas com imagens reais no espaço de features; CLIPScore mede o alinhamento semântico entre a imagem gerada e o texto do prompt.',
+      'O FID compara a distribuição das imagens geradas com a de imagens reais num espaço de características. O CLIPScore mede o quanto a imagem gerada combina com o texto do pedido.',
   },
   {
     id: 'gl-controlnet',
@@ -652,25 +652,25 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Modelos Generativos',
     weekId: 10,
     definition:
-      'Ramo auxiliar conectado a modelos de difusão pré-treinados para impor controles espaciais precisos, como mapas de bordas, profundidade ou pose humana.',
+      'Ramo extra ligado a um modelo de difusão já treinado para obedecer a guias espaciais exatos, como contornos de borda, mapa de profundidade ou pose de uma pessoa.',
   },
 
   // Semana 11 — Áudio IA
   {
     id: 'gl-nyquist',
-    term: 'PCM e Teorema de Nyquist',
+    term: 'PCM e teorema de Nyquist',
     category: 'Áudio IA',
     weekId: 11,
     definition:
-      'PCM representa áudio como amostras periódicas de amplitude. Pelo teorema de Nyquist, a taxa de amostragem deve ser maior que o dobro da maior frequência do sinal para evitar aliasing.',
+      'PCM grava o som como uma fila de medições periódicas de amplitude. Pelo teorema de Nyquist, a taxa de amostragem precisa superar o dobro da frequência mais alta do sinal para não distorcer o áudio (aliasing).',
   },
   {
     id: 'gl-stft-mel',
-    term: 'STFT e Mel-Espectrograma',
+    term: 'STFT e mel-espectrograma',
     category: 'Áudio IA',
     weekId: 11,
     definition:
-      'A STFT calcula o espectro de frequências em janelas curtas ao longo do tempo; o Mel-espectrograma reagrupa essas frequências numa escala em que passos iguais soam perceptualmente iguais.',
+      'A STFT mede quais frequências aparecem em janelas curtas ao longo do tempo. O mel-espectrograma reagrupa essas frequências numa escala próxima de como o ouvido humano percebe intervalos de altura.',
   },
   {
     id: 'gl-ctc-wer',
@@ -678,7 +678,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Áudio IA',
     weekId: 11,
     definition:
-      'CTC é uma função de perda que alinha frames de áudio a sequências de texto sem marcação de tempo por letra; WER (Word Error Rate) mede a taxa de erros de palavras na transcrição.',
+      'CTC é uma função de perda que alinha quadros de áudio ao texto sem precisar marcar o instante exato de cada letra. WER (Word Error Rate) mede a fração de erros de palavras numa transcrição.',
   },
   {
     id: 'gl-rvq',
@@ -686,17 +686,17 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Áudio IA',
     weekId: 11,
     definition:
-      'Compressor neural que transforma ondas sonoras em tokens discretos; a Quantização Vetorial Residual (RVQ) quantiza em múltiplos estágios sucessivos o erro deixado pelo estágio anterior.',
+      'Compressor neural que transforma ondas sonoras em tokens discretos. Na quantização vetorial residual (RVQ), cada estágio seguinte codifica o erro que sobrou do estágio anterior.',
   },
 
   // Semana 12 — Multimodalidade, Agentes & Evals
   {
     id: 'gl-clip',
-    term: 'CLIP e Perda InfoNCE',
+    term: 'CLIP e perda InfoNCE',
     category: 'Multimodal',
     weekId: 12,
     definition:
-      'Treinamento contrastivo que aproxima no mesmo espaço vetorial pares corretos de imagem e texto enquanto afasta pares incorretos dentro do lote.',
+      'Treino contrastivo que coloca imagens e textos no mesmo espaço vetorial, aproximando pares que combinam e afastando pares errados dentro do lote.',
   },
   {
     id: 'gl-rrf',
@@ -704,7 +704,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'RAG & Agentes',
     weekId: 12,
     definition:
-      'Combina busca lexical exata (BM25) e busca vetorial semântica; o Reciprocal Rank Fusion (RRF) junta os rankings somando $\\frac{1}{k + \\text{posição}}$ sem precisar normalizar escalas.',
+      'Mistura busca exata por palavras (BM25) com busca vetorial por significado. O Reciprocal Rank Fusion (RRF) junta as listas somando $\\frac{1}{k + \\text{posição}}$, sem precisar colocar as pontuações na mesma escala.',
   },
   {
     id: 'gl-prompt-injection',
@@ -712,25 +712,25 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Segurança',
     weekId: 12,
     definition:
-      'Ataque em que instruções maliciosas escondidas em texto externo (documentos, páginas, descrições de ferramentas) tentam desviar o comportamento ou exfiltrar dados do modelo.',
+      'Ataque em que instruções escondidas em conteúdo externo (documentos, páginas da web ou descrições de ferramentas) tentam desviar o modelo ou vazar dados.',
   },
   {
     id: 'gl-passk-ece',
-    term: '`pass@k` e Calibração (ECE)',
+    term: '`pass@k` e calibração (ECE)',
     category: 'Avaliação',
     weekId: 12,
     definition:
-      '`pass@k` estima a probabilidade de pelo menos uma entre $k$ gerações passar nos testes; ECE (Expected Calibration Error) mede a diferença entre a confiança declarada e o acerto real.',
+      '`pass@k` estima a chance de pelo menos uma entre $k$ tentativas passar nos testes. ECE (Expected Calibration Error) mede a distância entre a confiança informada pelo modelo e a taxa real de acerto.',
   },
 
   // Semana 13 — Aplicações com LLMs
   {
     id: 'gl-context-engineering',
-    term: 'Engenharia de contexto e Few-shot',
+    term: 'Engenharia de contexto e few-shot',
     category: 'Aplicações LLM',
     weekId: 13,
     definition:
-      'Seleção, formatação e ordenação cuidadosa das instruções, exemplos (few-shot), histórico e documentos enviados na janela de contexto para maximizar precisão e controlar custo.',
+      'Escolha e organização das instruções, exemplos (few-shot), histórico e documentos enviados na janela de contexto para melhorar a resposta sem desperdiçar tokens.',
   },
   {
     id: 'gl-rag',
@@ -738,7 +738,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Aplicações LLM',
     weekId: 13,
     definition:
-      'Arquitetura que busca trechos relevantes numa base de documentos externa e os fornece ao LLM como evidência para gerar respostas fundamentadas e atualizáveis.',
+      'Busca trechos relevantes numa base externa e entrega esse material junto com a pergunta para o LLM responder com apoio em fontes que podem ser atualizadas sem retreinar o modelo.',
   },
   {
     id: 'gl-ir-metrics',
@@ -746,7 +746,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Aplicações LLM',
     weekId: 13,
     definition:
-      'Métricas de recuperação de informação: Recall@k mede a fração de documentos relevantes no topo $k$; MRR avalia quão cedo aparece o primeiro acerto; nDCG pondera relevância graduada pela posição.',
+      'Métricas para avaliar sistemas de busca: Recall@k mede quantos itens relevantes entraram no topo $k$; MRR olha quão cedo aparece o primeiro acerto; nDCG dá peso maior a itens muito relevantes no alto da lista.',
   },
   {
     id: 'gl-agente-mcp',
@@ -754,7 +754,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Aplicações LLM',
     weekId: 13,
     definition:
-      'Agente é um sistema em que um LLM decide em laço quais ferramentas chamar e analisa resultados até concluir um objetivo. MCP (Model Context Protocol) padroniza a conexão entre hosts/clientes e servidores de ferramentas.',
+      'Um agente usa um LLM num laço que escolhe ferramentas, lê os resultados e decide o próximo passo até terminar a tarefa. O MCP (Model Context Protocol) padroniza como clientes se ligam a servidores de ferramentas.',
   },
 
   // Semana 14 — Produção, Responsabilidade & Capstone
@@ -764,7 +764,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Produção',
     weekId: 14,
     definition:
-      'Conjunto de práticas para versionar dados, modelos e prompts, automatizar testes/evals em CI, empacotar APIs (como Docker) e monitorar sistemas de IA em produção.',
+      'Rotina de engenharia para versionar dados, modelos e prompts, rodar testes e evals automáticos em integração contínua, empacotar APIs (com Docker, por exemplo) e vigiar sistemas de IA em produção.',
   },
   {
     id: 'gl-drift',
@@ -772,15 +772,15 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Produção',
     weekId: 14,
     definition:
-      'Data drift é a mudança na distribuição das entradas ao longo do tempo; concept drift é a mudança na própria relação entre entradas e resposta correta.',
+      'Data drift ocorre quando o perfil dos dados de entrada muda com o tempo. Concept drift ocorre quando muda a própria relação entre as entradas e a resposta correta.',
   },
   {
     id: 'gl-observabilidade',
-    term: 'TTFT e Latência p95',
+    term: 'TTFT e latência p95',
     category: 'Produção',
     weekId: 14,
     definition:
-      'TTFT (Time To First Token) mede o tempo até o primeiro token aparecer ao usuário; latência p95 indica o tempo máximo cumprido por 95% das requisições.',
+      'TTFT (Time To First Token) mede quanto tempo leva até o primeiro token aparecer na tela. Latência p95 indica o tempo máximo cumprido por 95% das requisições.',
   },
   {
     id: 'gl-shap',
@@ -788,7 +788,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'IA Responsável',
     weekId: 14,
     definition:
-      'Métodos para explicar previsões de modelos. SHAP atribui a cada variável de entrada uma contribuição justa baseada em valores de Shapley da teoria dos jogos.',
+      'Formas de explicar por que um modelo deu certa previsão. O SHAP reparte a contribuição de cada variável de entrada usando os valores de Shapley da teoria dos jogos.',
   },
   {
     id: 'gl-lgpd-aiact',
@@ -796,6 +796,6 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'IA Responsável',
     weekId: 14,
     definition:
-      'LGPD (Brasil) regula o tratamento de dados pessoais; o AI Act (União Europeia) classifica sistemas de IA por risco; Red Teaming são testes adversariais estruturados para descobrir falhas e abusos antes do lançamento.',
+      'A LGPD regula o uso de dados pessoais no Brasil; o AI Act classifica sistemas de IA por nível de risco na União Europeia; Red Teaming reúne testes adversariais planejados para achar falhas e abusos antes do lançamento.',
   },
 ];

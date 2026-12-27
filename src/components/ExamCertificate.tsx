@@ -1,18 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  Award,
-  CheckCircle2,
-  XCircle,
-  Printer,
-  RotateCcw,
-  GraduationCap,
-  Lock,
-  Info,
-  ArrowRight,
-} from 'lucide-react';
+import { Printer } from 'lucide-react';
 import type { CapstoneCriterion, ExamQuestion, UserProgress, Week } from '../types/course';
 import { InlineMathText } from './MathText';
-import { getRankForXp } from '../hooks/useCourseProgress';
 import { buildOptionOrders } from '../hooks/useShuffledOptions';
 
 interface ExamCertificateProps {
@@ -60,7 +49,6 @@ export const ExamCertificate: React.FC<ExamCertificateProps> = ({
     onModeChange?.(cert ? 'certificate' : 'exam');
   };
 
-  // Shuffle option order per question on every attempt (A1)
   const optionOrders = useMemo(
     () =>
       buildOptionOrders(
@@ -77,9 +65,7 @@ export const ExamCertificate: React.FC<ExamCertificateProps> = ({
   );
   const scorePct = Math.round((correctCount / Math.max(1, questions.length)) * 100);
   const minCorrect = Math.ceil(questions.length * 0.75);
-  const rank = getRankForXp(progress.xp);
 
-  // Requirement checks for certificate issuance (A8)
   const validLessonIds = useMemo(
     () => new Set(weeks.flatMap((w) => w.lessons.map((l) => l.id))),
     [weeks]
@@ -118,7 +104,6 @@ export const ExamCertificate: React.FC<ExamCertificateProps> = ({
     ? new Date(progress.certificateIssuedAt).toLocaleDateString('pt-BR')
     : new Date().toLocaleDateString('pt-BR');
 
-  // Next uncompleted lesson helper
   const nextPendingLesson = useMemo(() => {
     for (const w of weeks) {
       for (const l of w.lessons) {
@@ -145,370 +130,352 @@ export const ExamCertificate: React.FC<ExamCertificateProps> = ({
   const totalWeeks = weeks.length;
 
   return (
-    <div className="space-y-6">
-      <div className="no-print flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <span className="text-xs font-mono uppercase tracking-widest text-emerald-400">
-            Avaliação Final & Certificação Autodeclarada
-          </span>
-          <h2 className="mt-1 text-2xl sm:text-3xl font-extrabold text-primary">
-            Exame Completo AXION IA ({questions.length} Questões)
-          </h2>
-          <p className="mt-1 text-sm text-secondary">
-            Cobre todas as {totalWeeks} semanas do curso. Nota mínima de aprovação: <strong>75%</strong> ({minCorrect} acertos). Distinção a partir de <strong>90%</strong>.
-          </p>
-        </div>
+    <div className="space-y-7">
+      <header className="no-print space-y-3">
+        <h1 className="m-0 text-[32px] sm:text-[40px] font-extrabold leading-[1.12] tracking-[-0.015em] text-[var(--tinta)]">
+          Prova final
+        </h1>
+        <p className="m-0 max-w-[68ch] text-[17px] leading-[1.6] text-[var(--grafite)]">
+          São {questions.length} questões sobre as {totalWeeks} semanas do curso. Para passar,
+          acerte pelo menos 75% ({minCorrect} questões). Quem faz 90% ou mais recebe aprovação com
+          distinção.
+        </p>
 
-        <div className="flex gap-2">
+        <div
+          className="flex flex-wrap gap-x-6 gap-y-2 border-b border-[var(--linha)] pt-2"
+          role="group"
+          aria-label="Modo da prova final"
+        >
           <button
             type="button"
             aria-pressed={!showCert}
             onClick={() => handleToggleMode(false)}
-            className={`rounded-xl px-4 py-2 text-xs font-bold border transition ${
+            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2.5 text-[16px] tabular-nums ${
               !showCert
-                ? 'bg-indigo-600 text-white border-indigo-500'
-                : 'bg-surface border-subtle text-secondary hover:text-primary'
+                ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
+                : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
             }`}
           >
-            Exame ({questions.length} Qs)
+            Prova final ({questions.length} questões)
           </button>
           <button
             type="button"
             aria-pressed={showCert}
             onClick={() => handleToggleMode(true)}
-            className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold border transition ${
+            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2.5 text-[16px] ${
               showCert
-                ? 'bg-emerald-600 text-white border-emerald-500'
-                : 'bg-surface border-subtle text-secondary hover:text-primary'
+                ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
+                : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
             }`}
           >
-            <Award className="h-4 w-4" /> Certificado
+            Certificado
           </button>
         </div>
-      </div>
+      </header>
 
       {showCert ? (
         canIssueCertificate ? (
-          <div className="space-y-4">
-            <div className="no-print rounded-2xl bg-indigo-500/10 border border-indigo-500/30 p-3.5 text-xs text-secondary flex items-start gap-2.5">
-              <Info className="h-4 w-4 text-indigo-400 shrink-0 mt-0.5" />
-              <span>
-                <strong>Certificado autodeclarado:</strong> este documento é gerado localmente no seu navegador com base no progresso salvo no dispositivo e <strong>não possui verificação externa nem credenciamento institucional</strong>.
-              </span>
-            </div>
+          <div className="space-y-6">
+            <p className="no-print m-0 max-w-[68ch] border-l-[3px] border-[var(--caneta)] pl-4 text-[16px] leading-[1.55] text-[var(--tinta)]">
+              <strong className="font-bold">Certificado autodeclarado:</strong> este documento é
+              gerado no seu navegador a partir do progresso salvo neste aparelho. Ele não tem
+              verificação externa nem credenciamento institucional.
+            </p>
 
-            <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface p-4 border border-subtle">
-              <div className="flex items-center gap-3 flex-1 min-w-[240px]">
+            <div className="no-print flex flex-wrap items-end justify-between gap-4 border-y border-[var(--linha)] py-4">
+              <div className="min-w-[240px] flex-1 max-w-md">
                 <label
                   htmlFor="certificate-learner-name"
-                  className="text-xs font-semibold text-secondary shrink-0"
+                  className="block text-[15px] font-semibold text-[var(--tinta)]"
                 >
-                  Nome no Certificado:
+                  Nome no certificado
                 </label>
                 <input
                   id="certificate-learner-name"
                   type="text"
                   value={progress.learnerName}
                   onChange={(e) => onSetLearnerName(e.target.value)}
-                  placeholder="Digite seu nome completo..."
-                  className="flex-1 rounded-xl bg-elevated border border-subtle px-3 py-2 text-sm text-primary focus:outline-none focus:border-indigo-500"
+                  placeholder="Digite seu nome completo"
+                  className="mt-1.5 w-full rounded-[4px] border border-[var(--linha-forte)] bg-[var(--papel)] px-3.5 py-2 text-[16px] text-[var(--tinta)] focus:border-[var(--caneta)]"
                 />
               </div>
+
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2.5 text-xs font-bold transition"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-[4px] border-0 bg-[var(--btn-primary-bg)] px-5 py-2.5 text-[16px] font-extrabold text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)]"
               >
-                <Printer className="h-4 w-4" /> Imprimir / Salvar PDF
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                Imprimir ou salvar em PDF
               </button>
             </div>
 
-            {/* Printable Certificate */}
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0c1020] via-[#11182c] to-[#0a131f] border-2 border-indigo-500/50 p-8 sm:p-14 text-center shadow-2xl">
-              <div className="pointer-events-none absolute inset-4 rounded-2xl border border-amber-400/25" />
-              <div className="relative space-y-6 max-w-2xl mx-auto">
-                <div className="inline-flex items-center gap-2 rounded-full bg-indigo-500/15 border border-indigo-400/35 px-4 py-1 text-xs font-mono uppercase tracking-widest text-indigo-300">
-                  <GraduationCap className="h-4 w-4 text-amber-400" />
-                  AXION IA · Certificado Autodeclarado de Conclusão
-                </div>
+            {/* Folha de certificado sóbria para leitura e impressão em uma página */}
+            <article className="certificado-folha mx-auto max-w-[860px] rounded-[4px] border-2 border-[#17463a] bg-[#ffffff] p-7 text-left text-[#1a2420] sm:p-12">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-[4px] border-[#b98a55] pb-4">
+                <span className="text-[22px] font-extrabold tracking-[-0.01em] text-[#17463a]">
+                  Axion IA
+                </span>
+                <span className="text-[15px] font-semibold text-[#55635c]">
+                  Certificado autodeclarado de conclusão
+                </span>
+              </div>
 
-                <div className="space-y-2">
-                  <p className="text-xs uppercase tracking-[0.25em] text-slate-400">
-                    Registro de conclusão autodeclarada de
-                  </p>
-                  <h3 className="font-editorial text-4xl sm:text-5xl italic text-white">
-                    {progress.learnerName.trim() || 'Estudante AXION IA'}
-                  </h3>
-                </div>
-
-                <p className="text-sm text-slate-300 leading-relaxed">
-                  concluiu a trilha de <strong>{totalWeeks} Semanas ({totalLessons} Aulas) em Inteligência Artificial</strong> na plataforma AXION IA — do nivelamento em Python e matemática até Machine Learning, Deep Learning, Transformers, Inferência, Alinhamento/RL, Difusão, Áudio IA, Aplicações com LLMs e Produção.
+              <div className="mt-7 space-y-4">
+                <p className="m-0 text-[16px] text-[#55635c]">
+                  Registro local de conclusão do curso aberto de Inteligência Artificial
                 </p>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 text-xs">
-                  <div className="rounded-xl bg-white/5 border border-white/10 p-3">
-                    <div className="text-slate-400">Exame Final</div>
-                    <div className="font-mono text-lg font-bold text-emerald-400">
-                      {progress.examBestScore}%
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-white/5 border border-white/10 p-3">
-                    <div className="text-slate-400">Aulas</div>
-                    <div className="font-mono text-lg font-bold text-indigo-300">
-                      {completedValidLessons}/{totalLessons}
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-white/5 border border-white/10 p-3">
-                    <div className="text-slate-400">Labs Python</div>
-                    <div className="font-mono text-lg font-bold text-cyan-300">
-                      {progress.passedPythonLabs.length}/{totalPythonLabs}
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-white/5 border border-white/10 p-3">
-                    <div className="text-slate-400">
-                      {hasCapstoneRubric ? 'Capstone' : 'Simuladores'}
-                    </div>
-                    <div className="font-mono text-lg font-bold text-amber-300">
-                      {hasCapstoneRubric
-                        ? `${capstoneTotalPoints}/100`
-                        : `${progress.validatedClusterVms.length}/${totalClusterVms}`}
-                    </div>
-                  </div>
-                </div>
+                <h2 className="m-0 text-[32px] sm:text-[42px] font-extrabold leading-[1.12] tracking-[-0.015em] text-[#1a2420] break-words">
+                  {progress.learnerName.trim() || 'Estudante Axion IA'}
+                </h2>
 
-                <div className="pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-400 font-mono">
-                  <span>Emitido em: {issuedDateFormatted}</span>
-                  <span>Patente: {rank.title}</span>
-                  <span>
-                    Status: {isDistinction ? 'APROVADO COM DISTINÇÃO' : 'APROVADO'}
-                  </span>
-                </div>
-
-                <p className="text-[11px] text-slate-400 pt-1">
-                  Documento autodeclarado gerado localmente pelo navegador do estudante, sem validação ou verificação por entidade externa.
+                <p className="m-0 max-w-[62ch] text-[17px] leading-[1.6] text-[#1a2420]">
+                  Concluiu as {totalWeeks} semanas ({totalLessons} aulas) do curso Axion IA, cobrindo
+                  Python e matemática básica, aprendizado de máquina, redes neurais, Transformers,
+                  inferência, alinhamento e aprendizado por reforço, modelos de difusão, áudio,
+                  aplicações com LLMs e produção.
                 </p>
               </div>
-            </div>
+
+              <dl className="m-0 mt-7 grid grid-cols-2 gap-4 border-y border-[#d5ded9] py-4 sm:grid-cols-4">
+                <div>
+                  <dt className="text-[15px] text-[#55635c]">Prova final</dt>
+                  <dd className="m-0 mt-0.5 text-[22px] font-extrabold tabular-nums text-[#17463a]">
+                    {progress.examBestScore}%
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[15px] text-[#55635c]">Aulas</dt>
+                  <dd className="m-0 mt-0.5 text-[22px] font-extrabold tabular-nums text-[#1a2420]">
+                    {completedValidLessons} de {totalLessons}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[15px] text-[#55635c]">Exercícios Python</dt>
+                  <dd className="m-0 mt-0.5 text-[22px] font-extrabold tabular-nums text-[#1a2420]">
+                    {progress.passedPythonLabs.length} de {totalPythonLabs}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[15px] text-[#55635c]">
+                    {hasCapstoneRubric ? 'Projeto final' : 'Simuladores'}
+                  </dt>
+                  <dd className="m-0 mt-0.5 text-[22px] font-extrabold tabular-nums text-[#1a2420]">
+                    {hasCapstoneRubric
+                      ? `${capstoneTotalPoints} de 100`
+                      : `${progress.validatedClusterVms.length} de ${totalClusterVms}`}
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="mt-6 flex flex-wrap items-baseline justify-between gap-4 text-[16px] text-[#1a2420]">
+                <span className="tabular-nums">Emitido em {issuedDateFormatted}</span>
+                <span className="font-bold text-[#17463a]">
+                  Resultado: {isDistinction ? 'Aprovado com distinção' : 'Aprovado'}
+                </span>
+              </div>
+
+              <p className="m-0 mt-6 border-t border-[#d5ded9] pt-4 text-[15px] leading-[1.5] text-[#55635c]">
+                Documento autodeclarado gerado localmente no navegador do estudante com base no
+                progresso salvo no dispositivo, sem validação ou verificação por entidade externa.
+              </p>
+            </article>
           </div>
         ) : (
-          /* Locked state: clearly explain every remaining requirement (A8) */
-          <div className="rounded-3xl bg-surface border border-amber-500/35 p-6 sm:p-8 space-y-6">
-            <div className="flex items-start gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500/15 border border-amber-500/35 text-amber-400">
-                <Lock className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-lg sm:text-xl font-extrabold text-primary">
-                  Certificado bloqueado — conclua os requisitos abaixo
-                </h3>
-                <p className="mt-1 text-xs sm:text-sm text-secondary">
-                  A emissão do certificado autodeclarado (nome + impressão/PDF) só é liberada após concluir todas as aulas, passar no exame final com pelo menos 75%{hasCapstoneRubric ? ' e autoavaliar o projeto capstone com soma ≥ 70 pontos' : ''}.
-                </p>
-              </div>
+          <div className="max-w-[68ch] space-y-6">
+            <div className="space-y-2">
+              <h2 className="m-0 text-[24px] font-extrabold leading-[1.2] text-[var(--tinta)]">
+                O que falta para liberar o certificado
+              </h2>
+              <p className="m-0 text-[17px] leading-[1.6] text-[var(--grafite)]">
+                O certificado autodeclarado fica disponível depois que você concluir todas as aulas,
+                passar na prova final com pelo menos 75%
+                {hasCapstoneRubric
+                  ? ' e autoavaliar o projeto final com 70 pontos ou mais'
+                  : ''}
+                .
+              </p>
             </div>
 
-            <div className="space-y-3">
-              {/* Req 1: All lessons */}
-              <div
-                className={`rounded-2xl p-4 border flex flex-wrap items-center justify-between gap-3 ${
-                  lessonsOk
-                    ? 'bg-emerald-500/10 border-emerald-500/35'
-                    : 'bg-elevated border-subtle'
-                }`}
-              >
-                <div className="flex items-start gap-3">
-                  {lessonsOk ? (
-                    <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
-                  ) : (
-                    <XCircle className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
-                  )}
-                  <div>
-                    <div className="text-sm font-bold text-primary">
-                      1. Concluir todas as aulas ({completedValidLessons}/{totalLessons})
-                    </div>
-                    <div className="text-xs text-secondary mt-0.5">
-                      {lessonsOk
-                        ? 'Todas as aulas do curso foram concluídas.'
-                        : `Faltam ${Math.max(0, totalLessons - completedValidLessons)} aula(s) para concluir.`}
-                    </div>
+            <ol className="m-0 list-none divide-y divide-[var(--linha)] border-y border-[var(--linha)] p-0">
+              <li className="flex flex-wrap items-baseline justify-between gap-4 py-5">
+                <div className="min-w-0 space-y-1">
+                  <div className="text-[18px] font-bold text-[var(--tinta)] tabular-nums">
+                    1. Concluir todas as aulas ({completedValidLessons} de {totalLessons})
                   </div>
+                  <p className="m-0 text-[16px] text-[var(--grafite)]">
+                    {lessonsOk ? (
+                      <span className="font-semibold text-[var(--ok-text)]">
+                        Todas as aulas concluídas ✓
+                      </span>
+                    ) : (
+                      `Faltam ${Math.max(0, totalLessons - completedValidLessons)} aula(s).`
+                    )}
+                  </p>
                 </div>
                 {!lessonsOk && nextPendingLesson && (
                   <button
                     type="button"
                     onClick={() => onOpenWeek(nextPendingLesson.weekId, nextPendingLesson.lessonId)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 text-xs font-bold transition"
+                    className="cursor-pointer rounded-[4px] border border-[var(--linha-forte)] bg-transparent px-4 py-2 text-[15px] font-semibold text-[var(--tinta)] hover:border-[var(--caneta)]"
                   >
-                    Ir para Aula {nextPendingLesson.number} <ArrowRight className="h-3.5 w-3.5" />
+                    Ir para a aula {nextPendingLesson.number}
                   </button>
                 )}
-              </div>
+              </li>
 
-              {/* Req 2: Exam >= 75% */}
-              <div
-                className={`rounded-2xl p-4 border flex flex-wrap items-center justify-between gap-3 ${
-                  examOk
-                    ? 'bg-emerald-500/10 border-emerald-500/35'
-                    : 'bg-elevated border-subtle'
-                }`}
-              >
-                <div className="flex items-start gap-3">
-                  {examOk ? (
-                    <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
-                  ) : (
-                    <XCircle className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
-                  )}
-                  <div>
-                    <div className="text-sm font-bold text-primary">
-                      2. Aprovação no Exame Final (≥ 75%)
-                    </div>
-                    <div className="text-xs text-secondary mt-0.5">
-                      {examOk
-                        ? `Melhor nota registrada: ${progress.examBestScore}% (${isDistinction ? 'com distinção' : 'aprovado'}).`
-                        : progress.examBestScore !== null
-                        ? `Melhor nota atual: ${progress.examBestScore}%. Você precisa de pelo menos 75% (${minCorrect} acertos).`
-                        : `Ainda não realizado. Você precisa de pelo menos 75% (${minCorrect} de ${questions.length} acertos).`}
-                    </div>
+              <li className="flex flex-wrap items-baseline justify-between gap-4 py-5">
+                <div className="min-w-0 space-y-1">
+                  <div className="text-[18px] font-bold text-[var(--tinta)]">
+                    2. Passar na prova final (mínimo de 75%)
                   </div>
+                  <p className="m-0 text-[16px] text-[var(--grafite)]">
+                    {examOk ? (
+                      <span className="font-semibold text-[var(--ok-text)]">
+                        Melhor nota: {progress.examBestScore}% (
+                        {isDistinction ? 'com distinção' : 'aprovado'}) ✓
+                      </span>
+                    ) : progress.examBestScore !== null ? (
+                      `Melhor nota atual: ${progress.examBestScore}%. Você precisa de pelo menos 75% (${minCorrect} acertos).`
+                    ) : (
+                      `Ainda não realizada. Você precisa acertar pelo menos ${minCorrect} de ${questions.length} questões.`
+                    )}
+                  </p>
                 </div>
                 {!examOk && (
                   <button
                     type="button"
                     onClick={() => handleToggleMode(false)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 text-xs font-bold transition"
+                    className="cursor-pointer rounded-[4px] border-0 bg-[var(--btn-primary-bg)] px-4 py-2 text-[15px] font-extrabold text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)]"
                   >
-                    Fazer Exame <ArrowRight className="h-3.5 w-3.5" />
+                    Fazer a prova final
                   </button>
                 )}
-              </div>
+              </li>
 
-              {/* Req 3: Capstone rubric (only when capstoneRubric has items) */}
               {hasCapstoneRubric && (
-                <div
-                  className={`rounded-2xl p-4 border flex flex-wrap items-center justify-between gap-3 ${
-                    capstoneOk
-                      ? 'bg-emerald-500/10 border-emerald-500/35'
-                      : 'bg-elevated border-subtle'
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    {capstoneOk ? (
-                      <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
-                    ) : (
-                      <XCircle className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
-                    )}
-                    <div>
-                      <div className="text-sm font-bold text-primary">
-                        3. Capstone autoavaliado na Semana 14 (todos os critérios e soma ≥ 70)
-                      </div>
-                      <div className="text-xs text-secondary mt-0.5">
-                        {capstoneOk
-                          ? `Autoavaliação concluída com ${capstoneTotalPoints}/100 pontos.`
-                          : `Critérios avaliados: ${capstoneEvaluatedCount}/${capstoneRubric.length} · Soma atual: ${capstoneTotalPoints} pontos (mínimo 70).`}
-                      </div>
+                <li className="flex flex-wrap items-baseline justify-between gap-4 py-5">
+                  <div className="min-w-0 space-y-1">
+                    <div className="text-[18px] font-bold text-[var(--tinta)]">
+                      3. Autoavaliar o projeto final na semana 14
                     </div>
+                    <p className="m-0 text-[16px] text-[var(--grafite)] tabular-nums">
+                      {capstoneOk ? (
+                        <span className="font-semibold text-[var(--ok-text)]">
+                          Autoavaliação concluída com {capstoneTotalPoints} de 100 pontos ✓
+                        </span>
+                      ) : (
+                        `Critérios avaliados: ${capstoneEvaluatedCount} de ${capstoneRubric.length}. Soma atual: ${capstoneTotalPoints} pontos (mínimo 70).`
+                      )}
+                    </p>
                   </div>
                   {!capstoneOk && (
                     <button
                       type="button"
                       onClick={() => onOpenWeek(14)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 text-xs font-bold transition"
+                      className="cursor-pointer rounded-[4px] border border-[var(--linha-forte)] bg-transparent px-4 py-2 text-[15px] font-semibold text-[var(--tinta)] hover:border-[var(--caneta)]"
                     >
-                      Abrir Semana 14 <ArrowRight className="h-3.5 w-3.5" />
+                      Abrir semana 14
                     </button>
                   )}
-                </div>
+                </li>
               )}
-            </div>
+            </ol>
 
-            <div className="rounded-xl bg-elevated/80 border border-subtle p-3.5 text-xs text-muted flex items-start gap-2">
-              <Info className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />
-              <span>
-                Nota de transparência: quando desbloqueado, o certificado do AXION IA é autodeclarado e gerado localmente no seu navegador, sem verificação externa.
-              </span>
-            </div>
+            <p className="m-0 border-l-[3px] border-[var(--linha-forte)] pl-4 text-[15px] leading-[1.55] text-[var(--grafite)]">
+              Aviso: quando liberado, o certificado do Axion IA é autodeclarado e gerado localmente
+              no seu navegador, sem verificação externa.
+            </p>
           </div>
         )
       ) : (
-        <div className="space-y-5">
+        <div className="max-w-[68ch] space-y-6">
           {submitted && (
             <div
               role="status"
               aria-live="polite"
-              className={`rounded-3xl p-6 border flex flex-wrap items-center justify-between gap-4 ${
-                scorePct >= 75
-                  ? 'bg-emerald-500/15 border-emerald-500/40'
-                  : 'bg-amber-500/15 border-amber-500/40'
+              className={`space-y-3 border-l-[3px] pl-4 py-1 ${
+                scorePct >= 75 ? 'border-[var(--acerto-borda)]' : 'border-[var(--corretor)]'
               }`}
             >
-              <div>
-                <div className="text-lg font-extrabold text-primary">
-                  {scorePct >= 90
-                    ? `Aprovado com distinção! ${scorePct}% (${correctCount}/${questions.length})`
-                    : scorePct >= 75
-                    ? `Aprovado no exame! ${scorePct}% (${correctCount}/${questions.length})`
-                    : `Você fez ${scorePct}% (${correctCount}/${questions.length}). Revise as explicações abaixo e tente novamente.`}
-                </div>
-                <p className="text-xs text-secondary mt-1">
-                  {scorePct >= 75
-                    ? canIssueCertificate
-                      ? 'Todos os requisitos foram cumpridos — seu certificado autodeclarado já está disponível!'
-                      : 'Requisito do exame cumprido! Verifique na aba Certificado o que ainda falta para emitir.'
-                    : `Você precisa de pelo menos 75% (${minCorrect} acertos de ${questions.length}) para aprovação no exame.`}
-                </p>
+              <div className="text-[20px] font-extrabold leading-[1.3] text-[var(--tinta)] tabular-nums">
+                {scorePct >= 90
+                  ? `Aprovado com distinção: ${scorePct}% (${correctCount} de ${questions.length} acertos).`
+                  : scorePct >= 75
+                  ? `Aprovado na prova final: ${scorePct}% (${correctCount} de ${questions.length} acertos).`
+                  : `Você acertou ${correctCount} de ${questions.length} (${scorePct}%).`}
               </div>
-              <div className="flex gap-2">
+              <p className="m-0 text-[16px] leading-[1.55] text-[var(--grafite)]">
+                {scorePct >= 75
+                  ? canIssueCertificate
+                    ? 'Todos os requisitos foram cumpridos. Seu certificado autodeclarado já pode ser emitido.'
+                    : 'Você atingiu a nota da prova final. Abra a aba Certificado para ver os demais requisitos.'
+                  : `Você precisa de pelo menos 75% (${minCorrect} de ${questions.length} acertos). Revise as explicações abaixo e tente de novo.`}
+              </p>
+              <div className="flex flex-wrap gap-3 pt-1">
                 {scorePct >= 75 && (
                   <button
                     type="button"
                     onClick={() => handleToggleMode(true)}
-                    className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 text-xs font-bold"
+                    className="cursor-pointer rounded-[4px] border-0 bg-[var(--btn-primary-bg)] px-5 py-2.5 text-[16px] font-extrabold text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)]"
                   >
-                    Ver Certificado
+                    Ver certificado
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={handleRestart}
-                  className="flex items-center gap-1.5 rounded-xl bg-surface hover:bg-elevated px-4 py-2.5 text-xs font-bold text-primary border border-subtle"
+                  className="cursor-pointer rounded-[4px] border border-[var(--linha-forte)] bg-transparent px-4 py-2.5 text-[16px] font-semibold text-[var(--tinta)] hover:border-[var(--caneta)]"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" /> Refazer Exame (Nova Ordem)
+                  Refazer prova com outra ordem
                 </button>
               </div>
             </div>
           )}
 
-          <div className="space-y-4">
+          <div className="divide-y divide-[var(--linha)] border-t border-[var(--linha)]">
             {questions.map((q, idx) => {
               const chosenOrigIdx = answers[q.id];
               const order = optionOrders[q.id] ?? q.options.map((_, i) => i);
               return (
-                <div key={q.id} className="rounded-2xl bg-surface border border-subtle p-5 space-y-3">
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-                    <span className="text-indigo-400">
-                      Questão {idx + 1} · Semana {q.weekId} · <InlineMathText text={q.topic} />
-                    </span>
-                    <span className="text-muted shrink-0">{q.difficulty}</span>
-                  </div>
-                  <div className="text-sm font-semibold text-primary leading-relaxed">
+                <section key={q.id} className="space-y-3 py-7">
+                  <p className="m-0 text-[15px] text-[var(--grafite)] tabular-nums">
+                    Questão {idx + 1}, semana {q.weekId}, <InlineMathText text={q.topic} /> (
+                    {q.difficulty.toLowerCase()})
+                  </p>
+                  <p className="m-0 text-[18px] font-semibold leading-[1.55] text-[var(--tinta)]">
                     <InlineMathText text={q.question} />
-                  </div>
-                  <div className="grid gap-2" role="group" aria-label={`Alternativas da questão ${idx + 1}`}>
+                  </p>
+
+                  <div
+                    className="space-y-2"
+                    role="group"
+                    aria-label={`Alternativas da questão ${idx + 1}`}
+                  >
                     {order.map((origIdx) => {
                       const opt = q.options[origIdx];
                       const isChosen = chosenOrigIdx === origIdx;
                       const isCorrect = origIdx === q.correctIndex;
-                      let cls = 'bg-elevated border-subtle text-secondary hover:text-primary';
+
+                      let cls =
+                        'border border-[var(--linha-forte)] bg-transparent text-[var(--tinta)] hover:border-[var(--caneta)]';
                       if (submitted) {
-                        if (isCorrect)
+                        if (isCorrect) {
                           cls =
-                            'bg-emerald-500/15 border-emerald-500 text-emerald-300 font-semibold';
-                        else if (isChosen && !isCorrect)
-                          cls = 'bg-rose-500/15 border-rose-500 text-rose-300';
+                            'border-2 border-[var(--acerto-borda)] bg-[var(--acerto-bg)] font-semibold text-[var(--tinta)]';
+                        } else if (isChosen && !isCorrect) {
+                          cls =
+                            'border-2 border-[var(--corretor)] bg-[var(--erro-bg)] text-[var(--tinta)]';
+                        } else {
+                          cls =
+                            'border border-[var(--linha)] bg-transparent text-[var(--grafite)]';
+                        }
                       } else if (isChosen) {
                         cls =
-                          'bg-indigo-600/20 border-indigo-500 text-indigo-300 font-semibold';
+                          'border-2 border-[var(--caneta)] bg-[var(--papel-suave)] font-semibold text-[var(--tinta)]';
                       }
+
                       return (
                         <button
                           type="button"
@@ -518,50 +485,58 @@ export const ExamCertificate: React.FC<ExamCertificateProps> = ({
                           onClick={() =>
                             setAnswers((prev) => ({ ...prev, [q.id]: origIdx }))
                           }
-                          className={`text-left rounded-xl px-4 py-2.5 text-xs border transition flex items-center justify-between gap-2 ${cls}`}
+                          className={`flex w-full cursor-pointer items-baseline justify-between gap-3 rounded-[4px] px-4 py-3 text-left text-[17px] leading-[1.5] disabled:cursor-default ${cls}`}
                         >
                           <span>
                             <InlineMathText text={opt} />
                           </span>
                           {submitted && isCorrect && (
-                            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                            <span
+                              className="shrink-0 font-bold text-[var(--ok-text)]"
+                              aria-label="Alternativa correta"
+                            >
+                              ✓
+                            </span>
                           )}
                           {submitted && isChosen && !isCorrect && (
-                            <XCircle className="h-4 w-4 shrink-0 text-rose-400" />
+                            <span
+                              className="shrink-0 font-bold text-[var(--corretor)]"
+                              aria-label="Alternativa incorreta"
+                            >
+                              ✗
+                            </span>
                           )}
                         </button>
                       );
                     })}
                   </div>
+
                   {submitted && (
-                    <div
-                      className="rounded-xl bg-elevated p-3.5 border border-subtle text-xs text-secondary"
+                    <p
+                      className="m-0 mt-2 border-l-[3px] border-[var(--linha-forte)] pl-4 text-[16px] leading-[1.55] text-[var(--grafite)]"
                       aria-live="polite"
                     >
-                      <strong className="text-cyan-400">Explicação:</strong>{' '}
+                      <strong className="font-bold text-[var(--tinta)]">Explicação:</strong>{' '}
                       <InlineMathText text={q.explanation} />
-                    </div>
+                    </p>
                   )}
-                </div>
+                </section>
               );
             })}
           </div>
 
           {!submitted && (
-            <div className="sticky bottom-4 flex items-center justify-between gap-4 rounded-2xl bg-surface/95 backdrop-blur border border-indigo-500/40 p-4 shadow-2xl">
-              <div className="text-xs text-secondary">
-                Respondidas:{' '}
-                <strong className="text-primary font-mono">
-                  {answeredCount}/{questions.length}
-                </strong>
+            <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-4 border-t-2 border-[var(--linha-forte)] bg-[var(--papel)] py-4">
+              <div className="text-[16px] text-[var(--tinta)] tabular-nums">
+                Respondidas: <strong>{answeredCount}</strong> de {questions.length}
               </div>
               <button
                 type="button"
                 onClick={handleSubmit}
                 disabled={answeredCount < questions.length}
-                className="rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white px-6 py-2.5 text-sm font-bold transition"
+                className="cursor-pointer rounded-[4px] border-0 bg-[var(--btn-primary-bg)] px-6 py-2.5 text-[16px] font-extrabold text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45"
               >
-                Finalizar e Corrigir Exame
+                Finalizar prova
               </button>
             </div>
           )}

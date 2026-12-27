@@ -1,13 +1,4 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
-import {
-  TrendingDown,
-  Network,
-  Eye,
-  AudioWaveform,
-  Wand2,
-  Cpu,
-  Loader2,
-} from 'lucide-react';
 import type { PlaygroundId } from '../types/course';
 
 const MathGradientPlayground = lazy(() =>
@@ -49,15 +40,13 @@ const PLAYGROUND_LIST: {
   id: PlaygroundId;
   title: string;
   weeks: string;
-  icon: React.ComponentType<{ className?: string }>;
-  accent: string;
 }[] = [
-  { id: 'math-gradient', title: 'Matrizes & Gradientes', weeks: 'Sem 1–3', icon: TrendingDown, accent: 'text-indigo-400' },
-  { id: 'neural-net', title: 'MLP Treinando ao Vivo', weeks: 'Sem 4–5', icon: Network, accent: 'text-violet-400' },
-  { id: 'transformer-xray', title: 'Transformer & BPE', weeks: 'Sem 6–7', icon: Eye, accent: 'text-cyan-400' },
-  { id: 'scaling-kv', title: 'GPU, KV Cache & Scaling', weeks: 'Sem 8–9', icon: Cpu, accent: 'text-emerald-400' },
-  { id: 'diffusion-flow', title: 'Difusão & Flow Matching', weeks: 'Sem 10', icon: Wand2, accent: 'text-rose-400' },
-  { id: 'audio-studio', title: 'Estúdio de Áudio IA', weeks: 'Sem 11', icon: AudioWaveform, accent: 'text-amber-400' },
+  { id: 'math-gradient', title: 'Matrizes e gradientes', weeks: 'Semanas 1–3' },
+  { id: 'neural-net', title: 'Rede neural ao vivo', weeks: 'Semanas 4–5' },
+  { id: 'transformer-xray', title: 'Atenção e tokens', weeks: 'Semanas 6–7' },
+  { id: 'scaling-kv', title: 'Memória de GPU e escala', weeks: 'Semanas 8–9' },
+  { id: 'diffusion-flow', title: 'Difusão e Flow Matching', weeks: 'Semana 10' },
+  { id: 'audio-studio', title: 'Áudio e espectro', weeks: 'Semana 11' },
 ];
 
 export const PlaygroundsHub: React.FC<PlaygroundsHubProps> = ({
@@ -81,22 +70,23 @@ export const PlaygroundsHub: React.FC<PlaygroundsHubProps> = ({
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <span className="text-xs font-mono uppercase tracking-widest text-indigo-400">
-          Experimentação Visual com Matemática Real
-        </span>
-        <h2 className="mt-1 text-2xl sm:text-3xl font-extrabold text-primary">
-          Playgrounds Interativos de IA ({PLAYGROUND_LIST.length})
-        </h2>
-        <p className="mt-1 text-sm text-secondary max-w-2xl">
-          Todos os simuladores abaixo rodam cálculos em tempo real no navegador — incluindo treinamento ao vivo de redes neurais e síntese de áudio audível via Web Audio API.
+    <div className="space-y-7">
+      <header className="space-y-3">
+        <h1 className="m-0 text-[32px] sm:text-[40px] font-extrabold leading-[1.12] tracking-[-0.015em] text-[var(--tinta)]">
+          Simuladores
+        </h1>
+        <p className="m-0 max-w-[68ch] text-[17px] leading-[1.6] text-[var(--grafite)]">
+          Experimente as contas do curso no navegador, com treino de rede neural ao vivo, mapa de
+          atenção e som gerado pela Web Audio API.
         </p>
-      </div>
+      </header>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+      <div
+        className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"
+        role="group"
+        aria-label="Escolher simulador"
+      >
         {PLAYGROUND_LIST.map((pg) => {
-          const Icon = pg.icon;
           const isSelected = active === pg.id;
           return (
             <button
@@ -104,28 +94,24 @@ export const PlaygroundsHub: React.FC<PlaygroundsHubProps> = ({
               key={pg.id}
               aria-pressed={isSelected}
               onClick={() => handleSelect(pg.id)}
-              className={`rounded-2xl p-3 text-left border transition ${
+              className={`cursor-pointer rounded-[4px] px-4 py-3 text-left ${
                 isSelected
-                  ? 'bg-indigo-600/15 border-indigo-500 ring-1 ring-indigo-500/40'
-                  : 'bg-surface border-subtle hover:border-strong'
+                  ? 'border-2 border-[var(--caneta)] bg-[var(--papel-suave)] text-[var(--tinta)]'
+                  : 'border border-[var(--linha-forte)] bg-transparent text-[var(--tinta)] hover:border-[var(--caneta)]'
               }`}
             >
-              <div className="flex items-center justify-between">
-                <Icon className={`h-4 w-4 ${pg.accent}`} />
-                <span className="text-[10px] font-mono text-muted">{pg.weeks}</span>
-              </div>
-              <div className="mt-2 text-xs font-bold text-primary leading-snug">{pg.title}</div>
+              <div className="text-[16px] font-bold leading-[1.3]">{pg.title}</div>
+              <div className="mt-0.5 text-[15px] text-[var(--grafite)]">{pg.weeks}</div>
             </button>
           );
         })}
       </div>
 
-      <div className="rounded-3xl bg-elevated/40 p-4 sm:p-6 border border-subtle">
+      <div className="border-t border-[var(--linha)] pt-7">
         <Suspense
           fallback={
-            <div className="py-16 flex items-center justify-center gap-2 text-sm text-secondary">
-              <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
-              <span>Carregando playground interativo...</span>
+            <div className="py-12 text-[17px] text-[var(--grafite)]" role="status" aria-live="polite">
+              Carregando simulador...
             </div>
           }
         >

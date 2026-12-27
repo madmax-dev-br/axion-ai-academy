@@ -1,17 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Play,
-  CheckCircle2,
-  XCircle,
-  RotateCcw,
-  Lightbulb,
-  Terminal,
-  Cpu,
-  RefreshCw,
-  Code2,
-  Sparkles,
-  Award,
-} from 'lucide-react';
 import type { PythonLab } from '../types/course';
 import { usePyodideVm, type RunResult } from '../vm/usePyodideVm';
 import { MathFormula, InlineMathText } from './MathText';
@@ -62,8 +49,8 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
 
   if (!currentLab) {
     return (
-      <div className="rounded-2xl bg-surface p-8 text-center text-sm text-secondary border border-subtle">
-        Nenhum laboratório Python disponível.
+      <div className="py-8 text-[17px] text-[var(--grafite)]">
+        Nenhum exercício em Python disponível.
       </div>
     );
   }
@@ -128,79 +115,49 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
 
   const isBusy = vm.status === 'booting' || vm.status === 'running';
   const isPassed = passedLabs.includes(currentLab.id);
-  const hasDraft = savedCodeDrafts?.[currentLab.id] !== undefined && savedCodeDrafts[currentLab.id] !== currentLab.starterCode;
+  const hasDraft =
+    savedCodeDrafts?.[currentLab.id] !== undefined &&
+    savedCodeDrafts[currentLab.id] !== currentLab.starterCode;
+
+  const displayedError = execError || (vm.status === 'error' ? vm.statusMessage : null);
 
   return (
-    <div className="space-y-5">
-      {/* VM Status Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface p-4 border border-subtle">
-        <div className="flex items-center gap-3">
-          <div
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
-              vm.status === 'ready'
-                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
-                : vm.status === 'error'
-                ? 'bg-rose-500/15 border-rose-500/40 text-rose-400'
-                : 'bg-indigo-500/15 border-indigo-500/40 text-indigo-400'
-            }`}
-          >
-            <Cpu className={`h-5 w-5 ${isBusy ? 'animate-spin' : ''}`} />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-bold text-primary">
-                Python 3.12 Real no Navegador (Pyodide WebAssembly)
-              </span>
-              <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                  vm.status === 'ready'
-                    ? 'bg-emerald-500/20 text-emerald-400'
-                    : vm.status === 'booting' || vm.status === 'running'
-                    ? 'bg-amber-500/20 text-amber-300'
-                    : vm.status === 'error'
-                    ? 'bg-rose-500/20 text-rose-400'
-                    : 'bg-slate-500/20 text-secondary'
-                }`}
-              >
-                {vm.status === 'ready'
-                  ? 'ONLINE'
-                  : vm.status === 'booting'
-                  ? 'BOOTING'
-                  : vm.status === 'running'
-                  ? 'EXECUTANDO'
-                  : vm.status === 'error'
-                  ? 'ERRO'
-                  : 'STANDBY'}
-              </span>
-            </div>
-            <p className={`text-xs ${vm.status === 'error' ? 'text-rose-300 font-medium' : 'text-secondary'}`}>
-              {vm.statusMessage}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
+    <div className="space-y-6">
+      {/* Estado do Python no navegador */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-[var(--linha)] py-3">
+        <p
+          className={`m-0 text-[15px] leading-[1.5] ${
+            vm.status === 'error'
+              ? 'font-semibold text-[var(--corretor)]'
+              : 'text-[var(--grafite)]'
+          }`}
+        >
+          <strong className="font-bold text-[var(--tinta)]">Python 3.12 (Pyodide):</strong>{' '}
+          {vm.statusMessage}
+        </p>
+
+        <div className="flex flex-wrap items-center gap-2">
           {(vm.status === 'idle' || (vm.status === 'error' && !vm.isBooted)) && (
             <button
               type="button"
               onClick={handleBoot}
-              className="rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 text-xs font-semibold transition"
+              className="cursor-pointer rounded-[4px] border border-[var(--linha-forte)] bg-transparent px-3.5 py-1.5 text-[15px] font-semibold text-[var(--tinta)] hover:border-[var(--caneta)]"
             >
-              {vm.status === 'error' ? 'Tentar novamente' : 'Pré-carregar Python'}
+              {vm.status === 'error' ? 'Tentar novamente' : 'Carregar Python agora'}
             </button>
           )}
           <button
             type="button"
             onClick={vm.restartVm}
-            className="flex items-center gap-1.5 rounded-xl bg-elevated hover:bg-subtle px-3 py-2 text-xs font-semibold text-secondary border border-subtle transition"
-            title="Reiniciar ambiente Python"
+            className="cursor-pointer rounded-[4px] border border-[var(--linha-forte)] bg-transparent px-3.5 py-1.5 text-[15px] font-semibold text-[var(--tinta)] hover:border-[var(--caneta)]"
           >
-            <RefreshCw className="h-3.5 w-3.5" /> Reiniciar
+            Reiniciar ambiente
           </button>
         </div>
       </div>
 
-      {/* Week Lab Selector Pills */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      {/* Seletor de exercício por semana */}
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Escolher exercício por semana">
         {labs.map((lab) => {
           const done = passedLabs.includes(lab.id);
           const active = lab.id === currentLab.id;
@@ -210,241 +167,236 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
               key={lab.id}
               aria-pressed={active}
               onClick={() => handleSelectLab(lab.id)}
-              className={`shrink-0 flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold border transition ${
+              className={`cursor-pointer rounded-[4px] px-3 py-1.5 text-[15px] tabular-nums ${
                 active
-                  ? 'bg-indigo-600 text-white border-indigo-500 shadow-lg shadow-indigo-600/20'
+                  ? 'border-2 border-[var(--caneta)] bg-[var(--papel-suave)] font-bold text-[var(--tinta)]'
                   : done
-                  ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/15'
-                  : 'bg-surface border-subtle text-secondary hover:text-primary'
+                  ? 'border border-[var(--acerto-borda)] bg-[var(--acerto-bg)] font-semibold text-[var(--tinta)]'
+                  : 'border border-[var(--linha-forte)] bg-transparent text-[var(--grafite)] hover:border-[var(--caneta)] hover:text-[var(--tinta)]'
               }`}
             >
-              <span>Sem {lab.weekId}</span>
-              {done && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />}
+              Semana {lab.weekId}
+              {done ? ' ✓' : ''}
             </button>
           );
         })}
       </div>
 
-      {/* Main Split: Instructions Left, IDE + Output Right */}
-      <div className="grid gap-5 lg:grid-cols-12">
-        {/* Briefing Panel */}
-        <div className="lg:col-span-5 space-y-4 rounded-2xl bg-surface p-5 border border-subtle">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-indigo-400">
-                <span>Semana {currentLab.weekId}</span>
-                <span>·</span>
-                <span>{currentLab.difficulty}</span>
-                <span>·</span>
-                <span className="text-amber-400">+{currentLab.xp} XP</span>
-              </div>
-              <h3 className="mt-1 text-lg font-bold text-primary">
-                <InlineMathText text={currentLab.title} />
-              </h3>
-              <p className="text-xs text-secondary mt-0.5">
-                <InlineMathText text={currentLab.subtitle} />
-              </p>
-            </div>
-            {isPassed && (
-              <span className="shrink-0 flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-1 text-[11px] font-bold text-emerald-400">
-                <Award className="h-3.5 w-3.5" /> Validado
-              </span>
-            )}
+      {/* Enunciado à esquerda, editor e saída à direita */}
+      <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+        <div className="space-y-5 lg:col-span-5 min-w-0">
+          <div>
+            <p className="m-0 text-[15px] text-[var(--grafite)]">
+              Semana {currentLab.weekId}, {currentLab.difficulty.toLowerCase()}
+              {isPassed && (
+                <span className="font-semibold text-[var(--ok-text)]"> (validado ✓)</span>
+              )}
+            </p>
+            <h2 className="m-0 mt-1 text-[24px] font-extrabold leading-[1.2] tracking-[-0.01em] text-[var(--tinta)]">
+              <InlineMathText text={currentLab.title} />
+            </h2>
+            <p className="m-0 mt-1.5 text-[16px] leading-[1.55] text-[var(--grafite)]">
+              <InlineMathText text={currentLab.subtitle} />
+            </p>
           </div>
 
-          <p className="text-sm text-secondary leading-relaxed">
+          <p className="m-0 text-[17px] leading-[1.6] text-[var(--tinta)]">
             <InlineMathText text={currentLab.scenario} />
           </p>
 
-          <div className="rounded-xl bg-elevated p-3.5 border border-subtle">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
-              Equação de Referência
+          <div className="border-y border-[var(--linha)] py-3.5">
+            <div className="mb-1 text-[15px] font-bold text-[var(--grafite)]">
+              Fórmula de referência
             </div>
             <MathFormula latex={currentLab.mathReminderLatex} display />
           </div>
 
           <div className="space-y-2">
-            <div className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Requisitos do Lab
-            </div>
-            <ul className="space-y-1.5 text-xs text-secondary">
+            <h3 className="m-0 text-[17px] font-bold text-[var(--tinta)]">
+              O que o código precisa fazer
+            </h3>
+            <ul className="m-0 list-disc space-y-2 pl-5 text-[16px] leading-[1.55] text-[var(--tinta)]">
               {currentLab.requirements.map((req, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400" />
+                <li key={idx}>
                   <InlineMathText text={req} />
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Progressive Hints */}
-          <div className="space-y-2 pt-2 border-t border-subtle">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Dicas progressivas e solução */}
+          <div className="space-y-3 border-t border-[var(--linha)] pt-4">
+            <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={() => setHintLevel((h) => Math.min(currentLab.hints.length, h + 1))}
                 disabled={hintLevel >= currentLab.hints.length}
-                className="flex items-center gap-1.5 text-xs font-semibold text-amber-400 hover:text-amber-300 disabled:opacity-40"
+                className="cursor-pointer rounded-[4px] border border-[var(--linha-forte)] bg-transparent px-3.5 py-1.5 text-[15px] font-semibold text-[var(--tinta)] hover:border-[var(--caneta)] disabled:cursor-default disabled:opacity-50"
               >
-                <Lightbulb className="h-3.5 w-3.5" />
                 {hintLevel === 0
-                  ? `Pedir Dica (1/${currentLab.hints.length})`
+                  ? 'Ver uma dica'
                   : hintLevel < currentLab.hints.length
-                  ? `Próxima Dica (${hintLevel + 1}/${currentLab.hints.length})`
-                  : 'Todas as dicas reveladas'}
+                  ? `Próxima dica (${hintLevel + 1} de ${currentLab.hints.length})`
+                  : 'Todas as dicas abertas'}
               </button>
+
               <button
                 type="button"
                 onClick={() => setCode(currentLab.solutionCode)}
-                className="flex items-center gap-1 text-xs font-semibold text-indigo-400 hover:text-indigo-300"
+                className="cursor-pointer border-0 bg-transparent p-0 text-[15px] font-semibold text-[var(--caneta)] underline underline-offset-[3px] hover:opacity-80"
               >
-                <Sparkles className="h-3.5 w-3.5" /> Carregar Solução de Referência
+                Carregar solução de referência
               </button>
             </div>
+
             {hintLevel > 0 && (
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {currentLab.hints.slice(0, hintLevel).map((hint, idx) => (
-                  <div
+                  <p
                     key={idx}
-                    className="rounded-xl bg-amber-500/10 border border-amber-500/25 p-3 text-xs text-amber-200"
+                    className="m-0 border-l-[3px] border-[var(--linha-forte)] pl-4 text-[16px] leading-[1.55] text-[var(--tinta)]"
                   >
-                    <strong>Dica {idx + 1}:</strong> <InlineMathText text={hint} />
-                  </div>
+                    <strong className="font-bold">Dica {idx + 1}:</strong>{' '}
+                    <InlineMathText text={hint} />
+                  </p>
                 ))}
               </div>
             )}
           </div>
         </div>
 
-        {/* Code Editor & Output Console */}
-        <div className="lg:col-span-7 flex flex-col gap-4">
-          <div className="rounded-2xl bg-surface border border-subtle overflow-hidden flex flex-col">
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-elevated px-4 py-2.5 border-b border-subtle">
-              <div className="flex items-center gap-2 text-xs font-mono text-secondary">
-                <Code2 className="h-4 w-4 text-cyan-400" />
-                <span>{currentLab.id}.py</span>
-                <span className="text-muted">· salvo automaticamente</span>
-                {hasDraft && (
-                  <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 text-[10px] text-indigo-300">
-                    rascunho
-                  </span>
-                )}
+        {/* Editor e saída em uma única caixa escura */}
+        <div className="lg:col-span-7 min-w-0">
+          <div className="codigo-caixa overflow-hidden rounded-[4px] border border-[var(--codigo-borda)] bg-[var(--codigo-bg)] text-[var(--codigo-texto)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--codigo-borda)] bg-[var(--codigo-cabecalho)] px-4 py-2.5">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[15px]">
+                <span className="font-mono font-semibold text-[var(--codigo-texto)]">
+                  {currentLab.id}.py
+                </span>
+                <span className="text-[var(--codigo-suave)]">
+                  {hasDraft ? 'Rascunho salvo' : 'Salvo automaticamente'}
+                </span>
               </div>
-              <div className="flex items-center gap-2">
+
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => onClearCodeDraft(currentLab.id)}
-                  className="flex items-center gap-1 rounded-lg bg-surface hover:bg-subtle px-2.5 py-1.5 text-xs text-secondary border border-subtle"
-                  title="Restaurar código inicial"
+                  className="cursor-pointer rounded-[4px] border border-[#5d8d7f] bg-transparent px-3 py-1.5 text-[15px] font-semibold text-[#f1f6f2] hover:bg-[#1f4f42]"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" /> Resetar
+                  Restaurar início
                 </button>
                 <button
                   type="button"
                   onClick={handleRun}
                   disabled={isBusy}
-                  className="flex items-center gap-1.5 rounded-lg bg-elevated hover:bg-subtle px-3 py-1.5 text-xs font-semibold text-primary border border-strong disabled:opacity-50"
+                  className="cursor-pointer rounded-[4px] border border-[#f5d765] bg-transparent px-3.5 py-1.5 text-[15px] font-semibold text-[#f5d765] hover:bg-[#1f4f42] disabled:opacity-50"
                 >
-                  <Play className="h-3.5 w-3.5 text-cyan-400" /> Executar
+                  Rodar o código
                 </button>
                 <button
                   type="button"
                   onClick={handleValidate}
                   disabled={isBusy}
-                  className="flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow disabled:opacity-50"
+                  className="cursor-pointer rounded-[4px] border-0 bg-[var(--amarelo)] px-4 py-1.5 text-[15px] font-extrabold text-[#1a2420] hover:bg-[#f9e083] disabled:opacity-50"
                 >
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Validar Lab (Testes)
+                  {isBusy ? 'Rodando...' : 'Validar minha solução'}
                 </button>
               </div>
             </div>
+
             <textarea
               value={code}
               onChange={(e) => setCode(e.target.value)}
               onKeyDown={handleKeyDown}
-              aria-label={`Editor de código do laboratório ${currentLab.id}`}
+              aria-label={`Editor de código do exercício ${currentLab.id}`}
               spellCheck={false}
               rows={17}
-              className="w-full bg-[#0a0e17] text-slate-100 font-mono text-[13px] leading-relaxed p-4 focus:outline-none resize-y"
+              className="block w-full resize-y border-0 bg-transparent p-4 font-mono text-[15px] leading-[1.55] text-[var(--codigo-texto)] focus:outline-none"
             />
-          </div>
 
-          {/* Output + Automated Test Results */}
-          <div
-            className="rounded-2xl bg-[#0a0e17] border border-subtle p-4 space-y-3 font-mono text-xs"
-            aria-live="polite"
-          >
-            <div className="flex items-center justify-between text-slate-400 border-b border-slate-800 pb-2">
-              <span className="flex items-center gap-1.5 font-semibold text-slate-200">
-                <Terminal className="h-3.5 w-3.5 text-emerald-400" /> Saída Python (Pyodide)
-              </span>
-              {result && <span className="text-[11px] text-slate-400">{result.durationMs} ms</span>}
-            </div>
-
-            {execError && (
-              <div
-                role="alert"
-                className="rounded-xl bg-rose-500/15 border border-rose-500/40 p-3 text-rose-200 whitespace-pre-wrap"
-              >
-                {execError}
+            <div
+              className="space-y-3 border-t border-[var(--codigo-borda)] bg-[#0b1d18] p-4"
+              aria-live="polite"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[15px] text-[var(--codigo-suave)]">
+                <span className="font-semibold text-[#f1f6f2]">Saída do Python</span>
+                {result && <span className="tabular-nums">{result.durationMs} ms</span>}
               </div>
-            )}
 
-            {!result && !execError && (
-              <div className="text-slate-500 py-3">
-                Clique em <span className="text-cyan-400">Executar</span> para rodar seu script ou em{' '}
-                <span className="text-emerald-400">Validar Lab</span> para executar a suíte real de testes em Python (suporta NumPy, pandas, scikit-learn e matplotlib).
-              </div>
-            )}
+              {displayedError && (
+                <div
+                  role="alert"
+                  className="rounded-[4px] border-2 border-[#ffb3ac] bg-[#3b2220] p-3 text-[15px] leading-[1.5] text-[#f1f6f2] whitespace-pre-wrap"
+                >
+                  {displayedError}
+                </div>
+              )}
 
-            {result?.stdout && (
-              <pre className="text-slate-200 whitespace-pre-wrap overflow-x-auto max-h-48">
-                {result.stdout}
-              </pre>
-            )}
+              {!result && !displayedError && (
+                <p className="m-0 text-[15px] leading-[1.55] text-[var(--codigo-suave)]">
+                  Use &quot;Rodar o código&quot; para testar ou &quot;Validar minha solução&quot;
+                  para rodar os testes automáticos em Python (NumPy, pandas, scikit-learn e
+                  matplotlib estão disponíveis).
+                </p>
+              )}
 
-            {result?.stderr && (
-              <pre className="rounded-xl bg-rose-950/60 border border-rose-500/30 p-3 text-rose-300 whitespace-pre-wrap overflow-x-auto max-h-56">
-                {result.stderr}
-              </pre>
-            )}
+              {result?.stdout && (
+                <pre className="m-0 max-h-52 overflow-x-auto font-mono text-[15px] leading-[1.55] text-[#f1f6f2] whitespace-pre-wrap">
+                  {result.stdout}
+                </pre>
+              )}
 
-            {result?.tests && result.tests.length > 0 && (
-              <div className="space-y-2 pt-2 border-t border-slate-800">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-sans font-bold text-sm text-slate-100">
-                    Relatório de Validação ({result.tests.filter((t) => t.passed).length}/
-                    {result.tests.length} testes)
-                  </span>
-                  {result.allPassed && (
-                    <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400 font-sans">
-                      TODOS OS TESTES PASSARAM! +{currentLab.xp} XP
+              {result && !result.stdout && !result.stderr && (!result.tests || result.tests.length === 0) && (
+                <p className="m-0 font-mono text-[15px] text-[var(--codigo-suave)]">
+                  (sem saída)
+                </p>
+              )}
+
+              {result?.stderr && (
+                <pre
+                  role="alert"
+                  className="m-0 max-h-56 overflow-x-auto rounded-[4px] border border-[#ffb3ac] bg-[#3b2220] p-3 font-mono text-[15px] leading-[1.55] text-[#ffd0cb] whitespace-pre-wrap"
+                >
+                  {result.stderr}
+                </pre>
+              )}
+
+              {result?.tests && result.tests.length > 0 && (
+                <div className="space-y-3 border-t border-[var(--codigo-borda)] pt-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 text-[16px]">
+                    <span className="font-bold text-[#f1f6f2] tabular-nums">
+                      Testes: {result.tests.filter((t) => t.passed).length} de{' '}
+                      {result.tests.length} passaram
                     </span>
-                  )}
+                    {result.allPassed && (
+                      <span className="font-bold text-[#9ce0be]">Solução aprovada</span>
+                    )}
+                  </div>
+
+                  <ul className="m-0 list-none divide-y divide-[var(--codigo-borda)] border-t border-[var(--codigo-borda)] p-0">
+                    {result.tests.map((t, idx) => (
+                      <li key={idx} className="grid grid-cols-[20px_1fr] gap-x-2 py-2.5 text-[15px]">
+                        <span
+                          className={`font-bold ${t.passed ? 'text-[#9ce0be]' : 'text-[#ffb3ac]'}`}
+                          aria-label={t.passed ? 'Passou' : 'Falhou'}
+                        >
+                          {t.passed ? '✓' : '✗'}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="font-semibold text-[#f1f6f2]">{t.name}</div>
+                          {t.detail && (
+                            <div className="mt-0.5 text-[var(--codigo-suave)] break-words">
+                              {t.detail}
+                            </div>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <div className="space-y-1.5">
-                  {result.tests.map((t, idx) => (
-                    <div
-                      key={idx}
-                      className={`flex items-start gap-2 rounded-lg p-2.5 border ${
-                        t.passed
-                          ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                          : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
-                      }`}
-                    >
-                      {t.passed ? (
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400 mt-0.5" />
-                      ) : (
-                        <XCircle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
-                      )}
-                      <div>
-                        <div className="font-semibold font-sans">{t.name}</div>
-                        <div className="text-[11px] opacity-85 mt-0.5">{t.detail}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </div>

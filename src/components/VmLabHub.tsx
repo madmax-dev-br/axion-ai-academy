@@ -1,5 +1,4 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
-import { Code2, Server, Container, Copy, Check, Loader2 } from 'lucide-react';
 import type { ClusterVm, PythonLab } from '../types/course';
 import type { VmSubTab } from '../hooks/useHashRoute';
 
@@ -34,11 +33,25 @@ interface VmLabHubProps {
 }
 
 const TabLoader = ({ label }: { label: string }) => (
-  <div className="rounded-2xl bg-surface border border-subtle p-10 flex items-center justify-center gap-2.5 text-sm text-secondary">
-    <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
-    <span>{label}</span>
+  <div className="py-10 text-[17px] text-[var(--grafite)]" role="status" aria-live="polite">
+    {label}
   </div>
 );
+
+const DOCKER_SUITE_ITEMS = [
+  'Produto escalar, norma L2 e busca por cosseno',
+  'Estabilidade numérica de Softmax com logits extremos',
+  'Convergência de gradiente descendente e regularização Ridge',
+  'Treinamento de MLP resolvendo a porta lógica XOR',
+  'Convolução 2D, LayerNorm e RMSNorm',
+  'Tokenização Byte-Pair Encoding (BPE) com junções iterativas',
+  'Scaled Dot-Product Attention causal e rotação RoPE 2D',
+  'Quantização simétrica INT8 e amostragem Top-k / Top-p',
+  'Projeção LoRA, perda DPO e vantagens normalizadas GRPO',
+  'DDPM Forward, CFG e integrador Euler de Flow Matching',
+  'Espectro DFT/FFT e banco de filtros Mel para áudio',
+  'Reciprocal Rank Fusion (RRF) para busca híbrida em RAG',
+];
 
 export const VmLabHub: React.FC<VmLabHubProps> = ({
   pythonLabs,
@@ -86,67 +99,65 @@ export const VmLabHub: React.FC<VmLabHubProps> = ({
   const clusterTotal = clusterVms ? clusterVms.length : totalClusterVmsHint;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">
-            Prática & Validação
-          </span>
-          <h2 className="mt-1 text-2xl sm:text-3xl font-extrabold text-primary">
-            Laboratórios Python, Simuladores & Docker
-          </h2>
-          <p className="mt-1 text-sm text-secondary max-w-2xl">
-            Execute Python 3.12 real no navegador via <strong>Pyodide WebAssembly</strong> ({pythonTotal} labs com testes automáticos), pratique diagnóstico nos <strong>{clusterTotal} simuladores guiados de cluster (saídas pré-gravadas)</strong> ou rode o <strong>container Docker Linux real</strong> localmente.
-          </p>
-        </div>
+    <div className="space-y-7">
+      <header className="space-y-3">
+        <h1 className="m-0 text-[32px] sm:text-[40px] font-extrabold leading-[1.12] tracking-[-0.015em] text-[var(--tinta)]">
+          Exercícios
+        </h1>
+        <p className="m-0 max-w-[68ch] text-[17px] leading-[1.6] text-[var(--grafite)]">
+          Rode Python 3.12 no navegador em {pythonTotal} exercícios com testes automáticos
+          (Pyodide), treine diagnóstico em {clusterTotal} simuladores de cluster com saídas
+          gravadas ou execute o ambiente Linux no Docker em sua máquina.
+        </p>
 
-        <div className="flex flex-wrap gap-1.5 rounded-2xl bg-surface p-1.5 border border-subtle">
+        <div
+          className="flex flex-wrap gap-x-6 gap-y-2 border-b border-[var(--linha)] pt-2"
+          role="group"
+          aria-label="Tipo de exercício"
+        >
           <button
             type="button"
             aria-pressed={subTab === 'python'}
             onClick={() => handleSelectSubTab('python')}
-            className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2.5 text-[16px] tabular-nums ${
               subTab === 'python'
-                ? 'bg-indigo-600 text-white shadow'
-                : 'text-secondary hover:text-primary'
+                ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
+                : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
             }`}
           >
-            <Code2 className="h-4 w-4" />
-            Labs Python ({passedPythonLabs.length}/{pythonTotal})
+            Python no navegador ({passedPythonLabs.length} de {pythonTotal})
           </button>
           <button
             type="button"
             aria-pressed={subTab === 'cluster'}
             onClick={() => handleSelectSubTab('cluster')}
-            className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2.5 text-[16px] tabular-nums ${
               subTab === 'cluster'
-                ? 'bg-indigo-600 text-white shadow'
-                : 'text-secondary hover:text-primary'
+                ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
+                : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
             }`}
           >
-            <Server className="h-4 w-4" />
-            Simulador de Cluster ({validatedClusterVms.length}/{clusterTotal})
+            Cluster simulado ({validatedClusterVms.length} de {clusterTotal})
           </button>
           <button
             type="button"
             aria-pressed={subTab === 'docker'}
             onClick={() => handleSelectSubTab('docker')}
-            className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+            className={`cursor-pointer border-0 border-b-2 bg-transparent pb-2.5 text-[16px] ${
               subTab === 'docker'
-                ? 'bg-indigo-600 text-white shadow'
-                : 'text-secondary hover:text-primary'
+                ? 'border-[var(--caneta)] font-bold text-[var(--tinta)]'
+                : 'border-transparent text-[var(--grafite)] hover:text-[var(--tinta)]'
             }`}
           >
-            <Container className="h-4 w-4" />
-            Docker Local (Real)
+            Docker local
           </button>
         </div>
-      </div>
+      </header>
 
       {subTab === 'python' && (
-        <Suspense fallback={<TabLoader label="Carregando laboratórios Python..." />}>
+        <Suspense fallback={<TabLoader label="Carregando exercícios em Python..." />}>
           {loadingPythonLabs || !pythonLabs ? (
-            <TabLoader label="Carregando laboratórios Python..." />
+            <TabLoader label="Carregando exercícios em Python..." />
           ) : (
             <PythonVmLab
               labs={pythonLabs}
@@ -163,9 +174,9 @@ export const VmLabHub: React.FC<VmLabHubProps> = ({
       )}
 
       {subTab === 'cluster' && (
-        <Suspense fallback={<TabLoader label="Carregando simulador guiado de cluster..." />}>
+        <Suspense fallback={<TabLoader label="Carregando simuladores de cluster..." />}>
           {loadingClusterVms || !clusterVms ? (
-            <TabLoader label="Carregando simulador guiado de cluster..." />
+            <TabLoader label="Carregando simuladores de cluster..." />
           ) : (
             <ClusterVmLab
               vms={clusterVms}
@@ -180,81 +191,66 @@ export const VmLabHub: React.FC<VmLabHubProps> = ({
       )}
 
       {subTab === 'docker' && (
-        <div className="grid gap-5 lg:grid-cols-12">
-          <div className="lg:col-span-7 rounded-2xl bg-surface p-6 border border-subtle space-y-4">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 border border-cyan-500/35 text-cyan-400">
-                <Container className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-primary">
-                  Ambiente Linux Real em Container (docker-lab/)
-                </h3>
-                <p className="text-xs text-secondary">
-                  Rode Python, NumPy, SciPy e Pytest em um container Linux Debian real na sua máquina.
-                </p>
-              </div>
-            </div>
-
-            <p className="text-sm text-secondary leading-relaxed">
-              O diretório <code className="text-cyan-400 font-mono">docker-lab/</code> deste projeto inclui um <strong>Dockerfile</strong> real com Python 3.12, NumPy, SciPy e Pytest, além da suíte de testes automatizados (<code className="text-cyan-400 font-mono">labs/test_course_labs.py</code>).
+        <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+          <section className="space-y-4 lg:col-span-7 min-w-0">
+            <h2 className="m-0 text-[24px] font-extrabold leading-[1.2] text-[var(--tinta)]">
+              Ambiente Linux local em Docker
+            </h2>
+            <p className="m-0 max-w-[64ch] text-[17px] leading-[1.6] text-[var(--tinta)]">
+              A pasta{' '}
+              <code className="rounded-[4px] border border-[var(--linha)] bg-[var(--inline-code-bg)] px-1.5 py-0.5 font-mono text-[0.9em]">
+                docker-lab/
+              </code>{' '}
+              deste repositório traz um{' '}
+              <code className="rounded-[4px] border border-[var(--linha)] bg-[var(--inline-code-bg)] px-1.5 py-0.5 font-mono text-[0.9em]">
+                Dockerfile
+              </code>{' '}
+              Debian com Python 3.12, NumPy, SciPy e Pytest, junto da suíte de testes{' '}
+              <code className="rounded-[4px] border border-[var(--linha)] bg-[var(--inline-code-bg)] px-1.5 py-0.5 font-mono text-[0.9em]">
+                labs/test_course_labs.py
+              </code>
+              .
             </p>
 
-            <div className="rounded-xl bg-[#090d16] p-4 border border-slate-800 space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-400">
-                <span className="font-mono">Terminal Local (macOS / Linux / WSL2)</span>
+            <div className="codigo-caixa overflow-hidden rounded-[4px] border border-[var(--codigo-borda)] bg-[var(--codigo-bg)] text-[var(--codigo-texto)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--codigo-borda)] bg-[var(--codigo-cabecalho)] px-4 py-2.5">
+                <span className="font-mono text-[15px] text-[var(--codigo-suave)]">
+                  Terminal local (macOS, Linux ou WSL2)
+                </span>
                 <button
                   type="button"
                   onClick={copyDockerCmd}
-                  className="flex items-center gap-1 rounded-md bg-slate-800 hover:bg-slate-700 px-2 py-1 text-[11px] text-slate-200"
+                  className="cursor-pointer rounded-[4px] border-0 bg-[var(--amarelo)] px-3.5 py-1.5 text-[15px] font-extrabold text-[#1a2420] hover:bg-[#f9e083]"
                 >
-                  {copied ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                  {copied ? 'Copiado!' : 'Copiar'}
+                  {copied ? 'Copiado' : 'Copiar comando'}
                 </button>
               </div>
-              <pre className="font-mono text-xs text-emerald-400 overflow-x-auto">
-{`# 1. Subir o container Linux real e rodar toda a suíte pytest:
+              <pre className="m-0 overflow-x-auto p-4 font-mono text-[15px] leading-[1.55] text-[var(--codigo-texto)]">
+{`# 1. Subir o container Linux e rodar a suíte pytest
 cd docker-lab
 docker compose up --build
 
-# 2. Ou abrir um shell interativo dentro do container:
+# 2. Abrir um terminal interativo dentro do container
 docker compose run --rm axion-ml-vm bash`}
               </pre>
             </div>
-          </div>
+          </section>
 
-          <div className="lg:col-span-5 rounded-2xl bg-surface p-6 border border-subtle space-y-3">
-            <h4 className="text-sm font-bold text-primary">
-              Exemplos cobertos pela suíte Docker local
-            </h4>
-            <ul className="space-y-2 text-xs text-secondary">
-              {[
-                'Produto escalar, norma L2 e busca por cosseno',
-                'Estabilidade numérica de Softmax com logits extremos',
-                'Convergência de Gradiente Descendente + Regularização Ridge',
-                'Treinamento de MLP resolvendo a porta lógica XOR',
-                'Convolução 2D, LayerNorm e RMSNorm',
-                'Tokenização Byte-Pair Encoding (BPE) com merges iterativos',
-                'Scaled Dot-Product Attention causal + rotação RoPE 2D',
-                'Quantização simétrica INT8 + amostragem Top-k / Top-p',
-                'Projeção LoRA, loss DPO e vantagens normalizadas GRPO',
-                'DDPM Forward, CFG e integrador Euler de Flow Matching',
-                'Espectro DFT/FFT e banco de filtros Mel para áudio',
-                'Reciprocal Rank Fusion (RRF) para busca híbrida RAG',
-              ].map((item, i) => (
-                <li key={i} className="flex items-start gap-2">
-                  <span className="font-mono text-[10px] text-cyan-400 mt-0.5">
-                    {String(i + 1).padStart(2, '0')}
+          <section className="space-y-3 border-t border-[var(--linha)] pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pl-7 lg:pt-0 min-w-0">
+            <h3 className="m-0 text-[20px] font-bold leading-[1.3] text-[var(--tinta)]">
+              O que a suíte local testa
+            </h3>
+            <ol className="m-0 list-none space-y-2 p-0 text-[16px] leading-[1.55] text-[var(--tinta)]">
+              {DOCKER_SUITE_ITEMS.map((item, i) => (
+                <li key={i} className="grid grid-cols-[28px_1fr] gap-x-2">
+                  <span className="tabular-nums font-semibold text-[var(--grafite)]">
+                    {i + 1}.
                   </span>
                   <span>{item}</span>
                 </li>
               ))}
-            </ul>
-          </div>
+            </ol>
+          </section>
         </div>
       )}
     </div>
