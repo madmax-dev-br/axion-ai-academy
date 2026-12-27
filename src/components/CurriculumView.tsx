@@ -318,7 +318,7 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
                       }`}
                     />
                     <span className="truncate">
-                      <span className="font-mono text-[10px] opacity-70 mr-1">{lesson.number}</span>
+                      <span className="font-mono text-[10px] opacity-90 mr-1">{lesson.number}</span>
                       <InlineMathText text={lesson.title} />
                     </span>
                   </button>

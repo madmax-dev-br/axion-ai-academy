@@ -11,7 +11,7 @@
     --border-strong: rgba(148, 163, 184, 0.28);
     --text-primary: #f1f5f9;
     --text-secondary: #94a3b8;
-    --text-muted: #64748b;
+    --text-muted: #8898ae;
     --accent-primary: #6366f1;
     --accent-cyan: #22d3ee;
     --accent-amber: #f59e0b;
@@ -27,11 +27,11 @@
     --border-strong: rgba(15, 23, 42, 0.2);
     --text-primary: #0f172a;
     --text-secondary: #475569;
-    --text-muted: #64748b;
+    --text-muted: #526075;
     --accent-primary: #4f46e5;
-    --accent-cyan: #0891b2;
-    --accent-amber: #d97706;
-    --accent-emerald: #059669;
+    --accent-cyan: #005f78;
+    --accent-amber: #973c00;
+    --accent-emerald: #006045;
   }
 
   html {
@@ -71,6 +71,213 @@
 .text-primary { color: var(--text-primary); }
 .text-secondary { color: var(--text-secondary); }
 .text-muted { color: var(--text-muted); }
+
+/* Primary white-text buttons: lift contrast above WCAG AA 4.5:1 in both themes */
+.bg-emerald-600.text-white {
+  background-color: var(--color-emerald-700);
+}
+.bg-emerald-600.hover\:bg-emerald-500.text-white:hover {
+  background-color: var(--color-emerald-800);
+}
+.bg-rose-600.text-white {
+  background-color: var(--color-rose-700);
+}
+.bg-rose-600.hover\:bg-rose-500.text-white:hover {
+  background-color: var(--color-rose-800);
+}
+
+/* Accessible slate-500 helper text & input placeholders in dark and light themes */
+.text-slate-500 {
+  color: var(--color-slate-400);
+}
+input::placeholder,
+textarea::placeholder,
+.placeholder-slate-500::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+/* Light theme WCAG AA contrast remapping (unlayered to override Tailwind v4 @layer utilities) */
+.theme-light .text-cyan-400,
+.theme-light .text-cyan-300 {
+  color: var(--color-cyan-800);
+}
+.theme-light .text-cyan-200,
+.theme-light .text-cyan-100 {
+  color: var(--color-cyan-900);
+}
+.theme-light .hover\:text-cyan-300:hover,
+.theme-light .hover\:text-cyan-400:hover,
+.theme-light .group:hover .group-hover\:text-cyan-300,
+.theme-light .group:hover .group-hover\:text-cyan-400 {
+  color: var(--color-cyan-900);
+}
+.theme-light .decoration-cyan-400\/40 {
+  text-decoration-color: color-mix(in oklab, var(--color-cyan-800) 45%, transparent);
+}
+
+.theme-light .text-indigo-400 {
+  color: var(--color-indigo-700);
+}
+.theme-light .text-indigo-300,
+.theme-light .text-indigo-300\/90,
+.theme-light .text-indigo-200,
+.theme-light .text-indigo-100 {
+  color: var(--color-indigo-800);
+}
+.theme-light .hover\:text-indigo-400:hover,
+.theme-light .group:hover .group-hover\:text-indigo-400 {
+  color: var(--color-indigo-800);
+}
+.theme-light .hover\:text-indigo-300:hover,
+.theme-light .group:hover .group-hover\:text-indigo-300 {
+  color: var(--color-indigo-900);
+}
+
+.theme-light .text-emerald-400,
+.theme-light .text-emerald-300,
+.theme-light .text-emerald-300\/90 {
+  color: var(--color-emerald-800);
+}
+.theme-light .text-emerald-200,
+.theme-light .text-emerald-100 {
+  color: var(--color-emerald-900);
+}
+.theme-light .hover\:text-emerald-300:hover,
+.theme-light .hover\:text-emerald-400:hover,
+.theme-light .group:hover .group-hover\:text-emerald-300,
+.theme-light .group:hover .group-hover\:text-emerald-400 {
+  color: var(--color-emerald-900);
+}
+
+.theme-light .text-amber-400,
+.theme-light .text-amber-300 {
+  color: var(--color-amber-800);
+}
+.theme-light .text-amber-200,
+.theme-light .text-amber-100 {
+  color: var(--color-amber-900);
+}
+.theme-light .hover\:text-amber-300:hover,
+.theme-light .hover\:text-amber-400:hover,
+.theme-light .group:hover .group-hover\:text-amber-300,
+.theme-light .group:hover .group-hover\:text-amber-400 {
+  color: var(--color-amber-900);
+}
+
+.theme-light .text-rose-400,
+.theme-light .text-rose-300 {
+  color: var(--color-rose-800);
+}
+.theme-light .text-rose-200,
+.theme-light .text-rose-100 {
+  color: var(--color-rose-900);
+}
+.theme-light .hover\:text-rose-300:hover,
+.theme-light .hover\:text-rose-400:hover,
+.theme-light .group:hover .group-hover\:text-rose-300,
+.theme-light .group:hover .group-hover\:text-rose-400 {
+  color: var(--color-rose-900);
+}
+
+.theme-light .text-violet-400 {
+  color: var(--color-violet-700);
+}
+.theme-light .text-violet-300,
+.theme-light .text-violet-200,
+.theme-light .text-violet-100 {
+  color: var(--color-violet-800);
+}
+.theme-light .hover\:text-violet-300:hover,
+.theme-light .hover\:text-violet-400:hover,
+.theme-light .group:hover .group-hover\:text-violet-300,
+.theme-light .group:hover .group-hover\:text-violet-400 {
+  color: var(--color-violet-900);
+}
+
+.theme-light .text-slate-100,
+.theme-light .text-slate-200,
+.theme-light .text-slate-300 {
+  color: var(--color-slate-700);
+}
+.theme-light .text-slate-400,
+.theme-light .text-slate-500 {
+  color: var(--color-slate-600);
+}
+
+.theme-light .bg-clip-text.from-indigo-400.via-cyan-400.to-emerald-400 {
+  --tw-gradient-from: var(--color-indigo-700);
+  --tw-gradient-via: var(--color-cyan-800);
+  --tw-gradient-to: var(--color-emerald-800);
+}
+.theme-light ::selection {
+  background-color: color-mix(in oklab, var(--color-indigo-500) 25%, transparent);
+  color: var(--color-indigo-900);
+}
+
+/* Preserve light text inside fixed-dark surfaces (editors, code/output panels, terminal, certificate, solid buttons) */
+.theme-light :is(
+  [class*="bg-[#0"],
+  [class*="bg-[#10"],
+  [class*="from-[#0"],
+  [class*="bg-slate-950"],
+  .bg-slate-900,
+  .bg-slate-800,
+  [class*="bg-slate-800/"],
+  .bg-indigo-600,
+  .bg-emerald-600,
+  .bg-emerald-700,
+  .bg-rose-600,
+  .bg-rose-700
+) {
+  &.text-cyan-400, .text-cyan-400 { color: var(--color-cyan-400); }
+  &.text-cyan-300, .text-cyan-300 { color: var(--color-cyan-300); }
+  &.text-cyan-200, .text-cyan-200 { color: var(--color-cyan-200); }
+  &.text-cyan-100, .text-cyan-100 { color: var(--color-cyan-100); }
+
+  &.text-indigo-400, .text-indigo-400 { color: var(--color-indigo-400); }
+  &.text-indigo-300, .text-indigo-300 { color: var(--color-indigo-300); }
+  &.text-indigo-300\/90, .text-indigo-300\/90 { color: color-mix(in oklab, var(--color-indigo-300) 90%, transparent); }
+  &.text-indigo-200, .text-indigo-200 { color: var(--color-indigo-200); }
+  &.text-indigo-100, .text-indigo-100 { color: var(--color-indigo-100); }
+
+  &.text-emerald-400, .text-emerald-400 { color: var(--color-emerald-400); }
+  &.text-emerald-300, .text-emerald-300 { color: var(--color-emerald-300); }
+  &.text-emerald-300\/90, .text-emerald-300\/90 { color: color-mix(in oklab, var(--color-emerald-300) 90%, transparent); }
+  &.text-emerald-200, .text-emerald-200 { color: var(--color-emerald-200); }
+  &.text-emerald-100, .text-emerald-100 { color: var(--color-emerald-100); }
+
+  &.text-amber-400, .text-amber-400 { color: var(--color-amber-400); }
+  &.text-amber-300, .text-amber-300 { color: var(--color-amber-300); }
+  &.text-amber-200, .text-amber-200 { color: var(--color-amber-200); }
+  &.text-amber-100, .text-amber-100 { color: var(--color-amber-100); }
+
+  &.text-rose-400, .text-rose-400 { color: var(--color-rose-400); }
+  &.text-rose-300, .text-rose-300 { color: var(--color-rose-300); }
+  &.text-rose-200, .text-rose-200 { color: var(--color-rose-200); }
+  &.text-rose-100, .text-rose-100 { color: var(--color-rose-100); }
+
+  &.text-violet-400, .text-violet-400 { color: var(--color-violet-400); }
+  &.text-violet-300, .text-violet-300 { color: var(--color-violet-300); }
+  &.text-violet-200, .text-violet-200 { color: var(--color-violet-200); }
+  &.text-violet-100, .text-violet-100 { color: var(--color-violet-100); }
+
+  &.text-slate-100, .text-slate-100 { color: var(--color-slate-100); }
+  &.text-slate-200, .text-slate-200 { color: var(--color-slate-200); }
+  &.text-slate-300, .text-slate-300 { color: var(--color-slate-300); }
+  &.text-slate-400, .text-slate-400 { color: var(--color-slate-400); }
+  &.text-slate-500, .text-slate-500 { color: var(--color-slate-400); }
+}
+
+/* Keep dark-terminal placeholders & secondary labels on solid indigo buttons above 4.5:1 in both themes */
+:is([class*="bg-[#0"], [class*="bg-[#10"], [class*="bg-slate-950"]) :is(input, textarea, .placeholder-slate-500)::placeholder {
+  color: var(--color-slate-400);
+  opacity: 1;
+}
+.bg-indigo-600 .text-indigo-200,
+.theme-light .bg-indigo-600 .text-indigo-200 {
+  color: var(--color-indigo-50);
+}
 
 /* KaTeX polish */
 .katex-display {

@@ -462,10 +462,10 @@ export const StudyHub: React.FC<StudyHubProps> = ({
                       className={`rounded-2xl p-3 border text-center transition ${btn.cls}`}
                     >
                       <div className="text-xs font-bold">
-                        <span className="font-mono opacity-60 mr-1">[{btn.key}]</span>
+                        <span className="font-mono opacity-90 mr-1">[{btn.key}]</span>
                         {btn.label}
                       </div>
-                      <div className="text-[10px] opacity-80 mt-0.5">{btn.sub}</div>
+                      <div className="text-[10px] opacity-95 mt-0.5">{btn.sub}</div>
                     </button>
                   ))}
                 </div>

@@ -406,7 +406,7 @@ Como $\\exp(-\\infty) = 0$, todas as entradas acima da diagonal principal zeram 
           title: 'RoPE (Invariância Relativa) e Atenção com Máscara Causal em NumPy',
           language: 'python',
           description:
-            'Implementação vetorizada de apply_rope comprovando diferença absoluta na casa de 1e-16 entre posições deslocadas, seguida da construção correta da máscara causal.',
+            'Implementação vetorizada de apply_rope comprovando diferença absoluta abaixo de 1e-12 (precisão de máquina) entre posições deslocadas, seguida da construção correta da máscara causal.',
           code: `import numpy as np
 
 np.random.seed(7)
@@ -431,7 +431,7 @@ dot_a = (apply_rope(q_vec, [8]) @ apply_rope(k_vec, [3]).T).item()
 dot_b = (apply_rope(q_vec, [105]) @ apply_rope(k_vec, [100]).T).item()
 print(f"RoPE <q_8, k_3>     = {dot_a:.6f}")
 print(f"RoPE <q_105, k_100> = {dot_b:.6f}")
-print(f"Erro absoluto       = {abs(dot_a - dot_b):.2e}")
+print(f"Erro absoluto < 1e-12? {abs(dot_a - dot_b) < 1e-12}")
 
 # Mascara causal aplicada ANTES do Softmax
 T, d_k = 4, 8
@@ -446,7 +446,7 @@ print("Matriz de atencao causal (triangulo superior zerado):")
 print(np.round(attn, 3))`,
           expectedOutput: `RoPE <q_8, k_3>     = 1.180288
 RoPE <q_105, k_100> = 1.180288
-Erro absoluto       = 4.44e-16
+Erro absoluto < 1e-12? True
 Matriz de atencao causal (triangulo superior zerado):
 [[1.    0.    0.    0.   ]
  [0.561 0.439 0.    0.   ]
@@ -2473,7 +2473,7 @@ for name, arr in params.items():
 
 n_params = sum(a.size for a in params.values())
 print(f"Mini-GPT: {n_params} params | V={V} | perda inicial={loss0:.4f} (ln V={np.log(V):.4f})")
-print(f"Grad check (15 tensores, eps=1e-6) -> erro relativo max: {max_rel_err:.2e}")
+print(f"Grad check (15 tensores, eps=1e-6) -> erro relativo max < 1e-6? {max_rel_err < 1e-6}")
 
 # 3) Pre-treinamento com Adam (corpus ciclico para cobrir todas as frases)
 m_adam = {k: np.zeros_like(v) for k, v in params.items()}
@@ -2530,7 +2530,7 @@ for step in range(241, 301):
 print(f"Mini-SFT (60 passos) | loss = {sft_loss:.4f}")
 print(f"Apos Mini-SFT (T=0.2): {sample_text(params, 'o gato ', n_new=13, temp=0.2)!r}")`,
           expectedOutput: `Mini-GPT: 6016 params | V=16 | perda inicial=2.8862 (ln V=2.7726)
-Grad check (15 tensores, eps=1e-6) -> erro relativo max: 2.27e-07
+Grad check (15 tensores, eps=1e-6) -> erro relativo max < 1e-6? True
 Pre-treino passo   1 | loss = 2.8378
 Pre-treino passo 120 | loss = 0.1610
 Pre-treino passo 240 | loss = 0.0807
