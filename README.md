@@ -13,7 +13,7 @@ São 69 aulas em 15 semanas (0 a 14). Quem começa precisa saber somar e multipl
 - Cartões de revisão espaçada, folha de fórmulas e glossário.
 - Prova final com 56 questões, projeto final e um certificado autodeclarado, sem verificação externa.
 
-O progresso fica salvo no navegador e pode ser exportado.
+O progresso fica salvo no navegador e pode ser exportado. Quem entra com o Google guarda o progresso na conta e continua em outro aparelho.
 
 ## Rodar no seu computador
 
@@ -39,3 +39,15 @@ npm run build
 ```
 
 `npm run validar` confere fórmulas, quizzes, código e saídas esperadas. Ele usa um ambiente Python em `.venv` com numpy, pandas, scikit-learn e matplotlib.
+
+## Conta e progresso
+
+O login e o progresso usam o projeto `axion-ai-academy` no Firebase. O código está em `src/conta/` e as regras de acesso, em `firestore.rules`: cada pessoa só lê, grava e apaga o próprio progresso.
+
+```bash
+npm run testar:mescla
+firebase emulators:exec --only firestore "npm run testar:regras"
+firebase deploy --only firestore
+```
+
+O segundo comando precisa do Firebase CLI e de Java. Para abrir o site ligado aos emuladores, use `VITE_FIREBASE_EMULADOR=1 npm run dev`.

@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback, Suspense, lazy } from 'react';
-import { Search, Save, Sun, Moon, Menu, X } from 'lucide-react';
+import { Search, Sun, Moon, Menu, X } from 'lucide-react';
 import type { AppTab, PlaygroundId } from './types/course';
 import { useCourseProgress } from './hooks/useCourseProgress';
+import { useConta } from './conta/useConta';
+import { ProgressManagerModal } from './components/ProgressManagerModal';
 import {
   parseHashRoute,
   buildHashRoute,
@@ -38,9 +40,6 @@ const ExamCertificate = lazy(() =>
 );
 const GlobalSearchModal = lazy(() =>
   import('./components/GlobalSearchModal').then((m) => ({ default: m.GlobalSearchModal }))
-);
-const ProgressManagerModal = lazy(() =>
-  import('./components/ProgressManagerModal').then((m) => ({ default: m.ProgressManagerModal }))
 );
 
 const NAV_ITEMS: { id: AppTab; label: string }[] = [
@@ -83,7 +82,9 @@ export default function App() {
     exportProgressJson,
     importProgressJson,
     resetProgress,
+    setProgress,
   } = useCourseProgress();
+  const conta = useConta(progress, setProgress);
 
   const initialRoute = parseHashRoute(typeof window !== 'undefined' ? window.location.hash : '');
 
@@ -474,11 +475,10 @@ export default function App() {
             <button
               type="button"
               onClick={() => setProgressModalOpen(true)}
-              aria-label="Progresso salvo (exportar, importar ou zerar)"
-              title="Progresso salvo"
-              className="flex h-10 w-10 items-center justify-center rounded-[4px] text-[var(--grafite)] hover:text-[var(--tinta)] hover:bg-[var(--papel-suave)] cursor-pointer"
+              title="Conta e progresso"
+              className="flex h-10 items-center rounded-[4px] px-2.5 text-[16px] font-semibold text-[var(--tinta)] hover:bg-[var(--papel-suave)] cursor-pointer"
             >
-              <Save className="h-[19px] w-[19px]" aria-hidden="true" />
+              {conta.usuario ? 'Conta' : 'Entrar'}
             </button>
 
             <button
@@ -726,6 +726,7 @@ export default function App() {
             progress={progress}
             onClose={() => setProgressModalOpen(false)}
             onExportJson={exportProgressJson}
+            conta={conta}
             onImportJson={importProgressJson}
             onResetProgress={resetProgress}
           />

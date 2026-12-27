@@ -7,9 +7,12 @@
     "dev": "vite --port 5176 --host",
     "build": "tsc -b && vite build",
     "preview": "vite preview --port 4176",
-    "validar": "node scripts/validar-curso.mjs"
+    "validar": "node scripts/validar-curso.mjs",
+    "testar:mescla": "node scripts/testar-mescla.mjs",
+    "testar:regras": "node scripts/testar-regras.mjs"
   },
   "dependencies": {
+    "firebase": "^13.5.1",
     "katex": "^0.16.21",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
