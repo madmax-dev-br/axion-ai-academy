@@ -445,7 +445,7 @@ Quando é necessário publicar estatísticas ou treinar modelos com garantia mat
 
 - **LGPD — Lei nº 13.709/2018 (Brasil):** a Lei Geral de Proteção de Dados Pessoais disciplina o tratamento de dados pessoais (e impõe regras mais rígidas para **dados pessoais sensíveis**, como saúde, biometria e origem racial/étnica) sob princípios como finalidade, necessidade, transparência e não discriminação. Para sistemas de IA, merece atenção especial o **art. 20**, que assegura ao titular o direito de solicitar a **revisão de decisões tomadas unicamente com base em tratamento automatizado** que afetem seus interesses (como definição de perfil de consumo, crédito ou profissional) e de receber informações claras e adequadas sobre os critérios e procedimentos utilizados, observados os segredos comercial e industrial. Para o texto vigente da lei e normas complementares da ANPD (Autoridade Nacional de Proteção de Dados), consulte sempre a fonte oficial no portal do Planalto.
 - **AI Act da União Europeia — Regulamento (UE) 2024/1689:** publicado no Jornal Oficial da UE em julho de 2024, adota uma abordagem **baseada em níveis de risco**: proíbe práticas de risco inaceitável (como certos sistemas de pontuação social), impõe obrigações rigorosas de gestão de risco, governança de dados, documentação técnica, transparência e supervisão humana para sistemas de **alto risco** (como crédito, recrutamento e saúde), cria deveres de transparência para conteúdo sintético/interação com IA e estabelece regras específicas para modelos de propósito geral (**GPAI**). Como a entrada em aplicação é escalonada em fases e sujeita a atos regulamentares, verifique sempre os prazos e obrigações vigentes diretamente no texto oficial do EUR-Lex.
-- **PL 2338/2023 (Brasil):** projeto de lei originado no Senado Federal que propõe um marco regulatório brasileiro para desenvolvimento e uso de inteligência artificial, estruturado em torno de classificação de riscos, direitos de pessoas afetadas e governança. Por ser uma proposição legislativa sujeita a substitutivos, emendas e etapas de tramitação entre Senado, Câmara e sanção, **confira sempre o texto e a situação atual** diretamente no portal oficial de tramitação do Senado Federal antes de tomar decisões de conformidade.
+- **PL 2338/2023 (Brasil):** projeto de lei originado no Senado Federal e em tramitação na Câmara dos Deputados desde março de 2025, que propõe um marco regulatório brasileiro para desenvolvimento e uso de inteligência artificial, estruturado em torno de classificação de riscos, direitos de pessoas afetadas e governança. Por ser uma proposição legislativa sujeita a substitutivos, emendas e etapas de tramitação até eventual sanção, **confira sempre o texto e a situação atual** diretamente no portal oficial da Câmara dos Deputados antes de tomar decisões de conformidade.
 
 Por fim, governança técnica exige testar falhas antes que o usuário as descubra. **Red Teaming** (exercício de equipe vermelha) é a prática estruturada de tentar quebrar o próprio sistema de forma adversarial: testar *prompt injection*, extração de PII, respostas tóxicas, desempenho em sotaques ou grupos minoritários e situações fora do escopo. Os limites encontrados, as métricas por subgrupo e os usos desaconselhados devem ser registrados em um **Model Card** (ficha técnica padronizada do modelo) e em um **Datasheet** (ficha dos dados), mantidos atualizados a cada versão.`,
             callout: {
@@ -507,7 +507,7 @@ Por fim, governança técnica exige testar falhas antes que o usuário as descub
           title: 'Auditoria de Equidade (Armadilha do Proxy + Limiar) e SHAP Linear em scikit-learn',
           language: 'python',
           description:
-            'Treina uma regressão logística em dados sintéticos com uma variável proxy correlacionada ao grupo sensível, mostra que apenas apagar a coluna do grupo não corrige a disparidade, aplica ajuste de limiar por grupo para reduzir EO_diff e calcula atribuições aditivas no estilo SHAP linear.',
+            'Treina uma regressão logística em dados sintéticos com uma variável proxy correlacionada ao grupo sensível, mostra que apenas apagar a coluna do grupo não corrige a disparidade, aplica ajuste de limiar por grupo calibrado no treino (sem vazamento) para reduzir EO_diff e calcula atribuições aditivas no estilo SHAP linear.',
           code: `import numpy as np
 from sklearn.linear_model import LogisticRegression
 
@@ -550,14 +550,19 @@ pred_blind = (probs_blind >= 0.50).astype(int)
 acc2, dp2, dir2, eo2 = audit(y[split:], pred_blind, group[split:])
 
 # 3. Pós-processamento: ajustar limiar do grupo 0 para aproximar TPR do grupo 1
-g_test, y_test = group[split:], y[split:]
-tpr_target = pred_blind[(g_test == 1) & (y_test == 1)].mean()
+# A meta tpr_target e o limiar t0 são escolhidos no treino (em produção, num
+# conjunto de validação), nunca nos rótulos de teste — escolher no teste gera
+# vazamento de dados e torna a avaliação de equidade artificialmente otimista.
+g_train, y_train = group[:split], y[:split]
+probs_train = clf_blind.predict_proba(X_no_group[:split])[:, 1]
+tpr_target = (probs_train[(g_train == 1) & (y_train == 1)] >= 0.50).mean()
 best_t0, best_gap = 0.50, 1.0
 for t in np.linspace(0.15, 0.85, 141):
-    tpr0 = (probs_blind[(g_test == 0) & (y_test == 1)] >= t).mean()
+    tpr0 = (probs_train[(g_train == 0) & (y_train == 1)] >= t).mean()
     if abs(tpr0 - tpr_target) < best_gap:
         best_gap, best_t0 = abs(tpr0 - tpr_target), float(t)
 
+g_test, y_test = group[split:], y[split:]
 pred_adj = np.where(g_test == 0, probs_blind >= best_t0, probs_blind >= 0.50).astype(int)
 acc3, dp3, dir3, eo3 = audit(y_test, pred_adj, g_test)
 
@@ -575,7 +580,7 @@ logit_x0 = b + float(w @ x0)
 print(f"SHAP linear x0  -> base={phi0:+.3f} | phi_renda={phis[0]:+.3f} | phi_proxy={phis[1]:+.3f} | soma={phi0 + phis.sum():+.3f} == logit={logit_x0:+.3f}")`,
           expectedOutput: `Com grupo       -> Acc=0.775 | DP_diff=0.373 | DIR=0.452 | EO_diff=0.270
 Sem grupo(proxy)-> Acc=0.775 | DP_diff=0.380 | DIR=0.445 | EO_diff=0.270
-Limiar t0=0.23  -> Acc=0.727 | DP_diff=0.092 | DIR=0.866 | EO_diff=0.003
+Limiar t0=0.24  -> Acc=0.730 | DP_diff=0.098 | DIR=0.857 | EO_diff=0.003
 SHAP linear x0  -> base=+0.005 | phi_renda=-2.543 | phi_proxy=+0.065 | soma=-2.473 == logit=-2.473`,
         },
         commonPitfalls: [
@@ -701,8 +706,8 @@ Ambas as variáveis empurraram a previsão para cima em relação ao indivíduo 
             kind: 'docs',
           },
           {
-            title: 'Senado Federal — Pesquisa oficial de matérias legislativas (consulte "PL 2338/2023" para texto e situação atual)',
-            url: 'https://www25.senado.leg.br/web/atividade/materias',
+            title: 'Câmara dos Deputados — PL 2338/2023 (texto e situação atual)',
+            url: 'https://www.camara.leg.br/propostas-legislativas/2487262',
             kind: 'docs',
           },
           {
@@ -754,7 +759,7 @@ Ambas as variáveis empurraram a previsão para cima em relação ao indivíduo 
 - **Trilha 3 — Visão Computacional ou Áudio em Produção:**
   - *Dados públicos sugeridos:* em **Visão**, **EuroSAT** (classificação de uso do solo por satélite, 10 classes) ou **Oxford-IIIT Pet**; em **Áudio**, **ESC-50** (2.000 clipes de 5 segundos em 50 classes de sons ambientais) ou subconjunto do **Speech Commands** — todos leves o bastante para treinar por *transfer learning* em GPU gratuita (como Colab) ou CPU modesta.
   - *Escopo técnico:* baseline congelado comparado a *fine-tuning* com *data augmentation* adequado ao domínio (espectrograma Mel + CNN em áudio ou ResNet/ViT em visão), análise detalhada das 3 piores classes na matriz de confusão, teste de robustez sob ruído/perturbação e serviço HTTP em Docker.
-  - *Metas numéricas:* ganho de pelo menos $+5$ pontos percentuais de F1 macro sobre o baseline congelado; queda de desempenho sob ruído sintético medida e documentada; latência $p_{95} \\le 300\\,\\text{ms}$ por inferência em CPU (ou $\\le 50\\,\\text{ms}$ em GPU).`,
+  - *Metas numéricas:* ganho de pelo menos $+5$ pontos percentuais de F1 macro sobre o baseline congelado (ou redução de $\\ge 30\\%$ do erro, se o baseline já passar de $90\\%$); queda de desempenho sob ruído sintético medida e documentada; latência $p_{95} \\le 300\\,\\text{ms}$ por inferência em CPU (ou $\\le 50\\,\\text{ms}$ em GPU).`,
             callout: {
               type: 'tip',
               title: 'Escopo Pequeno e Completo Vence Escopo Gigante Inacabado',
@@ -831,7 +836,7 @@ Na hora de apresentar o projeto no **GitHub, LinkedIn ou entrevistas**, evite fr
           formulaLatex:
             'S_{\\text{total}} = \\sum_{c=1}^{6} s_c \\le 100, \\qquad U(m) = w_q \\cdot \\tilde{Q}(m) - w_c \\cdot \\tilde{C}(m) - w_l \\cdot \\tilde{L}(m)',
           explanation:
-            'Em projetos reais, raramente um único modelo é simultaneamente o mais preciso, o mais barato e o mais rápido. Dizemos que um modelo está na **fronteira de Pareto** quando nenhum outro candidato o supera em todas as dimensões ao mesmo tempo. Para escolher objetivamente entre candidatos que passaram pelas restrições rígidas (como equidade e drift), normalizamos qualidade $\\tilde{Q}$, custo $\\tilde{C}$ e latência $\\tilde{L}$ em $[0, 1]$ e atribuímos pesos explícitos de negócio $w_q + w_c + w_l = 1$.',
+            'Em projetos reais, raramente um único modelo é simultaneamente o mais preciso, o mais barato e o mais rápido. Dizemos que um modelo está na **fronteira de Pareto** quando nenhum outro candidato é pelo menos tão bom em todas as dimensões e estritamente melhor em ao menos uma. Para escolher objetivamente entre candidatos que passaram pelas restrições rígidas (como equidade e drift), normalizamos qualidade $\\tilde{Q}$, custo $\\tilde{C}$ e latência $\\tilde{L}$ em $[0, 1]$ e atribuímos pesos explícitos de negócio $w_q + w_c + w_l = 1$.',
           symbolGlossary: [
             {
               symbol: 'S_{\\text{total}}',
@@ -868,7 +873,7 @@ Na hora de apresentar o projeto no **GitHub, LinkedIn ou entrevistas**, evite fr
               'Candidato C (**Ensemble Pesado**): $\\tilde{Q} = 0{,}88$, custo $= 40$ reais ($\\tilde{C} = 1{,}00$), $p_{95} = 400\\,\\text{ms}$ ($\\tilde{L} = 1{,}00$). Logo: $U(C) = 0{,}60(0{,}88) - 0{,}25(1{,}00) - 0{,}15(1{,}00) = 0{,}5280 - 0{,}2500 - 0{,}1500 = 0{,}1280$.',
             ],
             conclusion:
-              'Os três candidatos estão na fronteira de Pareto (nenhum domina outro em todas as métricas), mas o **Candidato B** vence com $U(B) = 0{,}4360$: o Candidato C ganha apenas $+2$ pontos percentuais em F1, porém custa $5\\times$ mais e é $5\\times$ mais lento. Documentar essa tabela no README mostra maturidade real de engenharia.',
+              'Os três candidatos estão na fronteira de Pareto (nenhum é dominado por outro: ganhar em qualidade exige pagar mais em custo e latência), mas o **Candidato B** vence com $U(B) = 0{,}4360$: o Candidato C ganha apenas $+2$ pontos percentuais em F1, porém custa $5\\times$ mais e é $5\\times$ mais lento. Documentar essa tabela no README mostra maturidade real de engenharia.',
           },
         },
         codeExample: {

@@ -1842,7 +1842,7 @@ Logística GD: w=3.231, b=-4.629, BCE=0.0722
             ],
             correctIndex: 2,
             explanation:
-              'A matriz $X^\\top X$ tem $d \\times d$ entradas (memória $O(d^2)$) e resolvê-la diretamente escala em tempo $O(d^3)$. Para $d = 100.000$, isso exige dezenas de gigabytes só para a matriz e trilhões de operações.',
+              'A matriz $X^\\top X$ tem $d \\times d$ entradas (memória $O(d^2)$) e resolvê-la diretamente escala em tempo $O(d^3)$. Para $d = 100.000 = 10^5$, isso exige dezenas de gigabytes só para a matriz e da ordem de $10^{15}$ operações.',
           },
           {
             question:
@@ -2464,7 +2464,7 @@ O padrão $\\tau = 0{,}5$ raramente é o ótimo de negócio! Na triagem médica 
             title: 'Curvas ROC-AUC e PR-AUC: Avaliando Todos os Limiares de Uma Vez',
             body: `Se Precisão, Recall e F1 dependem do limiar $\\tau$, como comparar dois modelos de forma justa *antes* de fixar um corte? Variando $\\tau$ de $1$ até $0$ e traçando duas curvas complementares:
 
-1. **Curva ROC e ROC-AUC:** cruza a **Taxa de Verdadeiros Positivos** ($\\text{TPR} = \\text{Recall} = \\frac{\\text{VP}}{\\text{VP} + \\text{FN}}$) no eixo vertical contra a **Taxa de Falsos Positivos** ($\\text{FPR} = \\frac{\\text{FP}}{\\text{FP} + \\text{VN}}$) no eixo horizontal. A área sob essa curva (**ROC-AUC**) vai de $0{,}5$ (chute aleatório) a $1{,}0$ (ordenação perfeita) e tem uma leitura intuitiva: é a probabilidade de o modelo dar uma pontuação maior a um positivo sorteado ao acaso do que a um negativo sorteado ao acaso.
+1. **Curva ROC e ROC-AUC:** cruza a **Taxa de Verdadeiros Positivos** ($\\text{TPR} = \\text{Recall} = \\frac{\\text{VP}}{\\text{VP} + \\text{FN}}$) no eixo vertical contra a **Taxa de Falsos Positivos** ($\\text{FPR} = \\frac{\\text{FP}}{\\text{FP} + \\text{VN}}$) no eixo horizontal. A área sob essa curva (**ROC-AUC**) vai de $0$ a $1$: $1{,}0$ indica ordenação perfeita, $0{,}5$ equivale a chute aleatório e valores abaixo de $0{,}5$ indicam ordenação invertida. Ela tem uma leitura intuitiva: é a probabilidade de o modelo dar uma pontuação maior a um positivo sorteado ao acaso do que a um negativo sorteado ao acaso.
 2. **Curva Precision-Recall e PR-AUC (*Average Precision*):** cruza **Precisão** no eixo vertical contra **Recall** no eixo horizontal.
 
 Por que olhar a **PR-AUC** quando a classe positiva é rara? Observe o denominador da $\\text{FPR} = \\frac{\\text{FP}}{\\text{FP} + \\text{VN}}$: quando há $10.000$ transações legítimas e apenas $10$ fraudes, gerar $100$ alarmes falsos produz $\\text{FPR} \\approx 1\\%$ — um número aparentemente ótimo na curva ROC! Porém, com $10$ acertos e $100$ alarmes falsos, a Precisão real é de apenas $10/110 \\approx 9\\%$. Como a curva PR **não usa VN**, ela expõe imediatamente esse excesso de alarmes falsos. Note também que o baseline aleatório da PR-AUC não é $0{,}5$, e sim a **prevalência** da classe positiva (ex.: $0{,}01$ quando positivos são $1\\%$).`,
@@ -2485,7 +2485,7 @@ Como medir se um modelo está calibrado?
 $$\\text{Brier} = \\frac{1}{N} \\sum_{i=1}^{N} (\\hat{p}_i - y_i)^2$$
 Quanto menor, melhor ($0$ é perfeição absoluta; prever sempre $0{,}5$ dá $0{,}25$). O Brier Score penaliza tanto erros de discriminação quanto erros de calibração.
 
-Modelos lineares treinados com log-loss (Regressão Logística) tendem a sair naturalmente bem calibrados; já redes neurais profundas, árvores profundas e SVMs frequentemente ficam *superconfiantes* (empurram probabilidades para perto de $0$ ou $1$). Quando isso ocorre, aplicamos pós-processamento no conjunto de validação: **Platt Scaling** (ajusta uma curva sigmoide sobre as saídas, \`method="sigmoid"\` no \`CalibratedClassifierCV\`) ou **Regressão Isotônica** (\`method="isotonic"\`, mais flexível quando há bastante dado de validação).`,
+Modelos lineares treinados com **log-loss** (outro nome da BCE), como a Regressão Logística, tendem a sair naturalmente bem calibrados; já redes neurais e árvores profundas costumam ser *superconfiantes* (empurram probabilidades para perto de $0$ ou $1$), enquanto **SVMs** (classificadores de margem máxima) tendem ao padrão oposto, com pontuações longe dos extremos ($0$ e $1$). Quando há descalibração, aplicamos pós-processamento no conjunto de validação: **Platt Scaling** (ajusta uma curva sigmoide sobre as saídas, \`method="sigmoid"\` no \`CalibratedClassifierCV\`) ou **Regressão Isotônica** (\`method="isotonic"\`, mais flexível quando há bastante dado de validação).`,
             callout: {
               type: 'fun',
               title: 'Uma Ideia Nascida na Previsão do Tempo (1950)',
@@ -2744,12 +2744,12 @@ Brier   = 0.0387`,
             title: 'K-Means: Agrupando Pontos em Torno de Centróides',
             body: `O **agrupamento (*clustering*)** busca dividir $N$ exemplos em grupos onde itens do mesmo grupo sejam parecidos entre si e diferentes dos outros grupos. O algoritmo mais conhecido é o **K-Means** (algoritmo de Lloyd): você fixa o número $K$ de grupos e repete dois passos até as atribuições pararem de mudar:
 
-1. **Passo de atribuição:** cada ponto $\\mathbf{x}_i$ entra no grupo $C_k$ cujo **centroide** $\\boldsymbol{\mu}_k$ (ponto central do grupo) tem a menor distância Euclidiana ao quadrado $\\|\\mathbf{x}_i - \\boldsymbol{\mu}_k\\|_2^2$.
-2. **Passo de atualização:** cada centroide $\\boldsymbol{\mu}_k$ se move para a **média aritmética** de todos os pontos atualmente em $C_k$.
+1. **Passo de atribuição:** cada ponto $\\mathbf{x}_i$ entra no grupo $C_k$ cujo **centroide** $\\boldsymbol{\\mu}_k$ (ponto central do grupo) tem a menor distância Euclidiana ao quadrado $\\|\\mathbf{x}_i - \\boldsymbol{\\mu}_k\\|_2^2$.
+2. **Passo de atualização:** cada centroide $\\boldsymbol{\\mu}_k$ se move para a **média aritmética** de todos os pontos atualmente em $C_k$.
 
 Cada iteração reduz (ou mantém igual) a função objetivo chamada **inércia** (soma das distâncias quadráticas de cada ponto ao seu centroide). Na prática, três cuidados evitam armadilhas:
 - **Padronize as colunas (Z-score):** como o K-Means usa distância Euclidiana, uma coluna em reais ($0$ a $50.000$) esmagaria completamente uma coluna em anos ($18$ a $80$).
-- **Inicialização (\`k-means++\`):** centróides iniciais ruins podem prender o algoritmo num mínimo local subótimo. A inicialização **k-means++** espalha os centróides iniciais e o scikit-learn ainda executa múltiplas rodadas, ficando com a menor inércia.
+- **Inicialização (\`k-means++\`):** centróides iniciais ruins podem prender o algoritmo num mínimo local subótimo. A inicialização **k-means++** espalha os centróides iniciais; no scikit-learn, o padrão atual do \`KMeans\` com \`k-means++\` (\`n_init='auto'\`) executa apenas **uma** rodada, mas com \`n_init=10\` ele executa 10 rodadas e fica com a menor inércia.
 - **Escolha de $K$:** a inércia sempre cai quando aumentamos $K$ (com $K = N$, ela vira zero!). Para escolher $K$, combinamos conhecimento de negócio, o **método do cotovelo** (onde a queda da inércia desacelera) e o **coeficiente de silhueta** (entre $-1$ e $+1$, medindo o quão mais próximo cada ponto está do seu próprio grupo do que do grupo vizinho).`,
             callout: {
               type: 'warning',
@@ -2770,16 +2770,16 @@ Como calculamos esses eixos de forma segura? Primeiro **centralizamos** cada col
 $$X_c = U \\Sigma V^\\top$$
 
 A SVD fatora qualquer matriz retangular $N \\times d$ em três peças:
-- **$V$ ($d \\times d$):** suas colunas são exatamente os **componentes principais** (vetores unitários ortogonais, que também são autovetores da matriz de covariância $\\frac{1}{N-1}X_c^\\top X_c$).
+- **$V$ ($d \\times d$):** suas colunas são exatamente os **componentes principais** — vetores unitários ortogonais que também são **autovetores** (direções que a matriz só estica ou encolhe, sem girar) da **matriz de covariância** $\\frac{1}{N-1}X_c^\\top X_c$ (a tabela de como as colunas variam juntas).
 - **$\\Sigma$:** matriz diagonal contendo os **valores singulares** $\\sigma_1 \\ge \\sigma_2 \\ge \\dots \\ge 0$. A variância explicada pelo $j$-ésimo componente vale $\\lambda_j = \\frac{\\sigma_j^2}{N - 1}$, e a fração de variância explicada é $\\frac{\\sigma_j^2}{\\sum_m \\sigma_m^2}$.
 - **$U$:** coordenadas normalizadas dos exemplos nos novos eixos.
 
 Para reduzir de $d$ para $r < d$ dimensões, pegamos apenas as $r$ primeiras colunas de $V$ (chamadas $V_r$) e projetamos: $Z = X_c V_r$. Isso serve para visualizar dados em 2D/3D, reduzir ruído e eliminar colinearidade.`,
             callout: {
               type: 'math',
-              title: 'Por Que o scikit-learn Usa SVD em Vez de Montar XᵀX?',
+              title: 'Por Que Preferir SVD a Montar XᵀX?',
               content:
-                'Multiplicar explicitamente $X_c^\\top X_c$ para achar autovetores eleva ao quadrado erros de arredondamento numérico (o número de condição). Aplicar SVD direto em $X_c$ encontra exatamente os mesmos componentes principais com estabilidade numérica muito superior.',
+                'Multiplicar explicitamente $X_c^\\top X_c$ para achar autovetores eleva ao quadrado o **número de condição** da matriz (o quanto ela amplifica erros de arredondamento). Aplicar SVD direto em $X_c$ evita esse quadrado e encontra exatamente os mesmos componentes principais com maior estabilidade numérica — embora o `PCA` do scikit-learn escolha `covariance_eigh` (usando a matriz de covariância) por velocidade quando há muitas linhas e poucas colunas.',
             },
           },
           {
@@ -2830,7 +2830,7 @@ O DBSCAN descobre o número de grupos sozinho, separa formatos arbitrários e is
             },
             {
               symbol: '\\boldsymbol{\\mu}_k',
-              meaning: 'Centroide (média geométrica/aritmética) do grupo $C_k$',
+              meaning: 'Centroide (média aritmética) do grupo $C_k$',
               intuition:
                 'O "centro de massa" que resume todos os pontos do grupo $k$.',
             },
@@ -2945,7 +2945,7 @@ IsolationForest -> anomalias totais=3 | rótulos das 2 anomalias=[-1, -1]`,
           {
             myth: 'Rodar o K-Means uma única vez garante o agrupamento global de menor inércia possível.',
             reality:
-              'A inércia do K-Means é não convexa e depende fortemente dos centróides iniciais. Bibliotecas como o scikit-learn usam `k-means++` e múltiplas inicializações para escapar de mínimos locais ruins.',
+              'A inércia do K-Means é não convexa e depende fortemente dos centróides iniciais. No scikit-learn, o padrão atual do `KMeans` com `k-means++` (`n_init=\'auto\'`) executa apenas uma rodada; com `n_init=10`, ele executa 10 rodadas e fica com a menor inércia, ajudando a escapar de mínimos locais ruins.',
           },
         ],
         miniQuiz: [

@@ -20,6 +20,7 @@ interface PendingRequest {
 interface VmSnapshot {
   status: VmStatus;
   statusMessage: string;
+  isBooted: boolean;
 }
 
 // Shared singleton Pyodide worker so aulas and Python labs reuse the warm runtime
@@ -28,6 +29,7 @@ const pendingMap = new Map<string, PendingRequest>();
 let snapshot: VmSnapshot = {
   status: 'idle',
   statusMessage: 'Python em espera (clique em Executar ou Pré-carregar)',
+  isBooted: false,
 };
 const listeners = new Set<(snap: VmSnapshot) => void>();
 
@@ -51,13 +53,14 @@ function createSharedWorker(): Worker {
   });
 
   worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
+    if (sharedWorker !== worker) return;
     const msg = event.data;
     if (msg.type === 'status') {
-      const nextStatus: VmStatus =
-        snapshot.status === 'ready' || snapshot.status === 'running' ? 'running' : 'booting';
+      const nextStatus: VmStatus = snapshot.isBooted ? 'running' : 'booting';
       notify({
         status: nextStatus,
         statusMessage: msg.message || 'Preparando ambiente Python...',
+        isBooted: snapshot.isBooted,
       });
       return;
     }
@@ -65,6 +68,7 @@ function createSharedWorker(): Worker {
       notify({
         status: 'ready',
         statusMessage: msg.message || 'Python 3.12 (Pyodide) online',
+        isBooted: true,
       });
       const pending = pendingMap.get(msg.id);
       if (pending) {
@@ -78,6 +82,7 @@ function createSharedWorker(): Worker {
       notify({
         status: 'ready',
         statusMessage: 'Python 3.12 (Pyodide) online',
+        isBooted: true,
       });
       const pending = pendingMap.get(msg.id);
       if (pending) {
@@ -95,9 +100,15 @@ function createSharedWorker(): Worker {
     }
     if (msg.type === 'error') {
       const errMsg = msg.message || 'Falha ao executar na VM Python (Pyodide).';
+      const bootFailed = Boolean(msg.bootFailed);
+      if (bootFailed) {
+        worker.terminate();
+        sharedWorker = null;
+      }
       notify({
         status: 'error',
         statusMessage: errMsg,
+        isBooted: bootFailed ? false : snapshot.isBooted,
       });
       const pending = pendingMap.get(msg.id);
       if (pending) {
@@ -105,33 +116,36 @@ function createSharedWorker(): Worker {
         pendingMap.delete(msg.id);
         pending.reject(new Error(errMsg));
       }
+      if (bootFailed && pendingMap.size > 0) {
+        rejectAllPending(errMsg);
+      }
     }
   };
 
   worker.onerror = (err) => {
+    if (sharedWorker !== worker) return;
     const errMsg =
       err.message ||
       'Erro inesperado no Web Worker Python (verifique conexão para baixar Pyodide/pacotes).';
-    if (sharedWorker === worker) {
-      worker.terminate();
-      sharedWorker = null;
-    }
+    worker.terminate();
+    sharedWorker = null;
     notify({
       status: 'error',
       statusMessage: errMsg,
+      isBooted: false,
     });
     rejectAllPending(errMsg);
   };
 
   worker.onmessageerror = () => {
+    if (sharedWorker !== worker) return;
     const errMsg = 'Falha ao serializar resposta do Web Worker Python.';
-    if (sharedWorker === worker) {
-      worker.terminate();
-      sharedWorker = null;
-    }
+    worker.terminate();
+    sharedWorker = null;
     notify({
       status: 'error',
       statusMessage: errMsg,
+      isBooted: false,
     });
     rejectAllPending(errMsg);
   };
@@ -154,7 +168,7 @@ function sendSharedRequest(
     worker = ensureWorker();
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    notify({ status: 'error', statusMessage: msg });
+    notify({ status: 'error', statusMessage: msg, isBooted: false });
     return Promise.reject(new Error(msg));
   }
 
@@ -162,7 +176,7 @@ function sendSharedRequest(
   const nextStatus: VmStatus =
     payload.type === 'init'
       ? 'booting'
-      : snapshot.status === 'ready'
+      : snapshot.isBooted
       ? 'running'
       : 'booting';
   notify({
@@ -171,18 +185,19 @@ function sendSharedRequest(
       nextStatus === 'running'
         ? 'Executando código Python...'
         : 'Inicializando kernel Python (Pyodide)...',
+    isBooted: snapshot.isBooted,
   });
 
   return new Promise<RunResult>((resolve, reject) => {
     const timer = window.setTimeout(() => {
       pendingMap.delete(id);
-      if (sharedWorker) {
-        sharedWorker.terminate();
+      if (sharedWorker === worker) {
+        worker.terminate();
         sharedWorker = null;
       }
       const timeoutMsg =
         'Tempo limite excedido na execução Python (possível loop infinito ou demora na rede). Ambiente reiniciado.';
-      notify({ status: 'error', statusMessage: timeoutMsg });
+      notify({ status: 'error', statusMessage: timeoutMsg, isBooted: false });
       rejectAllPending(timeoutMsg);
       reject(new Error(timeoutMsg));
     }, timeoutMs);
@@ -194,7 +209,7 @@ function sendSharedRequest(
       window.clearTimeout(timer);
       pendingMap.delete(id);
       const msg = err instanceof Error ? err.message : String(err);
-      notify({ status: 'error', statusMessage: msg });
+      notify({ status: 'error', statusMessage: msg, isBooted: snapshot.isBooted });
       reject(new Error(msg));
     }
   });
@@ -209,6 +224,7 @@ function restartSharedVm() {
   notify({
     status: 'idle',
     statusMessage: 'Ambiente Python reiniciado. Pronto para novo boot.',
+    isBooted: false,
   });
 }
 
@@ -224,7 +240,7 @@ export function usePyodideVm() {
   }, []);
 
   const boot = useCallback(async () => {
-    if (snapshot.status === 'ready') return;
+    if (snapshot.status === 'ready' && snapshot.isBooted) return;
     await sendSharedRequest({ type: 'init' }, 90000);
   }, []);
 
@@ -243,6 +259,7 @@ export function usePyodideVm() {
   return {
     status: snap.status,
     statusMessage: snap.statusMessage,
+    isBooted: snap.isBooted,
     boot,
     runCode,
     validateLab,

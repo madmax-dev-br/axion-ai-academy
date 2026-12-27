@@ -819,8 +819,8 @@ Reducao de KV Cache (GQA 64Q/8KV vs MHA): 8x menor`,
           keyTakeaways: [
             'Modelos **Encoder-only (BERT)** usam atenção bidirecional (sem máscara causal) treinada com palavras mascaradas (MLM); **Decoder-only (GPT)** usam atenção causal para prever o próximo token; **Encoder-Decoder (T5)** combinam ambos para tarefas sequência-para-sequência.',
             'Na **Cross-Attention**, as Queries ($Q$) vêm do Decoder enquanto Keys ($K$) e Values ($V$) vêm da saída do Encoder, permitindo que cada token gerado consulte toda a sequência de entrada sem máscara causal.',
-            'Para obter **embeddings de sentenças** comparáveis por cosseno, aplica-se **Mean Pooling** (média apenas sobre tokens reais, ignorando padding) e treino contrastivo (perda **InfoNCE**, como no Sentence-BERT).',
-            '**Bi-Encoders** codificam pergunta e documento separadamente (rápidos para buscar entre milhões de itens), enquanto **Cross-Encoders** processam ambos juntos com atenção cruzada total (lentos, porém mais precisos para reordenar os melhores candidatos).',
+            'Para obter **embeddings de sentenças** comparáveis por cosseno, aplica-se **Mean Pooling** (média apenas sobre tokens reais, ignorando padding) e treino contrastivo (ex.: perda **InfoNCE**).',
+            '**Bi-Encoders** codificam pergunta e documento separadamente (rápidos para buscar entre milhões de itens), enquanto **Cross-Encoders** concatenam ambos em uma única entrada e aplicam autoatenção completa sobre o par (lentos, porém mais precisos para reordenar os melhores candidatos).',
           ],
         },
         sections: [
@@ -862,14 +862,14 @@ Essa mesma ponte aparece muito além de tradução de texto: no **Whisper** (áu
 
 $$\\text{cos}(u, v) = \\frac{u \\cdot v}{\\|u\\| \\, \\|v\\|}$$
 
-Usar diretamente o vetor do token \`[CLS]\` de um BERT pré-treinado sem ajuste específico costuma gerar vetores mal distribuídos no espaço (quase todos apontando em direções parecidas). O **Sentence-BERT (SBERT)** (Reimers & Gurevych, 2019) resolveu isso com duas ideias simples:
+Usar diretamente o vetor do token \`[CLS]\` de um BERT pré-treinado sem ajuste específico costuma gerar vetores mal distribuídos no espaço (quase todos apontando em direções parecidas). O **Sentence-BERT (SBERT)** (Reimers & Gurevych, 2019) superou esse limite combinando **Mean Pooling** e **redes siamesas** (duas cópias do mesmo Encoder compartilhando pesos) treinadas com perdas de **classificação**, **regressão** e **tripla**. Hoje, a receita usual para embeddings de busca semântica mantém o pooling médio e adota treino contrastivo com **InfoNCE**:
 
 - **Mean Pooling com máscara:** tira-se a média aritmética dos vetores de saída **somente dos tokens reais**, ignorando tokens \`[PAD]\` (preenchimento usado para igualar comprimentos no lote).
-- **Treinamento contrastivo (InfoNCE):** dado um par positivo $(q, d^+)$ (pergunta e passagem relevante) e negativos $(d_1^-, \\dots, d_M^-)$ (geralmente os outros documentos do mesmo lote, chamados *in-batch negatives*), o modelo maximiza o cosseno com $d^+$ e minimiza com os negativos, dividido por uma temperatura $\\tau$.
+- **Treinamento contrastivo (InfoNCE):** receita padrão atual no lugar das perdas originais do SBERT. Dado um par positivo $(q, d^+)$ (pergunta e passagem relevante) e negativos $(d_1^-, \\dots, d_M^-)$ (geralmente os outros documentos do mesmo lote, chamados *in-batch negatives*), o modelo maximiza o cosseno com $d^+$ e minimiza com os negativos, dividido por uma temperatura $\\tau$.
 
 Na prática de sistemas de busca, combinam-se duas arquiteturas complementares:
 - **Bi-Encoder:** codifica consulta e documento **separadamente**. Os vetores de milhões de documentos são pré-calculados e indexados; na hora da busca, basta codificar a consulta uma vez e fazer produtos escalares em milissegundos.
-- **Cross-Encoder:** concatena \`[CLS] consulta [SEP] documento\` em uma única entrada do Encoder. Como cada palavra da consulta faz atenção direta em cada palavra do documento, a precisão é bem maior — porém o custo impede rodar em milhões de itens. Por isso, usa-se o Bi-Encoder para trazer os 50–100 melhores candidatos e o Cross-Encoder para **reordenar** (*reranking*) o Top-10.`,
+- **Cross-Encoder:** concatena \`[CLS] consulta [SEP] documento\` em uma única entrada do Encoder. Como o Encoder aplica **autoatenção completa** sobre o par concatenado (cada palavra da consulta interage diretamente com cada palavra do documento), a precisão é bem maior — porém o custo impede rodar em milhões de itens. Por isso, usa-se o Bi-Encoder para trazer os 50–100 melhores candidatos e o Cross-Encoder para **reordenar** (*reranking*) o Top-10.`,
             callout: {
               type: 'warning',
               title: 'E embeddings feitos a partir de Decoders (GPT/Llama)?',
@@ -1923,7 +1923,7 @@ Compare os cinco formatos usados em IA moderna:
               type: 'math',
               title: 'Regra rápida para lembrar FP16 vs. BF16',
               content:
-                'Truncar os últimos 16 bits de um **FP32** gera diretamente um **BF16** (mesmo alcance, $3$ casas decimais a menos de detalhe). Já o **FP16** tem mais precisão perto de $1$, mas corta o expoente de $8$ para $5$ bits.',
+                'Truncar os últimos 16 bits de um **FP32** gera diretamente um **BF16** (mesmo alcance, mas perde $16$ bits de mantissa — cerca de $5$ dígitos decimais de detalhe). Já o **FP16** tem mais precisão perto de $1$, mas corta o expoente de $8$ para $5$ bits.',
             },
           },
           {
@@ -1935,12 +1935,12 @@ Quando o hardware só suporta **FP16** (como GPUs Volta/Turing ou alguns setups 
 2. Antes do passo do otimizador em FP32, dividimos os gradientes por $S$ para recuperar o valor real.
 3. Se algum gradiente produzir \`inf\` ou \`NaN\` (*overflow*), pulamos aquela atualização e reduzimos $S$ pela metade; após muitas iterações limpas, dobramos $S$. Em **BF16**, a faixa ampla dispensa loss scaling.
 
-Outro consumidor silencioso de VRAM são as **ativações intermediárias** guardadas entre o forward e o backward (cujo tamanho cresce com o batch $B$, o contexto $S$ e as $L$ camadas). O **Activation Checkpointing** (ou *Gradient Checkpointing*, Chen et al., 2016) salva apenas as entradas de cada bloco Transformer (em vez de todos os tensores internos) e **recalcula** o forward de cada bloco durante o backward. Trocamos cerca de $33\\%$ de FLOPs extras (um segundo forward) por uma redução drástica na VRAM de ativações — frequentemente a diferença entre caber na GPU ou dar *Out of Memory* (OOM).`,
+Outro consumidor silencioso de VRAM são as **ativações intermediárias** guardadas entre o forward e o backward (cujo tamanho cresce com o batch $B$, o contexto $T$ e as $L$ camadas). O **Activation Checkpointing** (ou *Gradient Checkpointing*, Chen et al., 2016) salva apenas as entradas de cada bloco Transformer (em vez de todos os tensores internos) e **recalcula** o forward de cada bloco durante o backward. Trocamos cerca de $33\\%$ de FLOPs extras (um segundo forward) por uma redução drástica na VRAM de ativações — frequentemente a diferença entre caber na GPU ou dar *Out of Memory* (OOM).`,
             callout: {
               type: 'tip',
               title: 'Quando ativar Activation Checkpointing?',
               content:
-                'Se a GPU estoura VRAM ao aumentar o tamanho do contexto $S$ ou o micro-batch $B$, ative checkpointing seletivo (recalculando atenção ou blocos inteiros). O custo extra de tempo costuma ser compensado por permitir lotes maiores e melhor uso da GPU.',
+                'Se a GPU estoura VRAM ao aumentar o tamanho do contexto $T$ ou o micro-batch $B$, ative checkpointing seletivo (recalculando atenção ou blocos inteiros). O custo extra de tempo costuma ser compensado por permitir lotes maiores e melhor uso da GPU.',
             },
           },
           {
@@ -1993,6 +1993,11 @@ Em clusters muito grandes, quando um modelo ultrapassa centenas de bilhões de p
               symbol: 'N_d',
               meaning: 'Número de GPUs no grupo de paralelismo de dados',
               intuition: 'Quanto maior $N_d$, menor a parcela de estado mantida por cada GPU no ZeRO/FSDP.',
+            },
+            {
+              symbol: 'T',
+              meaning: 'Comprimento da sequência (tamanho do contexto)',
+              intuition: 'Junto ao lote $B$ e às $L$ camadas, determina o volume de ativações intermediárias na VRAM.',
             },
           ],
           workedExample: {
@@ -2196,7 +2201,7 @@ Quantizacao 4-bit (MSE em pesos normais) -> Uniforme: 0.001483 | NF4: 0.000749
             'Abrir o código distribuído de um LLM de 70B parâmetros de cara é como tentar aprender mecânica olhando o motor lacrado de um Fórmula 1. Construir um **Mini-GPT em NumPy puro** é montar um motor de kart transparente na bancada: tem exatamente os mesmos componentes essenciais (embeddings de token e posição, normalização Pre-RMSNorm, atenção causal com múltiplas cabeças, conexões residuais, bloco MLP com SiLU, cabeça de vocabulário, otimizador Adam e amostragem por temperatura) — mas pequeno o bastante para inspecionar cada gradiente à mão e assistir à perda cair em menos de dois segundos na CPU.',
           keyTakeaways: [
             'Um GPT completo encadeia: \`Embedding(token + posição)\` $\\to$ blocos \`[Pre-RMSNorm + Atenção Causal + Residual]\` e \`[Pre-RMSNorm + MLP + Residual]\` $\\to$ \`RMSNorm final + Cabeça Linear\` $\\to$ entropia cruzada no próximo token.',
-            'Escrever o **backward à mão** e validá-lo com **gradiente numérico por diferenças finitas centradas** (erro relativo $< 10^{-7}$) garante rigor matemático antes de confiar em qualquer curva de treino.',
+            'Escrever o **backward à mão** e validá-lo com **gradiente numérico por diferenças finitas centradas** (erro relativo $< 10^{-6}$) garante rigor matemático antes de confiar em qualquer curva de treino.',
             'No passo $0$, a perda inicial esperada de um modelo bem inicializado é próxima de $\\ln(|V|)$ (chute uniforme sobre o vocabulário); esse teste rápido detecta bugs de inicialização ou máscara logo no começo.',
             'A mesma arquitetura serve para **pré-treinamento** (prever cada caractere do texto), **amostragem auto-regressiva** (realimentar cada token gerado dentro da janela \`block_size\`) e **ajuste fino (mini-SFT)** mascarando a perda no prompt.',
           ],
@@ -2204,7 +2209,7 @@ Quantizacao 4-bit (MSE em pesos normais) -> Uniforme: 0.001483 | NF4: 0.000749
         sections: [
           {
             title: 'Arquitetura Completa de um Mini-GPT: Do Índice do Token aos Logits',
-            body: `Nosso Mini-GPT opera em nível de **caracteres** (cada caractere distinto do texto é um token no vocabulário de tamanho $V$), eliminando a complexidade externa de um tokenizador BPE para manter o foco total no Transformer. Dada uma sequência de índices $x = (x_0, \\dots, x_{T-1})$ com $T \\le \\text{block\\_size}$, o **forward pass** executa seis etapas limpas:
+            body: `Nosso Mini-GPT opera em nível de **caracteres** (cada caractere distinto do texto é um token no vocabulário de tamanho $V$), eliminando a complexidade externa de um tokenizador BPE para manter o foco total no Transformer. Dada uma sequência de índices $x = (x_0, \\dots, x_{T-1})$ com $T \\le \\text{block\\_size}$, o **forward pass** executa cinco etapas limpas:
 
 1. **Embeddings somados:** $h_0 = E_{\\text{tok}}[x] + E_{\\text{pos}}[0{:}T] \\in \\mathbb{R}^{T \\times d}$.
 2. **Subbloco de Atenção Causal (Pre-RMSNorm):** normalizamos $u = \\text{RMSNorm}(h_0)$, projetamos $Q, K, V$, dividimos em $H$ cabeças de dimensão $d_h = d / H$, aplicamos escala $1/\\sqrt{d_h}$ + máscara triangular superior $-\\infty$ + Softmax, recombinamos com $W_O$ e somamos na via residual: $h_1 = h_0 + \\text{Attn}(u)$.
@@ -2214,7 +2219,9 @@ Quantizacao 4-bit (MSE em pesos normais) -> Uniforme: 0.001483 | NF4: 0.000749
 
 $$\\mathcal{L} = -\\frac{1}{\\sum_t m_t} \\sum_{t=0}^{T-1} m_t \\log \\text{softmax}(z_t)_{y_t}$$
 
-No pré-treinamento, $m_t = 1$ em todas as posições; no ajuste fino (mini-SFT), colocamos $m_t = 0$ no prefixo (prompt) e $m_t = 1$ apenas na continuação desejada.`,
+No pré-treinamento, $m_t = 1$ em todas as posições; no ajuste fino (mini-SFT), colocamos $m_t = 0$ no prefixo (prompt) e $m_t = 1$ apenas na continuação desejada.
+
+**Weight tying:** muitos GPTs reutilizam a matriz de embeddings $E_{\\text{tok}}$ (transposta) como projeção de saída, economizando $V \\times d_{\\text{model}}$ parâmetros; aqui mantemos $W_{\\text{lm}}$ separada por clareza.`,
             callout: {
               type: 'tip',
               title: 'Sanity check do passo 0: perda ≈ ln(V)',
@@ -2250,8 +2257,8 @@ Se o erro relativo $\\frac{|g_{\\text{analítico}} - g_{\\text{num}}|}{\\max(|g_
             title: 'Treinar, Amostrar e Ajustar (Mini-SFT) em Um Ciclo Completo',
             body: `Com o backpropagation verificado, executamos o ciclo inteiro de vida de um LLM em miniatura:
 
-- **Pré-treinamento com Adam:** em cada passo, sorteamos janelas contíguas de comprimento \`block_size\` do texto de treino, calculamos perda e gradientes e atualizamos todos os 15 tensores com **Adam** (mantendo médias móveis $m$ e $v$ e correção de viés). Em poucas centenas de passos, a perda despenca de $\\approx \\ln(16) \\approx 2{,}77$ para perto de zero.
-- **Amostragem auto-regressiva:** começamos de um prefixo (ex.: \`"o gato "\`). A cada passo, recortamos os últimos \`block_size\` tokens do contexto, rodamos o forward pass, pegamos os logits da **última posição**, dividimos pela temperatura $T$, aplicamos Softmax e sorteamos o próximo caractere — anexando-o ao contexto para o passo seguinte. Em temperatura baixa ($T = 0{,}2$), o modelo reproduz fielmente padrões dominantes; em temperatura mais alta ($T = 0{,}9$), alterna entre continuações plausíveis aprendidas no corpus.
+- **Pré-treinamento com Adam:** em cada passo, percorremos ciclicamente janelas contíguas de comprimento \`block_size\` do texto de treino (em lotes de 4 janelas, sem sorteio), calculamos perda e gradientes e atualizamos todos os 15 tensores com **Adam** (mantendo médias móveis $m$ e $v$ e correção de viés). Em poucas centenas de passos, a perda despenca de $\\approx \\ln(16) \\approx 2{,}77$ para perto de zero.
+- **Amostragem auto-regressiva:** começamos de um prefixo (ex.: \`"o gato "\`). A cada passo, recortamos os últimos \`block_size\` tokens do contexto, rodamos o forward pass, pegamos os logits da **última posição**, dividimos pela temperatura $T$, aplicamos Softmax e sorteamos o próximo caractere — anexando-o ao contexto para o passo seguinte. Em temperatura baixa ($T = 0{,}2$), o modelo reproduz fielmente os padrões dominantes; em temperatura mais alta ($T = 0{,}9$), a chance de desvios cresce, embora este modelo — que quase memorizou o corpus curto — ainda repita quase sempre a mesma frase.
 - **Ajuste fino (mini-SFT):** finalmente, pegamos o modelo já pré-treinado e fazemos poucas dezenas de passos com taxa de aprendizado reduzida sobre um novo par alvo (\`"o gato "\` $\\to$ \`"leu o queijo."\`), **mascarando a perda no prefixo** (\`mask = 0\` em \`"o gato "\`, \`mask = 1\` na resposta). O modelo redireciona rapidamente suas probabilidades após \`"o gato "\` para o novo comportamento — a exata mecânica que escalaremos com LoRA na Semana 9.`,
             callout: {
               type: 'fun',
@@ -2922,7 +2929,7 @@ Parametros treinaveis (4096x4096, r=16): 131,072 / 16,777,216 (0.781%)`,
             'Um **MDP** (*Markov Decision Process*) formaliza decisões sequenciais com estados $s$, ações $a$, transições $P(s\' \\mid s, a)$, recompensas $r$ e fator de desconto $\\gamma \\in [0, 1)$.',
             'A **equação de Bellman** relaciona o valor atual ao valor futuro descontado; o **Q-Learning** estima $Q^*(s, a)$ sem conhecer o modelo do ambiente usando o erro de diferença temporal (TD).',
             'Quando o espaço de ações é grande (como um vocabulário de LLMs), o **REINFORCE** otimiza diretamente a política $\\pi_\\theta(a \\mid s)$; subtrair uma **baseline** $b(s)$ (gerando a **Vantagem** $A = Q - V$) reduz muito a variância sem introduzir viés.',
-            'O **PPO** evita colapsos da política recortando a razão de probabilidades $\\rho_t = \\pi_\\theta / \\pi_{\\text{old}}$ na faixa $[1-\\varepsilon, 1+\\varepsilon]$ — base direta do RLHF (Lição 9.3) e do GRPO (Lição 9.4).',
+            'O **PPO** evita colapsos da política recortando a razão de probabilidades $\\rho_t = \\pi_\\theta / \\pi_{\\text{old}}$ na faixa $[1-\\varepsilon, 1+\\varepsilon]$ — base direta do **RLHF** (*Reinforcement Learning from Human Feedback*, Lição 9.3) e do **GRPO** (*Group Relative Policy Optimization*, Lição 9.4).',
           ],
         },
         sections: [
@@ -2957,11 +2964,11 @@ Para equilibrar **exploração** (testar caminhos novos) e **explotação** (esc
             title: 'Gradiente de Política (REINFORCE), Baseline e Vantagem',
             body: `O Q-Learning tabular brilha quando há poucos estados e ações, mas falha quando o espaço de ações é imenso ou contínuo — em um LLM, escolher o próximo token significa decidir entre $128.000$ ações em cada passo! Nesses casos, parametrizamos diretamente a política $\\pi_\\theta(a \\mid s)$ por uma rede neural e subimos o gradiente do retorno esperado $J(\\theta) = \\mathbb{E}_{\\tau \\sim \\pi_\\theta}[G_0]$.
 
-Pelo **Teorema do Gradiente de Política** (usando a identidade $\\nabla_\\theta \\pi_\\theta = \\pi_\\theta \\nabla_\\theta \\log \\pi_\\theta$), o algoritmo **REINFORCE** (Williams, 1992) atualiza $\\theta$ na direção:
+Pelo **Teorema do Gradiente de Política** (usando a identidade $\\nabla_\\theta \\pi_\\theta = \\pi_\\theta \\nabla_\\theta \\log \\pi_\\theta$), como $G_t$ é descontado a partir do passo $t$ enquanto $J(\\theta) = \\mathbb{E}[G_0]$ parte de $t = 0$, o gradiente exato do algoritmo **REINFORCE** (Williams, 1992) é:
 
-$$\\nabla_\\theta J(\\theta) = \\mathbb{E}_{\\tau \\sim \\pi_\\theta} \\left[ \\sum_{t=0}^{T-1} \\nabla_\\theta \\log \\pi_\\theta(a_t \\mid s_t) \\, G_t \\right]$$
+$$\\nabla_\\theta J(\\theta) = \\mathbb{E}_{\\tau \\sim \\pi_\\theta} \\left[ \\sum_{t=0}^{T-1} \\gamma^t \\, \\nabla_\\theta \\log \\pi_\\theta(a_t \\mid s_t) \\, G_t \\right]$$
 
-A intuição é direta: $\\nabla_\\theta \\log \\pi_\\theta(a_t \\mid s_t)$ aponta na direção que aumenta a probabilidade da ação $a_t$. Multiplicando por $G_t$, ações que levaram a retornos altos ficam mais prováveis, e ações com retornos negativos ficam menos prováveis.
+A intuição é direta: $\\nabla_\\theta \\log \\pi_\\theta(a_t \\mid s_t)$ aponta na direção que aumenta a probabilidade da ação $a_t$. Multiplicando por $\\gamma^t G_t$, ações que levaram a retornos altos ficam mais prováveis, e ações com retornos negativos ficam menos prováveis. Na prática (como em implementações modernas de gradiente de política), o fator $\\gamma^t$ costuma ser omitido para não enfraquecer demais o gradiente dos passos finais — e em problemas de 1 passo ($t = 0$, como no exemplo em código abaixo), $\\gamma^0 = 1$ faz as duas formas coincidirem.
 
 Porém, o REINFORCE puro sofre de **variância altíssima**. Imagine um jogo em que todas as partidas dão retorno entre $+10$ e $+12$: mesmo uma jogada ruim ($+10$) tem $G_t > 0$ e é reforçada! A solução matemática é subtrair uma **baseline** $b(s_t)$ que dependa apenas do estado (nunca da ação $a_t$). Como $\\sum_a \\pi_\\theta(a \\mid s) \\nabla_\\theta \\log \\pi_\\theta(a \\mid s) = \\nabla_\\theta \\sum_a \\pi_\\theta(a \\mid s) = \\nabla_\\theta (1) = 0$, subtrair $b(s_t)$ **mantém a esperança do gradiente exatamente igual (zero viés)**, mas corta drasticamente a variância!
 
@@ -3207,7 +3214,7 @@ PPO rho=1.50 -> unclipped=4.65 | clipped=3.72 | min=3.72`,
         references: [
           {
             title: 'Reinforcement Learning: An Introduction, 2nd Edition (Sutton & Barto, 2018)',
-            url: 'https://incompleteideas.net/book/the-book-2nd.html',
+            url: 'https://mitpress.mit.edu/9780262039246/reinforcement-learning/',
             kind: 'livro',
           },
           {
@@ -3500,7 +3507,7 @@ Passo 15 | loss=0.4652 | margem=+0.5237 | peso_grad=0.3720 | logp_w=-7.38, logp_
             'Um único forward pass tem profundidade computacional fixa; gerar tokens intermediários (Chain-of-Thought) transforma o contexto em memória de trabalho serial.',
             'Test-Time Compute oferece uma alavanca ortogonal ao pré-treinamento: busca paralela (*Best-of-K* / *Self-Consistency*) ou raciocínio sequencial longo (*Long CoT*).',
             'Recompensas Verificáveis (RLVR) usam regras objetivas (testes de código, equivalência matemática) que **reduzem bastante, mas não eliminam**, o *Reward Hacking*; no **GRPO**, a razão de política $\\rho_{i,t}$ é calculada **por token** e a vantagem relativa dispensa a rede Crítica do PPO.',
-            'A hipótese de que o RL "descobre espontaneamente" reflexão do zero é contestada (Liu et al., 2025); além disso, **destilar** traços de raciocínio via SFT em modelos menores frequentemente supera aplicar RL puro direto neles.',
+            'A hipótese de que o RL "descobre espontaneamente" reflexão do zero é contestada (Liu et al., 2025); além disso, no relatório do DeepSeek-R1, **destilar** traços de raciocínio via SFT em um modelo base de 32B (Qwen-32B) superou aplicar RL puro direto nele.',
           ],
         },
         sections: [
@@ -3550,7 +3557,7 @@ $$\\hat{A}_i = \\frac{r_i - \\text{mean}(\\{r_1, \\dots, r_G\\})}{\\text{std}(\\
 
 4. Diferentemente de uma razão única pela sequência inteira, a razão de amostragem por importância no GRPO é calculada **por token**, $\\rho_{i,t}(\\theta) = \\frac{\\pi_\\theta(o_{i,t} \\mid q, o_{i,<t})}{\\pi_{\\text{old}}(o_{i,t} \\mid q, o_{i,<t})}$, com recorte estilo PPO e penalidade KL em relação a $\\pi_{\\text{ref}}$.
 
-Vale um reparo científico importante sobre o chamado **"Momento Aha"** relatado no DeepSeek-R1-Zero: a afirmação de que o RL *descobriu espontaneamente do zero* comportamentos de autorreflexão e checagem foi contestada por análises posteriores. **Liu et al. (2025)** (*Understanding R1-Zero-Like Training: A Critical Perspective*) mostraram que padrões de autoverificação já aparecem no modelo base pré-treinado e são **amplificados** (não inventados do nada) pelo RL — além de identificar que a normalização por comprimento $1/|o_i|$ e por $\\text{std}(r)$ do GRPO padrão introduz viés de alongamento em respostas erradas, corrigido em variantes como o *Dr. GRPO*.`,
+Vale um reparo científico importante sobre o chamado **"Momento Aha"** relatado no DeepSeek-R1-Zero: a afirmação de que o RL *descobriu espontaneamente do zero* comportamentos de autorreflexão e checagem foi contestada por análises posteriores. **Liu et al. (2025)** (*Understanding R1-Zero-Like Training: A Critical Perspective*) mostraram que padrões de autoverificação já aparecem no modelo base pré-treinado e são **amplificados** (não inventados do nada) pelo RL — além de identificar dois vieses distintos na formulação padrão do GRPO: a normalização por comprimento $1/|o_i|$ causa viés de alongamento em respostas erradas (pois dilui a penalidade negativa quando $|o_i|$ é grande), enquanto a divisão por $\\text{std}(r)$ dá peso excessivo a perguntas muito fáceis ou muito difíceis (onde o desvio-padrão das recompensas é pequeno), ambos corrigidos na variante *Dr. GRPO*.`,
             callout: {
               type: 'math',
               title: 'Caso degenerado do GRPO: grupo homogêneo',
@@ -3567,7 +3574,7 @@ Na forma clássica (Hinton et al., 2015), um modelo **aluno** menor aprende a im
 2. Filtros de qualidade e verificadores mantêm apenas trajetórias corretas, claras e bem estruturadas.
 3. Um modelo denso menor recebe **SFT** padrão sobre esses traços filtrados.
 
-Um resultado marcante do relatório do DeepSeek-R1 (2025) foi mostrar que, para modelos pequenos e médios (como 7B a 32B), **destilar os traços de raciocínio de um professor grande superou aplicar RL puro diretamente no modelo pequeno** em benchmarks como AIME e MATH. Em resumo: o RL em grande escala descobre e refina estratégias complexas de decomposição, enquanto a destilação transfere essas estratégias para modelos enxutos por uma fração do custo.`,
+Um resultado marcante do relatório do DeepSeek-R1 (2025) foi mostrar que, em um modelo base de 32B (Qwen-32B), **destilar os traços de raciocínio de um professor grande superou aplicar RL puro diretamente no mesmo modelo base** em benchmarks como AIME e MATH. Em resumo: o RL em grande escala descobre e refina estratégias complexas de decomposição, enquanto a destilação transfere essas estratégias para modelos enxutos por uma fração do custo.`,
             callout: {
               type: 'tip',
               title: 'Destilação + RL leve em modelos compactos',
@@ -3675,9 +3682,9 @@ K=16 amostras | Self-Consistency:  88.0% | Best-of-K (verificador): 100.0%`,
               'Verificadores reduzem bastante o problema em comparação a juízes neurais, mas não o eliminam: agentes de código podem trapacear alterando testes, devolvendo respostas decoradas para casos públicos ou explorando brechas de formatação.',
           },
           {
-            myth: 'Treinar um modelo de 7B com RL puro do zero sempre vence destilar traços de raciocínio de um professor grande.',
+            myth: 'Treinar um modelo compacto com RL puro do zero sempre vence destilar traços de raciocínio de um professor grande.',
             reality:
-              'Experimentos como os do DeepSeek-R1 (2025) mostraram o oposto para modelos compactos: **destilar** cadeias de pensamento verificadas de um modelo grande via SFT produziu ganhos bem maiores em benchmarks como AIME do que aplicar RLVR puro direto no modelo de 7B.',
+              'Experimentos como os do DeepSeek-R1 (2025) mostraram o oposto: **destilar** cadeias de pensamento verificadas de um modelo grande via SFT produziu ganhos bem maiores em benchmarks como AIME do que aplicar RLVR puro direto no mesmo modelo base de 32B (Qwen-32B).',
           },
         ],
         miniQuiz: [

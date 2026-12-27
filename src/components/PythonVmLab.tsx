@@ -78,12 +78,22 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
     onSelectLab?.(id);
   };
 
+  const handleBoot = async () => {
+    setExecError(null);
+    try {
+      await vm.boot();
+    } catch (err) {
+      setExecError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   const handleRun = async () => {
     setExecError(null);
     try {
       const res = await vm.runCode(code);
       setResult(res);
     } catch (err) {
+      setResult(null);
       setExecError(err instanceof Error ? err.message : String(err));
     }
   };
@@ -97,6 +107,7 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
         onLabPassed(currentLab.id, currentLab.xp);
       }
     } catch (err) {
+      setResult(null);
       setExecError(err instanceof Error ? err.message : String(err));
     }
   };
@@ -162,17 +173,19 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
                   : 'STANDBY'}
               </span>
             </div>
-            <p className="text-xs text-secondary">{vm.statusMessage}</p>
+            <p className={`text-xs ${vm.status === 'error' ? 'text-rose-300 font-medium' : 'text-secondary'}`}>
+              {vm.statusMessage}
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {vm.status === 'idle' && (
+          {(vm.status === 'idle' || (vm.status === 'error' && !vm.isBooted)) && (
             <button
               type="button"
-              onClick={() => vm.boot().catch(() => {})}
+              onClick={handleBoot}
               className="rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 text-xs font-semibold transition"
             >
-              Pré-carregar Python
+              {vm.status === 'error' ? 'Tentar novamente' : 'Pré-carregar Python'}
             </button>
           )}
           <button
@@ -368,7 +381,10 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
             </div>
 
             {execError && (
-              <div className="rounded-xl bg-rose-500/15 border border-rose-500/40 p-3 text-rose-300 whitespace-pre-wrap">
+              <div
+                role="alert"
+                className="rounded-xl bg-rose-500/15 border border-rose-500/40 p-3 text-rose-200 whitespace-pre-wrap"
+              >
                 {execError}
               </div>
             )}

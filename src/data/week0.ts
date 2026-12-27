@@ -935,7 +935,7 @@ float32: 256000 bytes (0.244 MiB)
             ],
             correctIndex: 3,
             explanation:
-              'O traceback lista a sequência de chamadas de cima para baixo; por isso, a última linha mostra a exceção exata e a linha imediatamente anterior aponta o arquivo e o número da linha que falhou.',
+              'O traceback lista a sequência de chamadas de cima para baixo; por isso, a última linha mostra a exceção exata e as linhas imediatamente acima mostram o arquivo, o número da linha e o comando que falhou.',
           },
           {
             question:
@@ -1235,7 +1235,7 @@ export const week0Flashcards: Flashcard[] = [
     front:
       'Para que serve o ambiente virtual (`venv`), como ler um *traceback* de erro do Python e o que deve ficar no `.gitignore`?',
     back:
-      'O `venv` isola as versões de bibliotecas de cada projeto (reproduzidas via `requirements.txt`), evitando conflitos entre projetos. Um *traceback* deve ser lido **de baixo para cima**: a última linha mostra o tipo e o motivo do erro, e a linha anterior mostra arquivo e número da linha. No `.gitignore`, exclua `.venv/`, arquivos de dados grandes e segredos/senhas como `.env`.',
+      'O `venv` isola as versões de bibliotecas de cada projeto (reproduzidas via `requirements.txt`), evitando conflitos entre projetos. Um *traceback* deve ser lido **de baixo para cima**: a última linha mostra o tipo e o motivo do erro, e as linhas imediatamente acima mostram o arquivo, o número da linha e o comando. No `.gitignore`, exclua `.venv/`, arquivos de dados grandes e segredos/senhas como `.env`.',
   },
 ];
 

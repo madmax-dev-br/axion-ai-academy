@@ -281,12 +281,12 @@ Previsões finais MLP: [0.001, 0.9923, 0.9948, 0.0082]`,
             options: [
               'Projetando os 4 pontos em um espaço de dimensão maior para que cada ponto ocupe um quadrante isolado.',
               'Aplicando normalização L2 sobre as entradas para transformar o quadrado unitário em um círculo separável.',
-              'Mapeando $(0,1)$ e $(1,0)$ para $[1,0]^\\top$ e deslocando $(1,1)$ para $[2,1]^\\top$, fora da linha.',
+              'Mapeando $(0,1)$ e $(1,0)$ para $[1,0]^\\top$ e $(1,1)$ para $[2,1]^\\top$, separáveis por uma reta.',
               'Usando pesos negativos na primeira camada para inverter os sinais das duas entradas antes da soma linear.',
             ],
             correctIndex: 2,
             explanation:
-              'A dobra da ReLU colapsa os dois exemplos positivos em $[1,0]^\\top$ e ativa o segundo neurônio exclusivamente em $(1,1)$, permitindo que o corte linear $h_1 - 2h_2$ separe exatamente as duas classes.',
+              'A dobra da ReLU colapsa os dois exemplos da classe $1$ em $[1,0]^\\top$ e ativa o segundo neurônio só em $(1,1) \\mapsto [2,1]^\\top$, deixando os pontos da classe $0$ na reta $h_1 - 2h_2 = 0$ e $[1,0]^\\top$ fora dela, separáveis por uma reta (como $h_1 - 2h_2 = 0{,}5$).',
           },
           {
             question:
@@ -880,7 +880,7 @@ Também vale atenção aos tipos numéricos (\`dtype\`): pesos e entradas contí
           {
             title: 'Arquitetura com nn.Module e Dados com Dataset e DataLoader',
             body: `Para organizar camadas e pesos sem espalhar matrizes soltas pelo código, toda rede em PyTorch herda da classe base **\`nn.Module\`**:
-- No método \`__init__\`, declaramos as subcamadas (como \`nn.Linear\`, \`nn.ReLU\`, \`nn.LayerNorm\`, \`nn.Dropout\`). O PyTorch registra automaticamente todos os parâmetros dentro de \`model.parameters()\`.
+- No método \`__init__\`, declaramos as subcamadas — como \`nn.Linear\` e \`nn.ReLU\`, além de camadas de normalização e regularização como \`nn.LayerNorm\` e \`nn.Dropout\` (detalhadas na Aula 5.1). O PyTorch registra automaticamente todos os parâmetros dentro de \`model.parameters()\`.
 - No método \`forward(self, x)\`, escrevemos a sequência de transformações da entrada até os logits. Na hora de executar, chamamos sempre \`model(x)\` — nunca \`model.forward(x)\` — para que ganchos internos (*hooks*) e o gerenciamento de estado do PyTorch funcionem corretamente.
 
 Do lado dos dados, o PyTorch separa duas responsabilidades:
@@ -904,7 +904,7 @@ Em cada lote do **treino** (com \`model.train()\` ativo):
 4. \`loss.backward()\` — calcula $\\nabla_\\theta \\mathcal{L}$ para todos os pesos via Autograd.
 5. \`optimizer.step()\` — atualiza os pesos segundo a regra do otimizador (ex.: \`AdamW\`).
 
-Na **validação**, mudamos duas chaves obrigatórias: chamamos \`model.eval()\` (desliga Dropout e fixa estatísticas acumuladas da BatchNorm) e envolvemos o laço em \`with torch.no_grad():\` (impede a construção do grafo computacional, economizando memória e tempo).
+Na **validação**, mudamos duas chaves obrigatórias: chamamos \`model.eval()\` (desliga o Dropout, que zera ativações ao acaso no treino, e faz a BatchNorm, que normaliza ativações, usar médias acumuladas; ambos na Aula 5.1) e envolvemos o laço em \`with torch.no_grad():\` (impede a construção do grafo computacional, economizando memória e tempo).
 
 Para nunca perder o melhor modelo caso a rede comece a decorar o treino (*overfitting*), combinamos duas práticas:
 - **Checkpoint com \`state_dict\`:** em vez de salvar o objeto inteiro do modelo com \`torch.save(model, ...)\` (frágil a mudanças de código), salvamos um dicionário com \`model.state_dict()\`, \`optimizer.state_dict()\`, a época e a melhor perda de validação.
@@ -2260,7 +2260,7 @@ Mixup -> pixel=170.0 | rótulo=[0.7, 0.3, 0.0] | perda=0.7188`,
               'Você tem apenas $350$ fotos de peças metálicas com ou sem trinca e vai usar uma ResNet-50 pré-treinada no ImageNet com `batch_size = 4` por limite de VRAM. Descreva (a) a estratégia de congelar/descongelar, (b) qual cuidado tomar com a `BatchNorm` nesse batch pequeno e (c) duas augmentations seguras para esse domínio.',
             hint: 'Pense no risco de overfitting com 350 fotos, na estabilidade das estatísticas de lote com $B = 4$ e nas simetrias reais de peças metálicas.',
             solution:
-              '(a) Comece congelando todo o backbone da ResNet-50 e treinando apenas a nova cabeça linear binária (`Linear(2048, 2)`) até estabilizar; se a validação ainda mostrar espaço de melhora, descongele apenas o último estágio (`layer4`) com taxa de aprendizado $10\\times$ menor que a da cabeça. (b) Com `batch_size = 4`, as médias e variâncias por lote da `BatchNorm` ficam muito barulhentas; mantenha os módulos de `BatchNorm` do backbone em `.eval()` (congelando `running_mean`/`running_var` do pré-treino) ou use acumulação de gradientes / GroupNorm se treinar do zero. (c) Augmentations seguras: espelhamentos horizontais/verticais ou rotações leves (uma trinca continua sendo trinca sob rotação) e variações moderadas de iluminação/contraste (simulando mudanças de luz na fábrica).',
+              '(a) Comece congelando todo o backbone da ResNet-50 e treinando apenas a nova cabeça linear binária (`Linear(2048, 2)`) até estabilizar; se a validação ainda mostrar espaço de melhora, descongele apenas o último estágio (`layer4`) com taxa de aprendizado $10\\times$ menor que a da cabeça. (b) Com `batch_size = 4`, as médias e variâncias por lote da `BatchNorm` ficam muito barulhentas; mantenha os módulos de `BatchNorm` do backbone em `.eval()` (congelando `running_mean`/`running_var` do pré-treino) ou, se treinar do zero, troque-a por GroupNorm (normaliza grupos de canais dentro de cada imagem, sem depender do lote); acumular gradientes não resolve, pois a BatchNorm continua vendo só 4 imagens por vez. (c) Augmentations seguras: espelhamentos horizontais/verticais ou rotações leves (uma trinca continua sendo trinca sob rotação) e variações moderadas de iluminação/contraste (simulando mudanças de luz na fábrica).',
           },
           {
             prompt:
@@ -2313,7 +2313,7 @@ Mixup -> pixel=170.0 | rótulo=[0.7, 0.3, 0.0] | perda=0.7188`,
           keyTakeaways: [
             '**IoU (*Intersection over Union*)** mede o grau de sobreposição entre duas caixas ou máscaras (de $0$ a $1$); **NMS (*Non-Maximum Suppression*)** remove caixas duplicadas sobre o mesmo objeto.',
             '**mAP (*mean Average Precision*)** resume a curva Precisão $\\times$ Revocação entre classes e limiares de IoU (como AP@50 e COCO mAP@[.50:.95]).',
-            '**YOLO** faz detecção rápida em estágio único sobre mapas multi-escala, enquanto **DETR** usa um Transformer com casamento um-para-um (algoritmo húngaro) que dispensa âncoras manuais e NMS.',
+            '**YOLO** faz detecção rápida em estágio único em grade (grade única $7 \\times 7$ no original de 2015; grades multi-escala nas versões posteriores), enquanto **DETR** usa um Transformer com casamento um-para-um (algoritmo húngaro) que dispensa âncoras manuais e NMS.',
             '**U-Net** une encoder e decoder por *skip connections* para recuperar bordas finas na segmentação, frequentemente treinada com **Dice Loss** para lidar com regiões pequenas e desbalanceadas.',
           ],
         },
@@ -2364,7 +2364,7 @@ No benchmark **Microsoft COCO** (Lin et al., 2014), relatam-se duas versões pri
             title: 'Arquiteturas de Detecção: De Dois Estágios ao YOLO e ao DETR',
             body: `A detecção moderna evoluiu por três paradigmas bem distintos:
 - **Dois estágios (ex.: Faster R-CNN):** uma rede propõe regiões candidatas com chance de conter objeto (*Region Proposal Network*), e um segundo estágio recorta features de cada proposta para classificar e refinar a caixa. Alta precisão, mas latência maior.
-- **Estágio único (YOLO — *You Only Look Once*, Redmon et al., 2015 e família moderna):** divide a imagem em grades multi-escala (via pirâmides de características, FPN) e prevê coordenadas de caixas e classes em **uma única passada** pela rede. Essa simplicidade fez da família YOLO a referência prática para detecção em tempo real (câmeras, robótica, inspeção industrial).
+- **Estágio único (YOLO — *You Only Look Once*, Redmon et al., 2015 e família moderna):** o YOLO original (2015) divide a imagem em uma grade única $7 \\times 7$ e prevê coordenadas de caixas e classes em **uma única passada** pela rede; versões posteriores passaram a usar grades multi-escala com pirâmides de características (FPN, *Feature Pyramid Network*) para lidar melhor com objetos de vários tamanhos. Essa simplicidade fez da família YOLO a referência prática para detecção em tempo real (câmeras, robótica, inspeção industrial).
 - **DETR (*Detection Transformer*, Carion et al., 2020):** reformula detecção como **predição direta de conjuntos**. O mapa de características de um backbone entra em um Transformer Encoder–Decoder que recebe $N$ *object queries* aprendíveis (ex.: $N = 100$) e devolve em paralelo $N$ pares \`(classe ou "sem objeto", caixa)\`. No treinamento, o **algoritmo húngaro** faz um casamento ótimo um-para-um entre as previsões e os objetos reais — ensinando a rede a nunca emitir duplicatas e dispensando caixas-âncora manuais e NMS!`,
             callout: {
               type: 'tip',
@@ -2530,7 +2530,7 @@ Máscara prevista   -> acurácia = 98.0% | Dice = 0.8000`,
           {
             myth: 'Se um modelo de segmentação médica atinge 98% de acurácia por pixel, ele está quase perfeito.',
             reality:
-              'Quando o órgão ou tumor ocupa apenas $2\\%$ da imagem, prever $100\\%$ de fundo dá $98\\%$ de acurácia com **Dice = 0** (não encontrou nada!). Em segmentação, avalie sempre Dice e mIoU por classe.',
+              'Quando o órgão ou tumor ocupa apenas $2\\%$ da imagem, prever $100\\%$ de fundo dá $98\\%$ de acurácia com **Dice = 0** (não encontrou nada!). Em segmentação, avalie sempre Dice e IoU por classe (e o mIoU, a média do IoU entre as classes).',
           },
           {
             myth: 'Emitir duas caixas de alta confiança sobre o mesmo objeto real aumenta a chance de pontuar melhor no mAP.',
@@ -3482,7 +3482,7 @@ Além de treinar em frações de segundo na CPU, esse pipeline tem uma vantagem 
             title: 'TF-IDF vs. Embeddings Densos: Quando Usar Cada Abordagem',
             body: `Com a popularidade de embeddings neurais e LLMs, é tentador descartar o TF-IDF como "coisa antiga". Na prática de engenharia, as duas famílias têm forças complementares bem claras:
 
-- **Quando TF-IDF (ou BM25) brilha:**
+- **Quando TF-IDF (ou BM25, variante que satura a contagem de termos e ajusta pelo tamanho do documento) brilha:**
   - **Termos exatos e códigos:** códigos de erro (\`HTTP_504\`, \`NF-e\`), nomes de peças, SKUs, siglas médicas ou jurídicas que um modelo genérico pode diluir.
   - **Bases pequenas ou médias com léxico marcado:** com poucas centenas de exemplos bem rotulados, TF-IDF + modelo linear é estável, determinístico e difícil de sofrer overfitting severo quando regularizado com $L_2$.
   - **Custo e latência extremos:** inferência em CPU na casa de microssegundos/milissegundos, sem GPU nem chamadas externas.
@@ -3543,10 +3543,10 @@ Por isso, em sistemas modernos de busca e RAG (Semana 13), o padrão mais robust
           },
         },
         codeExample: {
-          title: 'TF-IDF Verificado, Pipeline de Classificação de Texto e Comparação com Embeddings',
+          title: 'TF-IDF Verificado, Pipeline de Classificação de Texto e Ilustração com Embeddings',
           language: 'python',
           description:
-            'Reproduzimos o exemplo numérico de TF-IDF no `scikit-learn`, treinamos um `Pipeline` de classificação de chamados em português avaliado por Macro-F1 e comparamos TF-IDF contra embeddings densos em termos exatos vs. paráfrases sem palavras em comum.',
+            'Reproduzimos o exemplo numérico de TF-IDF no `scikit-learn`, treinamos um `Pipeline` de classificação de chamados em português avaliado por Macro-F1 e ilustramos — com um mini-espaço semântico 3D escrito à mão, apenas didático — a diferença de comportamento entre TF-IDF e embeddings densos em termos exatos vs. paráfrases sem palavras em comum.',
           code: `import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
@@ -3605,9 +3605,9 @@ pipe.fit(train_texts, train_labels)
 preds = pipe.predict(test_texts)
 print(f"Teste TF-IDF -> acurácia = {accuracy_score(test_labels, preds)*100:.1f}% | Macro-F1 = {f1_score(test_labels, preds, average='macro'):.4f}")
 
-# 3) Comparação: código interno exato vs. paráfrase sem palavras do treino
-# Mini-espaço semântico 3D pré-treinado genérico: [logística, finanças, tecnologia]
-# Note que o código de erro '504' não existe no vocabulário genérico!
+# 3) Ilustração didática: código interno exato vs. paráfrase sem palavras do treino
+# Mini-espaço semântico 3D ilustrativo, com vetores escritos à mão: [logística, finanças, tecnologia]
+# Simulando o caso em que o código de erro '504' fica fora da tabela de embeddings
 word_emb = {
     "entrega": [0.95, 0.05, 0.05], "pedido": [0.90, 0.10, 0.05], "pacote": [0.95, 0.05, 0.05],
     "encomenda": [0.94, 0.06, 0.05], "despacho": [0.92, 0.08, 0.05], "envio": [0.93, 0.07, 0.05],
@@ -3722,10 +3722,10 @@ Paráfrase OOV ('encomenda despacho envio') -> TF-IDF nnz=0: 'financeiro' (34.1%
           },
           {
             prompt:
-              'Explique por que um modelo de **Bag-of-Words com apenas unigramas** não consegue distinguir `"o filme nao foi bom mas a trilha foi otima"` de `"a trilha nao foi boa mas o filme foi otimo"`, e indique como `ngram_range=(1, 2)` ajuda parcialmente nesse problema.',
+              'Explique por que um modelo de **Bag-of-Words com apenas unigramas** não consegue distinguir `"o filme nao foi excelente mas a trilha foi incrivel"` de `"a trilha nao foi excelente mas o filme foi incrivel"`, e indique como `ngram_range=(1, 2)` ajuda parcialmente nesse problema.',
             hint: 'Compare o conjunto de palavras individuais (unigramas) e o conjunto de pares adjacentes (bigramas) das duas frases.',
             solution:
-              'Se considerarmos apenas unigramas (ignorando concordância de gênero `bom/boa` e `otimo/otima` após normalização), ambas contêm quase exatamente a mesma sacola de palavras (`filme`, `trilha`, `nao`, `foi`, positivo/negativo), perdendo quem recebeu o `"nao"` e quem recebeu o `"otimo"`. Ao incluir bigramas com `ngram_range=(1, 2)`, surgem termos distintos como `"filme nao"` vs. `"trilha nao"` e `"filme foi"` vs. `"trilha foi"`, recuperando parte da estrutura local — embora dependências mais distantes ainda exijam modelos sequenciais ou Transformers.',
+              'Com apenas unigramas, as duas frases têm exatamente as mesmas palavras e as mesmas contagens (`o`, `a`, `filme`, `trilha`, `nao`, `excelente`, `mas`, `incrivel` uma vez cada, e `foi` duas vezes); logo, os vetores de unigramas são idênticos e o modelo não sabe quem recebeu o `"nao"` nem quem recebeu o `"incrivel"`. Ao incluir bigramas com `ngram_range=(1, 2)`, surgem termos distintos como `"filme nao"` e `"trilha foi"` na primeira frase contra `"trilha nao"` e `"filme foi"` na segunda, recuperando parte da estrutura local — embora ligações mais distantes (como qual substantivo se liga a `"incrivel"`) ainda exijam modelos sequenciais ou Transformers.',
           },
           {
             prompt:

@@ -205,6 +205,7 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
       const res = await vm.runCode(editableCode);
       setCodeResult(res);
     } catch (err) {
+      setCodeResult(null);
       setCodeExecError(err instanceof Error ? err.message : String(err));
     }
   };
@@ -665,7 +666,9 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-muted">
                     <span>Editor interativo (edite e rode direto no navegador via Pyodide)</span>
-                    <span className="text-cyan-400">{vm.statusMessage}</span>
+                    <span className={vm.status === 'error' ? 'text-rose-400' : 'text-cyan-400'}>
+                      {vm.statusMessage}
+                    </span>
                   </div>
                   <textarea
                     value={editableCode}
@@ -700,9 +703,12 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
                     </div>
 
                     {codeExecError && (
-                      <pre className="font-mono text-xs text-rose-300 whitespace-pre-wrap overflow-x-auto">
+                      <div
+                        role="alert"
+                        className="rounded-lg bg-rose-500/15 border border-rose-500/40 p-2.5 text-xs text-rose-200 whitespace-pre-wrap"
+                      >
                         {codeExecError}
-                      </pre>
+                      </div>
                     )}
 
                     {!codeResult && !codeExecError && (

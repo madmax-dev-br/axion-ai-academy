@@ -359,7 +359,7 @@ export const flashcards: Flashcard[] = [
     front:
       'Por que **Data Augmentation** reduz overfitting em visão computacional, e qual cuidado é indispensável ao escolher quais transformações aplicar?',
     back:
-      'Transformações como recortes, variações leves de brilho/contraste e rotações aumentam a diversidade efetiva do treino sem coletar novos rótulos. Porém, toda transformação deve respeitar as **invariâncias reais da tarefa**: espelhamento horizontal faz sentido para fotos de cachorros, mas destrói rótulos em reconhecimento de dígitos (`6`/`9`), placas de trânsito direcionais ou radiografias anatômicas.',
+      'Transformações como recortes, variações leves de brilho/contraste e rotações aumentam a diversidade efetiva do treino sem coletar novos rótulos. Porém, toda transformação deve respeitar as **invariâncias reais da tarefa**: espelhamento horizontal faz sentido para fotos de cachorros, mas destrói rótulos em reconhecimento de dígitos (um `2` espelhado deixa de ser um `2` válido), placas de trânsito direcionais ou radiografias anatômicas.',
   },
   {
     id: 'fc-w05-n3',
@@ -753,7 +753,7 @@ export const flashcards: Flashcard[] = [
     front:
       'Qual é a ponte matemática entre a rede de **predição de ruído** $\\epsilon_\\theta(x_t, t)$ do DDPM e a **função Score** $\\nabla_{x_t} \\log p_t(x_t)$ do Score Matching?',
     back:
-      'Elas são matematicamente equivalentes a menos de um fator de escala negativo! Pela identidade de Tweedie, prever o ruído $\\epsilon$ que corrompeu $x_0$ equivale a estimar $-\\sqrt{1 - \\bar{\\alpha}_t}\\,\\nabla_{x_t} \\log p_t(x_t)$ — ou seja, o vetor que aponta na direção de maior densidade da distribuição de imagens reais no nível de ruído $t$.',
+      'Elas são matematicamente equivalentes a menos de um fator de escala negativo! Pela identidade de Tweedie, prever o ruído $\\epsilon$ que corrompeu $x_0$ equivale a estimar $-\\sqrt{1 - \\bar{\\alpha}_t}\\,\\nabla_{x_t} \\log p_t(x_t)$ — o score aponta para regiões de maior densidade no nível de ruído $t$, e o ruído previsto aponta no sentido oposto.',
     formulaLatex: '\\nabla_{x_t} \\log p_t(x_t) \\approx -\\frac{\\epsilon_\\theta(x_t, t)}{\\sqrt{1 - \\bar{\\alpha}_t}}',
   },
   {
@@ -1032,7 +1032,7 @@ export const formulaSheet: FormulaItem[] = [
     latex:
       'v_t = \\mu v_{t-1} + \\nabla_\\theta L(\\theta_{t-1}), \\qquad \\theta_t = \\theta_{t-1} - \\eta v_t',
     meaning:
-      'Acumula uma média móvel exponencial de velocidade v_t com fator μ (tipicamente 0,9), acelerando em direções consistentes e amortecendo oscilações em vales estreitos.',
+      'Acumula uma soma dos gradientes com decaimento exponencial (velocidade v_t), com fator μ (tipicamente 0,9), acelerando em direções consistentes e amortecendo oscilações em vales estreitos.',
     whenUsed:
       'Treinamento de redes convolucionais (CNNs/ResNets) e base conceitual para o primeiro momento de otimizadores adaptativos.',
   },
@@ -1877,16 +1877,16 @@ export const examQuestions: ExamQuestion[] = [
     topic: 'Treino Distribuído: DDP vs. FSDP/ZeRO e Checkpointing',
     difficulty: 'Avançado',
     question:
-      'Ao tentar treinar um LLM de 7 bilhões de parâmetros em $4$ GPUs de 24 GB com **DDP**, o treino falha imediatamente com falta de memória (OOM). Por que migrar para **FSDP / ZeRO-3** combinado a *gradient checkpointing* resolve esse gargalo?',
+      'Ao tentar treinar um LLM de 7 bilhões de parâmetros em $8$ GPUs de 24 GB com **DDP**, o treino falha imediatamente com falta de memória (OOM). Por que migrar para **FSDP / ZeRO-3** combinado a *gradient checkpointing* resolve esse gargalo?',
     options: [
       'DDP replica pesos, gradientes e otimizador em cada GPU; FSDP/ZeRO-3 particiona esses estados e *checkpointing* recomputa ativações.',
-      'DDP já particiona todos os pesos entre as 4 GPUs mas replica o lote inteiro; FSDP/ZeRO-3 apenas divide o tamanho do mini-batch por 4.',
+      'DDP já particiona todos os pesos entre as 8 GPUs mas replica o lote inteiro; FSDP/ZeRO-3 apenas divide o tamanho do mini-batch por 8.',
       'FSDP/ZeRO-3 substitui o otimizador AdamW por SGD sem momento para economizar VRAM, enquanto *checkpointing* salva pesos no disco a cada passo.',
       'DDP executa o treino em FP32 obrigatório, enquanto FSDP/ZeRO-3 quantiza automaticamente pesos e gradientes para INT4 sem sincronizar GPUs.',
     ],
     correctIndex: 0,
     explanation:
-      'No DDP, cada GPU precisa armazenar uma cópia completa dos pesos, gradientes e estados do otimizador (o que estoura 24 GB em um 7B). O FSDP / ZeRO-3 divide esses tensores entre as 4 GPUs (reunindo cada camada sob demanda), enquanto o *gradient checkpointing* descarta parte das ativações no forward e as recomputa no backward.',
+      'No DDP, cada GPU precisa armazenar uma cópia completa dos pesos, gradientes e estados do otimizador ($16\\Psi = 112\\text{ GB}$ em precisão mista com AdamW para 7B, estourando 24 GB). O FSDP / ZeRO-3 divide esses tensores entre as 8 GPUs ($14\\text{ GB}$ por GPU, reunindo cada camada sob demanda), enquanto o *gradient checkpointing* descarta parte das ativações no forward e as recomputa no backward.',
   },
   {
     id: 'ex-w08-n2',
