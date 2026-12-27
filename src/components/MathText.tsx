@@ -57,7 +57,7 @@ export const MathFormula: React.FC<MathProps> = ({ latex, display = false, class
 export function renderInlineTokens(text: string): React.ReactNode[] {
   const parts: React.ReactNode[] = [];
   const regex =
-    /(`[^`\n]+?`|\$[^$\n]+?\$|\[[^\]\n]+?\]\(https:\/\/[^\s)\n]+?\)|\*\*[^*\n]+?\*\*|\*[^*\s](?:[^*\n]*?[^*\s])?\*)/g;
+    /(`[^`\n]+?`|\$[^$\n]+?\$|\[[^\]\n]+?\]\(https:\/\/[^\s)\n]+?\)|\*\*(?:[^*\n]|\*[^*\n]+\*)+?\*\*(?!\*)|\*[^*\s](?:(?:[^*\n]|\*\*[^*\n]+\*\*)*?[^*\s])?\*(?!\*))/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let keyIdx = 0;
