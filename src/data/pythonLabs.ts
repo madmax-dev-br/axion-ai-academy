@@ -203,7 +203,7 @@ VALIDATION_TESTS = [
     difficulty: 'Iniciante',
     xp: 175,
     scenario:
-      'Quando uma rede neural produz pontuações (logits) acima de 1000, chamar `np.exp(1000)` estoura o limite do ponto flutuante e vira `inf` ou `NaN`. Você vai escrever versões estáveis da softmax, da entropia cruzada (usando Log-Sum-Exp) e da divergência KL, contas que aparecem no treino de LLMs e no alinhamento por RLHF.',
+      'Quando uma rede neural produz pontuações (logits) acima de 1000, chamar `np.exp(1000)` estoura o limite do ponto flutuante e vira `inf`, e a divisão seguinte gera `NaN`. Você vai escrever versões estáveis da softmax, da entropia cruzada (usando Log-Sum-Exp) e da divergência KL, contas que aparecem no treino de LLMs e no alinhamento por RLHF.',
     mathReminderLatex:
       '\\text{softmax}(z)_i = \\frac{e^{z_i - m}}{\\sum_j e^{z_j - m}}, \\quad \\mathcal{L}_{\\text{CE}} = -z_y + m + \\log\\sum_j e^{z_j - m}, \\quad D_{\\text{KL}}(P \\| Q) = \\sum_i P_i \\log\\frac{P_i}{Q_i}',
     requirements: [

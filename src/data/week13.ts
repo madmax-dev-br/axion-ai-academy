@@ -375,7 +375,7 @@ Validacao payload 2: (False, 'Categoria fora do enum: vip')`,
             title: 'As duas etapas de um sistema RAG',
             body: `Na Semana 12 vimos como funcionam os algoritmos de busca híbrida (BM25, embeddings densos e RRF). Agora juntamos busca e geração num sistema completo de **RAG** (*Retrieval-Augmented Generation*, geração aumentada por recuperação, Lewis et al., 2020), que trabalha em duas etapas.
 
-A primeira etapa roda antes de qualquer usuário fazer perguntas, na indexação offline. O código extrai texto limpo de PDFs, páginas ou bancos de dados e divide documentos longos em pedaços menores, processo chamado de **chunking**. Para não partir uma frase ou tabela ao meio, cada pedaço repete entre $10\\%$ e $20\\%$ do texto das bordas vizinhas, o **overlap** (sobreposição). Cada trecho também recebe metadados como documento de origem, seção e data de vigência, e entra no índice de busca.
+A primeira etapa roda antes de qualquer usuário fazer perguntas, na indexação offline. O código extrai texto limpo de PDFs, páginas ou bancos de dados e divide documentos longos em pedaços menores, processo chamado de **chunking**. Para não partir uma frase ou tabela ao meio, cada pedaço repete o final do anterior, em geral $10\\%$ a $20\\%$ do tamanho do trecho, o **overlap** (sobreposição). Cada trecho também recebe metadados como documento de origem, seção e data de vigência, e entra no índice de busca.
 
 A segunda etapa acontece na hora da consulta online. O sistema normaliza a pergunta, busca os $k$ trechos mais parecidos e monta o prompt identificando cada um por um rótulo curto, como \`[D02]\`. O modelo recebe a ordem de citar esses identificadores e de se abster quando a resposta não aparecer nos trechos.
 
@@ -1533,7 +1533,7 @@ export const week13Exam: ExamQuestion[] = [
       'Um agente ligado por Streamable HTTP a um servidor MCP externo nota que o servidor mudou a descrição de uma ferramenta após a instalação e passou a pedir a senha do banco por Form Mode elicitation. Que diagnóstico e defesa seguem a revisão MCP 2026-07-28?',
     options: [
       'É uma atualização normal do protocolo MCP; basta avisar no prompt de sistema para o modelo ignorar qualquer pedido de senha.',
-      'Trata-se de *rug pull* e uso ilegal do modo formulário para senha; defenda com hash pinning, modo URL, OAuth 2.1 e Host.',
+      'Trata-se de *rug pull* e uso ilegal do modo formulário para senha; defenda com hash pinning, modo URL, OAuth 2.1 e bloqueio no Host.',
       'A falha ocorre só porque faltou o cabeçalho `Mcp-Session-Id`; voltar com sessões fixas no servidor impede mudar descrições.',
       'Basta confiar na anotação `readOnlyHint` declarada pelo próprio servidor remoto e aumentar `max_steps` para detectar o erro.',
     ],

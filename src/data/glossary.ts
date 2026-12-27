@@ -32,7 +32,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Nivelamento',
     weekId: 0,
     definition:
-      'Conta inversa da potência: diz quantas vezes você multiplica a base para chegar num número. Em IA, troca produtos longos de probabilidades por somas que não zeram por falta de precisão.',
+      'Conta inversa da potência: diz a que potência elevar a base para chegar num número. Em IA, troca produtos longos de probabilidades por somas que não zeram por underflow.',
   },
   {
     id: 'gl-venv',
@@ -156,7 +156,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Cálculo & Probabilidade',
     weekId: 2,
     definition:
-      'Converte uma lista de pontuações reais (logits) em probabilidades positivas que somam 1. No código, subtrai-se o maior logit antes da exponencial para não estourar a memória numérica (overflow).',
+      'Converte uma lista de pontuações reais (logits) em probabilidades positivas que somam 1. No código, subtrai-se o maior logit antes da exponencial para não passar do maior número que o ponto flutuante representa (overflow).',
   },
   {
     id: 'gl-mle',
@@ -196,7 +196,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Teoria da Informação',
     weekId: 2,
     definition:
-      'Exponencial da entropia cruzada média ($e^H$ em nats ou $2^H$ em bits). Mostra entre quantas palavras igualmente prováveis o LLM ainda fica em dúvida em média.',
+      'Exponencial da entropia cruzada média ($e^H$ em nats ou $2^H$ em bits). Mostra entre quantos tokens igualmente prováveis o LLM ainda fica em dúvida em média.',
   },
 
   // Semana 3 — Machine Learning Clássico & Prática Tabular
@@ -544,7 +544,7 @@ export const glossaryEntries: GlossaryEntry[] = [
     category: 'Inferência & Escala',
     weekId: 8,
     definition:
-      'Formas de treinar um modelo em várias GPUs ao mesmo tempo. No DDP, cada GPU guarda uma cópia completa e soma os gradientes; FSDP e ZeRO repartem estados do otimizador, gradientes e pesos entre as placas.',
+      'Formas de treinar um modelo em várias GPUs ao mesmo tempo. No DDP, cada GPU guarda uma cópia completa e sincroniza os gradientes (pela média); FSDP e ZeRO repartem estados do otimizador, gradientes e pesos entre as placas.',
   },
 
   // Semana 9 — Alinhamento, RL & Raciocínio

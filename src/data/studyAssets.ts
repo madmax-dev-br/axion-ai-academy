@@ -55,7 +55,7 @@ export const flashcards: Flashcard[] = [
     front:
       'Como Cross-Entropy, entropia e divergência KL se ligam, e por que reduzir a Cross-Entropy no treino equivale a minimizar $D_{\\text{KL}}(P \\| Q_\\theta)$?',
     back:
-      'As três grandezas seguem a identidade $H(P, Q_\\theta) = H(P) + D_{\\text{KL}}(P \\| Q_\\theta)$. A entropia $H(P)$ dos dados reais não depende dos pesos $\\theta$ do modelo, então funciona como uma constante fixa na soma. Assim, baixar a Cross-Entropy produz exatamente o mesmo mínimo que aproximar $Q_\\theta$ de $P$ pela divergência KL direta.',
+      'As três grandezas seguem a identidade $H(P, Q_\\theta) = H(P) + D_{\\text{KL}}(P \\| Q_\\theta)$. A entropia $H(P)$ dos dados reais não depende dos pesos $\\theta$ do modelo, então funciona como uma constante fixa na soma. Assim, baixar a Cross-Entropy leva exatamente aos mesmos pesos ótimos que aproximar $Q_\\theta$ de $P$ pela divergência KL direta.',
     formulaLatex: 'H(P, Q_\\theta) = H(P) + D_{\\text{KL}}(P \\| Q_\\theta)',
   },
   {
@@ -129,7 +129,7 @@ export const flashcards: Flashcard[] = [
     front:
       'Ao usar o otimizador Adam, por que o AdamW (weight decay desacoplado) costuma generalizar melhor do que somar uma penalidade $L_2$ ($\\frac{\\lambda}{2}\\|\\theta\\|_2^2$) à perda?',
     back:
-      'No SGD puro, somar $L_2$ na perda e encolher os pesos dão na mesma conta. No Adam, porém, o termo $\\lambda \\theta$ entra junto com o gradiente e acaba dividido por $\\sqrt{\\hat{v}_t}$, o que enfraquece a regularização justamente nos pesos que tiveram gradientes maiores. O AdamW separa as duas coisas e aplica $-\\eta \\lambda \\theta$ diretamente fora dessa divisão adaptativa.',
+      'No SGD puro, somar $L_2$ na perda e encolher os pesos dão no mesmo. No Adam, porém, o termo $\\lambda \\theta$ entra junto com o gradiente e acaba dividido por $\\sqrt{\\hat{v}_t}$, o que enfraquece a regularização justamente nos pesos que tiveram gradientes maiores. O AdamW separa as duas coisas e aplica $-\\eta \\lambda \\theta$ diretamente fora dessa divisão adaptativa.',
     formulaLatex: '\\theta_{t+1} = \\theta_t - \\eta\\left(\\frac{\\hat{m}_t}{\\sqrt{\\hat{v}_t} + \\epsilon} + \\lambda \\theta_t\\right)',
   },
   {

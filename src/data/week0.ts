@@ -148,7 +148,7 @@ Na Semana 1, esses arrays de uma e duas dimensões passam a se chamar vetores e 
           formulaLatex:
             '\\bar{x} = \\frac{x_1 + x_2 + \\dots + x_n}{n}, \\qquad \\bar{x}_w = \\frac{w_1 x_1 + w_2 x_2 + \\dots + w_n x_n}{w_1 + w_2 + \\dots + w_n}',
           explanation:
-            'A média aritmética simples ($\\bar{x}$) trata todos os valores com a mesma importância: somamos os $n$ números e dividimos por $n$. Na média ponderada ($\\bar{x}_w$), cada valor $x_i$ recebe um peso $w_i$. Um neurônio artificial faz a mesma conta quando dá pesos diferentes para cada informação de entrada.',
+            'A média aritmética simples ($\\bar{x}$) trata todos os valores com a mesma importância: somamos os $n$ números e dividimos por $n$. Na média ponderada ($\\bar{x}_w$), cada valor $x_i$ recebe um peso $w_i$. Um neurônio artificial também multiplica cada entrada por um peso e soma tudo, mas não divide pela soma dos pesos.',
           symbolGlossary: [
             {
               symbol: '\\bar{x}',
@@ -414,7 +414,7 @@ for i in range(len(x)):
             title: 'Potência, exponencial e logaritmo',
             body: `Multiplicar uma base $b$ por ela mesma $k$ vezes escreve-se como **potência**, $b^k$. Assim, $2^3 = 2 \\times 2 \\times 2 = 8$ e $10^2 = 10 \\times 10 = 100$. Para qualquer base diferente de zero, o expoente zero dá $1$: $2^0 = 1$ e $10^0 = 1$. Já o expoente negativo troca multiplicação por divisão: $2^{-1} = \\frac{1}{2} = 0{,}5$ e $2^{-3} = \\frac{1}{2^3} = \\frac{1}{8} = 0{,}125$.
 
-Quando a base é o número de Euler, $e \\approx 2{,}71828$, temos a função exponencial $e^x$, escrita \`np.exp(x)\` no NumPy. Ela cresce de forma suave, nunca fica negativa e aparece em fórmulas de probabilidade como a softmax da Semana 2.
+Quando a base é o número de Euler, $e \\approx 2{,}71828$, temos a função exponencial $e^x$, escrita \`np.exp(x)\` no NumPy. Ela cresce de forma suave, é sempre positiva e aparece em fórmulas de probabilidade como a softmax da Semana 2.
 
 Se você conhece a base $b$ e o resultado $y$ e quer saber quantas vezes precisou multiplicar $b$ para chegar em $y$, essa conta inversa da potência se chama **logaritmo**, escrito $\\log_b(y)$. Confira em exemplos diretos:
 - $\\log_2(8) = 3$, porque $2 \\times 2 \\times 2 = 8$ (três multiplicações).
@@ -669,7 +669,7 @@ ln(5) = 1.6094 | exp(ln(5)) = 5.0000
           'Configure o terminal, ambientes virtuais, notebooks e Git para rodar projetos e ler erros sem travar.',
         durationMin: 40,
         intuition: {
-          hook: 'O código funciona no computador do colega, mas no seu trava com um erro vermelho dizendo que falta um pacote. Em outros dias, uma célula do caderno roda sem erro agora e quebra quando você abre o arquivo amanhã. Quase sempre o problema não está na matemática nem no Python, e sim no ambiente em volta dele.',
+          hook: 'O código funciona no computador do colega, mas no seu trava com um erro vermelho dizendo que falta um pacote. Em outros dias, uma célula do caderno roda sem erro agora e quebra quando você abre o arquivo amanhã. Quase sempre a causa é o ambiente: pacotes que faltam ou versões diferentes.',
           analogyTitle: '',
           analogyBody: '',
           keyTakeaways: [

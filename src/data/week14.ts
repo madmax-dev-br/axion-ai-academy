@@ -45,7 +45,7 @@ export const week14: Week[] = [
           hook: 'Você treinou um classificador que bateu 90% de F1 no seu computador e colocou o serviço no ar. Dois meses depois, clientes começam a reclamar das respostas, embora o servidor não mostre nenhum erro 500. Em produção, um modelo raramente trava com barulho: ele perde qualidade devagar enquanto os dados mudam ou o custo dispara sem aviso.',
           analogyTitle: 'Cozinhar em casa e tocar um restaurante',
           analogyBody:
-            'Preparar um prato bom uma vez em casa, sem pressa, lembra treinar um modelo num notebook. Tocar um restaurante aberto todo dia pede outra rotina: receita fixa na cozinha, prova antes de servir cada lote, termômetro no forno e conferência diária dos ingredientes que chegam do fornecedor. Na prática de IA, manter o serviço funcionando com essa previsibilidade se chama MLOps.',
+            'Preparar um prato bom uma vez em casa, sem pressa, lembra treinar um modelo num notebook. Tocar um restaurante aberto todo dia pede outra rotina: receita fixa na cozinha, prova antes de servir cada lote, termômetro no forno e conferência diária dos ingredientes que chegam do fornecedor. Na prática de IA, manter o serviço funcionando com essa previsibilidade se chama MLOps (*Machine Learning Operations*).',
           keyTakeaways: [
             'Empacotar um modelo significa travar código, dependências e pesos num contêiner reproduzível com contrato validado de entrada e saída.',
             'Testes unitários mostram se o programa roda; um portão de avaliação no CI verifica se as previsões continuam boas antes de publicar.',
@@ -304,7 +304,7 @@ Como $0{,}5498 \\ge 0{,}25$, temos alerta de deriva severa. Antes de retreinar, 
           },
           {
             prompt:
-              'Um serviço de resumo com LLM atende 50.000 requisições por mês, usando em média 1.200 tokens de entrada e 300 de saída por chamada. Com preços ilustrativos de USD 2,00 por milhão de tokens de entrada e USD 8,00 por milhão de saída, quanto custa o mês sem cache? E quanto custa se um roteador mandar 60% dos pedidos simples para um modelo 4 vezes mais barato, mantendo os mesmos tokens?',
+              'Um serviço de resumo com LLM atende 50.000 requisições por mês, usando em média 1.200 tokens de entrada e 300 de saída por chamada. Com preços ilustrativos de USD 2,00 por milhão de tokens de entrada e USD 8,00 por milhão de saída, quanto custa o mês sem cache? E quanto custa se um roteador mandar 60% dos pedidos (os mais simples) para um modelo 4 vezes mais barato, mantendo os mesmos tokens?',
             hint:
               'Calcule primeiro o custo de 1 chamada em dólares dividindo os tokens por $10^6$, e depois multiplique por 50.000.',
             solution: `1. Custo por requisição no modelo principal:
@@ -372,7 +372,7 @@ Como $0{,}5498 \\ge 0{,}25$, temos alerta de deriva severa. Antes de retreinar, 
           keyTakeaways: [
             'Apagar a coluna sensível (*fairness through unawareness*) não elimina viés quando variáveis correlacionadas (*proxies*, como CEP) carregam a mesma informação.',
             'Paridade demográfica e igualdade de oportunidade podem entrar em conflito matemático, então a escolha da métrica depende de qual erro custa mais no uso real.',
-            'O SHAP soma contribuições exatas de cada variável para explicar uma previsão local, mas mostra o que o modelo usou, sem provar causalidade no mundo real.',
+            'O SHAP divide uma previsão local em contribuições aditivas de cada variável e mostra o que o modelo usou, sem provar causalidade no mundo real.',
             'A LGPD (Lei 13.709/2018, incluindo art. 20), o AI Act europeu (Regulamento 2024/1689) e o PL 2338/2023 ligam transparência, revisão humana e controle de risco ao projeto técnico.',
           ],
         },
@@ -438,7 +438,7 @@ Quando você precisa publicar estatísticas ou treinar modelos com garantia mate
               type: 'tip',
               title: 'Onde os dados mais vazam no dia a dia',
               content:
-                'Na maior parte dos projetos reais, vazamentos de privacidade não nascem de ataques sofisticados aos pesos do modelo, e sim de descuidos comuns: prompts com CPF gravados nos logs de observabilidade, planilhas de teste com dados reais no Git ou chaves de API expostas.',
+                'Na maior parte dos projetos reais, vazamentos de privacidade nascem de descuidos comuns: prompts com CPF gravados nos logs de observabilidade, planilhas de teste com dados reais no Git ou chaves de API expostas.',
             },
           },
           {

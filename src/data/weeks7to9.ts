@@ -589,7 +589,7 @@ A recorrência discreta atualiza um estado latente $h_t \\in \\mathbb{R}^{N}$ a 
 
 $$h_t = \\bar{A}_t h_{t-1} + \\bar{B}_t x_t, \\qquad y_t = C_t h_t$$
 
-O passo central do **Mamba** (S6, Gu & Dao, 2023) e do Mamba-2 foi tornar o passo de discretização $\\Delta_t$ e as matrizes $B_t, C_t$ funções da própria entrada $x_t$, propriedade chamada de seletividade. Quando chega um token pouco informativo, $\\Delta_t$ fica pequeno e $\\bar{A}_t \\approx I$, ignorando a entrada e preservando o estado $h_{t-1}$. Quando surge algo relevante, como uma definição ou variável, $\\Delta_t$ cresce e o modelo sobrescreve o estado para guardar $x_t$.
+A ideia central do **Mamba** (S6, Gu & Dao, 2023) e do Mamba-2 foi tornar o passo de discretização $\\Delta_t$ e as matrizes $B_t, C_t$ funções da própria entrada $x_t$, propriedade chamada de seletividade. Quando chega um token pouco informativo, $\\Delta_t$ fica pequeno e $\\bar{A}_t \\approx I$, ignorando a entrada e preservando o estado $h_{t-1}$. Quando surge algo relevante, como uma definição ou variável, $\\Delta_t$ cresce e o modelo sobrescreve o estado para guardar $x_t$.
 
 Apesar de escalar em tempo linear $O(T)$ com memória constante, SSMs puros sofrem em tarefas de cópia literal exata e busca precisa em textos longos, porque comprimem toda a história num vetor de tamanho fixo. Por isso alguns modelos misturam os dois blocos em arquiteturas híbridas (como Jamba, Zamba e Nemotron-H), intercalando camadas Mamba econômicas com camadas de atenção, enquanto vários outros modelos de ponta seguem como Transformers puros com atenção otimizada (GQA ou MLA).`,
             callout: {
@@ -835,7 +835,7 @@ $$Q = X_{\\text{dec}} W_Q \\in \\mathbb{R}^{T_{\\text{dec}} \\times d_k}, \\qqua
 
 Observe as dimensões resultantes: a matriz de afinidade $Q K^\\top$ fica retangular, com forma $T_{\\text{dec}} \\times T_{\\text{enc}}$, porque entrada e saída raramente têm o mesmo tamanho (uma frase de 10 tokens em inglês vira 13 em português com facilidade). Além disso, não há máscara causal na Cross-Attention. Ao traduzir a primeira palavra, o Decoder pode consultar começo, meio e fim da frase original, respeitando apenas a máscara de *padding* que ignora posições vazias de preenchimento.
 
-Essa mesma ponte aparece fora da tradução: no Whisper (áudio $\\to$ texto, em que $K$ e $V$ vêm do espectrograma) e em modelos de difusão de imagem (texto $\\to$ imagem, em que o texto condiciona os pixels por Cross-Attention).`,
+Essa mesma ponte aparece fora da tradução: no Whisper (áudio $\\to$ texto, em que $K$ e $V$ vêm do espectrograma já processado pelo Encoder) e em modelos de difusão de imagem (texto $\\to$ imagem, em que o texto condiciona os pixels por Cross-Attention).`,
             callout: {
               type: 'math',
               title: 'Cache fixo na atenção cruzada',
@@ -1118,7 +1118,7 @@ Top-1 recuperado: doc 0 | InfoNCE (tau=0.1): 0.0009`,
           hook: 'Você tem um orçamento fixo de GPU H100 para treinar um modelo de linguagem. Compensa montar uma rede gigante de 280 bilhões de parâmetros e mostrar menos texto, ou escolher um modelo de 70 bilhões e alimentá-lo com quatro vezes mais tokens? Acertar essa conta antes de ligar o cluster economiza milhões em computação e decide a qualidade do resultado.',
           analogyTitle: 'Tamanho do caderno e quantidade de livros',
           analogyBody:
-            'Com 1.000 horas fixas para estudar antes de uma prova difícil, gastar 950 horas montando um fichário enorme (muitos parâmetros $N$) e só 50 horas lendo 10 livros (poucos tokens $D$) deixa o fichário quase vazio, num modelo subtreinado. Usar um bloquinho minúsculo para resumir 10.000 livros faz faltar espaço para os detalhes, num modelo saturado. As leis de Chinchilla encontram o equilíbrio que minimiza o erro para um tempo fixo de estudo ($D \\approx 20N$), enquanto em produção compensa treinar modelos menores com muito mais texto (até $1.875$ tokens por parâmetro no Llama 3 8B) para pagar menos em cada resposta servida depois.',
+            'Com 1.000 horas fixas para estudar antes de uma prova difícil, gastar 950 horas montando um fichário enorme (muitos parâmetros $N$) e só 50 horas lendo 10 livros (poucos tokens $D$) deixa o fichário quase vazio: é o modelo subtreinado. Usar um bloquinho minúsculo para resumir 10.000 livros deixa os detalhes de fora: é o modelo saturado. As leis de Chinchilla encontram o equilíbrio que minimiza o erro para um tempo fixo de estudo ($D \\approx 20N$), enquanto em produção compensa treinar modelos menores com muito mais texto (até $1.875$ tokens por parâmetro no Llama 3 8B) para pagar menos em cada resposta servida depois.',
           keyTakeaways: [
             'O pré-treinamento minimiza a entropia cruzada ao prever o próximo token, e a exponencial dessa perda, a perplexidade, mede quantas opções equiprováveis o modelo enxerga em média.',
             'Treinar um Transformer denso custa cerca de $C \\approx 6 N D$ FLOPs ($2ND$ no forward e $4ND$ no backward).',
@@ -1391,7 +1391,7 @@ Ele funciona bem em tradução automática e transcrição de fala, tarefas com 
 
 A **temperatura** ($T > 0$) divide os logits por $T$ antes do Softmax, gerando $p_i(T) = \\frac{\\exp(z_i / T)}{\\sum_j \\exp(z_j / T)}$. Quando $T \\to 0^+$, quase todo o peso vai para o \`argmax\` (igual ao Greedy). Em $T = 1$, a distribuição fica intacta; acima de $1$, os picos achatam e a entropia sobe.
 
-Sobre essas probabilidades, entram os filtros de corte. O **Top-k** mantém só os $k$ tokens mais prováveis (como $k = 40$), mas o corte fixo atrapalha nos extremos: quando só 2 tokens fazem sentido, 38 opções fracas ainda passam; quando 100 palavras cabem bem, metade sai cortada. O **Top-p** (*Nucleus Sampling*) resolve isso escolhendo o menor conjunto $V^{(p)}$ cuja soma chega a $p$ (como $p = 0{,}90$), encolhendo para 1 ou 2 tokens quando a resposta é óbvia e abrindo o leque em frases livres. Já o **Min-p** (Nguyen et al., 2024) descarta tokens cuja chance fique abaixo de $p_{\\text{base}} \\cdot p_{\\max}$ (como $0{,}05 \\cdot p_{\\max}$), mantendo o corte proporcional à confiança do líder mesmo em temperaturas altas.`,
+Sobre essas probabilidades, entram os filtros de corte. O **Top-k** mantém só os $k$ tokens mais prováveis (como $k = 40$), mas o corte fixo atrapalha nos extremos: quando só 2 tokens fazem sentido, 38 opções fracas ainda passam; quando 100 palavras cabem bem, 60 saem cortadas. O **Top-p** (*Nucleus Sampling*) resolve isso escolhendo o menor conjunto $V^{(p)}$ cuja soma chega a $p$ (como $p = 0{,}90$), encolhendo para 1 ou 2 tokens quando a resposta é óbvia e abrindo o leque em frases livres. Já o **Min-p** (Nguyen et al., 2024) descarta tokens cuja chance fique abaixo de $p_{\\text{base}} \\cdot p_{\\max}$ (como $0{,}05 \\cdot p_{\\max}$), mantendo o corte proporcional à confiança do líder mesmo em temperaturas altas.`,
             callout: {
               type: 'tip',
               title: 'A ordem dos filtros varia entre motores',
@@ -1429,7 +1429,7 @@ A chance marginal de sair qualquer token $x$ continua exatamente igual a $p(x)$.
             {
               symbol: 'z_i',
               meaning: 'Logit bruto do $i$-ésimo token do vocabulário',
-              intuition: 'Pontuação sem normalizar saída da última camada linear.',
+              intuition: 'Pontuação sem normalizar que sai da última camada linear.',
             },
             {
               symbol: 'T > 0',
@@ -1545,7 +1545,7 @@ Speculative: [0.6011, 0.2984, 0.1005] (TV dist = 0.0016)`,
             ],
             correctIndex: 0,
             explanation:
-              'Ler os pesos da HBM para processar 1 token ou 5 tokens leva tempo parecido. Quando vários palpites do rascunho são aceitos por passo, a taxa de tokens por segundo sobe sem mudar a distribuição de $p$.',
+              'Ler os pesos da memória da GPU para processar 1 token ou 5 tokens leva tempo parecido. Quando vários palpites do rascunho são aceitos por passo, a taxa de tokens por segundo sobe sem mudar a distribuição de $p$.',
           },
           {
             question:
@@ -1623,7 +1623,7 @@ Speculative: [0.6011, 0.2984, 0.1005] (TV dist = 0.0016)`,
         sections: [
           {
             title: 'Prefill, decode e o tamanho do KV Cache',
-            body: `Sem cache, gerar o $t$-ésimo token obrigaria a recalcular as projeções $K$ e $V$ dos $t-1$ tokens anteriores a cada passo, um desperdício cúbico $O(T^3)$ ao longo da resposta. O **KV Cache** guarda os tensores $K$ e $V$ já calculados em cada camada. A cada token novo, computamos apenas $q_t, k_t, v_t$, anexamos $k_t, v_t$ ao cache e fazemos a atenção sobre o histórico em $O(t)$.
+            body: `Sem cache, gerar o $t$-ésimo token obrigaria a refazer, a cada passo, as projeções $K$ e $V$ e toda a atenção entre os $t-1$ tokens anteriores, um desperdício cúbico $O(T^3)$ ao longo da resposta. O **KV Cache** guarda os tensores $K$ e $V$ já calculados em cada camada. A cada token novo, computamos apenas $q_t, k_t, v_t$, anexamos $k_t, v_t$ ao cache e fazemos a atenção sobre o histórico em $O(t)$.
 
 Esse mecanismo separa a inferência em dois regimes distintos no **Roofline Model**, que compara a capacidade de cálculo com a banda de memória da GPU. Na H100 SXM, o pico BF16 de $989\\text{ TFLOP/s}$ dividido pela banda HBM3 de $3{,}35\\text{ TB/s}$ coloca o ponto de equilíbrio em $\\approx 295\\text{ FLOPs/byte}$.
 
@@ -1871,7 +1871,7 @@ INT4 por grupo -> erro relativo L2: 9.83% | compressao vs FP16: ~3.6x`,
           hook: 'Um modelo de 7 bilhões de parâmetros ocupa só 14 GB no disco, mas estoura uma GPU de 80 GB assim que o treino começa. Ao mesmo tempo, trocar os pesos de FP16 para BF16 faz sumir erros de NaN sem mexer na taxa de aprendizado. Entender como os bits são distribuídos nos números e nos estados do otimizador explica os dois problemas.',
           analogyTitle: 'A etiqueta de 16 casas e a cozinha dividida',
           analogyBody:
-            'Guardar um número em 16 bits é como preencher uma etiqueta fixa de 16 quadradinhos, decidindo quantos vão para o expoente (o alcance entre valores minúsculos e gigantes) e quantos vão para a mantissa (as casas de detalhe). O FP16 dedica mais quadradinhos ao detalhe e poucos ao alcance, fazendo gradientes pequenos zerarem; o BF16 aceita menos detalhe, mas copia o alcance inteiro do FP32 e evita esses estouros. No treino em várias GPUs, o DDP dá uma cozinha completa igual a cada cozinheiro, repetindo espaço. Já o ZeRO e o FSDP dividem despensa e panelas entre a equipe e buscam cada ingrediente só no segundo em que a camada precisa dele.',
+            'Guardar um número em 16 bits é como preencher uma etiqueta fixa de 16 quadradinhos, decidindo quantos vão para o expoente (o alcance entre valores minúsculos e gigantes) e quantos vão para a mantissa (as casas de detalhe). O FP16 dedica mais quadradinhos ao detalhe e poucos ao alcance, fazendo gradientes pequenos zerarem; o BF16 aceita menos detalhe, mas copia o alcance inteiro do FP32 e evita esse problema. No treino em várias GPUs, o DDP dá uma cozinha completa igual a cada cozinheiro, repetindo espaço. Já o ZeRO e o FSDP dividem despensa e panelas entre a equipe e buscam cada ingrediente só no segundo em que a camada precisa dele.',
           keyTakeaways: [
             'Um ponto flutuante reparte seus bits entre sinal ($s$), expoente ($e$, faixa dinâmica) e mantissa ($m$, precisão relativa, com erro unitário $u = 2^{-(m+1)}$).',
             'O BF16 (8 bits de expoente, 7 de mantissa) iguala a faixa do FP32 e dispensa Dynamic Loss Scaling, ao contrário do FP16 (5 de expoente, 10 de mantissa), que estoura acima de $65.504$ e zera gradientes pequenos.',
@@ -2126,7 +2126,7 @@ Quantizacao 4-bit (MSE em pesos normais) -> Uniforme: 0.001483 | NF4: 0.000749
               'Por que o padrão FP8 separa duas variantes (E4M3 e E5M2) em vez de usar um único formato de 8 bits no treino inteiro?',
             hint: 'Compare o que pesa mais para pesos e ativações no forward contra gradientes no backward.',
             solution:
-              'Com só 8 bits no total (7 fora o sinal), ganhar alcance no expoente tira precisão na mantissa. No forward, pesos e ativações ficam numa faixa mais concentrada e pedem mais precisão relativa $\\implies$ usa-se E4M3 (3 bits de mantissa, faixa até $\\pm 448$). No backward, os gradientes variam por várias ordens de grandeza e sofrem com underflow e overflow $\\implies$ usa-se E5M2 (5 bits de expoente, mesma faixa do FP16 até $\\pm 57.344$).',
+              'Com só 8 bits no total (7 fora o sinal), ganhar alcance no expoente tira precisão na mantissa. No forward, pesos e ativações ficam numa faixa mais concentrada e pedem mais precisão relativa $\\implies$ usa-se E4M3 (3 bits de mantissa, faixa até $\\pm 448$). No backward, os gradientes variam por várias ordens de grandeza e sofrem com underflow e overflow $\\implies$ usa-se E5M2 (os mesmos 5 bits de expoente do FP16, faixa até $\\pm 57.344$).',
           },
         ],
         references: [
@@ -2526,7 +2526,7 @@ Apos Mini-SFT (T=0.2): 'o gato leu o queijo.'`,
           {
             myth: 'Inicializar todos os pesos do Transformer em zero ajuda a convergir porque parte neutro.',
             reality:
-              'Com pesos zerados, todos os neurônios e cabeças recebem gradientes idênticos (simetria quebrada nunca) e a rede não separa padrões distintos. Só os vieses (\`b1, b2, b_lm\`) começam em zero e os ganhos da RMSNorm em um.',
+              'Com pesos zerados, todos os neurônios e cabeças recebem gradientes idênticos (a simetria nunca se quebra) e a rede não separa padrões distintos. Só os vieses (\`b1, b2, b_lm\`) começam em zero e os ganhos da RMSNorm em um.',
           },
         ],
         miniQuiz: [
@@ -2805,7 +2805,7 @@ Parametros treinaveis (4096x4096, r=16): 131,072 / 16,777,216 (0.781%)`,
         },
         commonPitfalls: [
           {
-            myth: 'Usar LoRA deixa a inferência mais lenta para sempre, ou pode ser fundido direto em NF4 sem perda.',
+            myth: 'Usar LoRA deixa a inferência mais lenta para sempre, e um adaptador QLoRA pode ser fundido direto em NF4 sem perda.',
             reality:
               'Para um único adaptador em 16 bits, fundimos $W_{\\text{fundida}} = W_0 + \\frac{\\alpha}{r}BA$ antes do deploy sem acrescentar latência. No QLoRA, o seguro é fundir sobre o checkpoint base em FP16/BF16 e só re-quantizar depois, evitando erros de arredondamento na soma.',
           },
@@ -2917,7 +2917,7 @@ $$G_t = r_t + \\gamma r_{t+1} + \\gamma^2 r_{t+2} + \\dots = \\sum_{k=0}^{\\inft
 
 O fator de desconto $\\gamma \\in [0, 1)$ pesa mais o que está perto e mantém a soma finita em tarefas longas ($\\gamma = 0$ deixa o agente míope; $\\gamma$ próximo de $1$ valoriza planejamento longo). A partir de $G_t$ definimos duas funções de valor: o valor de estado $V^\\pi(s) = \\mathbb{E}_\\pi[G_t \\mid s_t = s]$ (retorno médio seguindo $\\pi$ a partir de $s$) e o valor de ação $Q^\\pi(s, a) = \\mathbb{E}_\\pi[G_t \\mid s_t = s, a_t = a]$ (retorno médio tomando $a$ em $s$ e depois seguindo $\\pi$).
 
-As duas funções obedecem à **Equação de Bellman**, que relaciona o valor de agora ao prêmio imediato mais o valor descontado do estado seguinte. Para a política ótima $Q^*$, vale $Q^*(s, a) = \\mathbb{E}_{s\'}[r + \\gamma \\max_{a\'} Q^*(s\', a\')]$. O **Q-Learning** (Watkins, 1989) estima essa tabela $Q(s, a)$ por tentativa e erro, sem conhecer as transições $P$, atualizando cada par pelo erro de diferença temporal (erro TD):
+As duas funções obedecem à **Equação de Bellman**, que relaciona o valor de agora ao prêmio imediato mais o valor descontado do estado seguinte. Para o valor de ação ótimo $Q^*$, vale $Q^*(s, a) = \\mathbb{E}_{s\'}[r + \\gamma \\max_{a\'} Q^*(s\', a\')]$. O **Q-Learning** (Watkins, 1989) estima essa tabela $Q(s, a)$ por tentativa e erro, sem conhecer as transições $P$, atualizando cada par pelo erro de diferença temporal (erro TD):
 
 $$Q(s, a) \\leftarrow Q(s, a) + \\alpha \\Big( \\underbrace{r + \\gamma \\max_{a\'} Q(s\', a\')}_{\\text{alvo TD}} - Q(s, a) \\Big)$$
 
@@ -3213,7 +3213,7 @@ PPO rho=1.50 -> unclipped=4.65 | clipped=3.72 | min=3.72`,
           hook: 'Na entropia cruzada do SFT, trocar uma vírgula pesa quase o mesmo que inventar uma dose errada de remédio, e o modelo nunca recebe exemplos diretos do que evitar. Para ensinar o que é útil, seguro e honesto, precisamos comparar respostas inteiras e transformar essas escolhas em sinal de treino. É esse o papel do RLHF, do RLAIF e do DPO.',
           analogyTitle: 'O crítico gastronômico e o teste lado a lado',
           analogyBody:
-            'Pedir a pessoas que dêem nota de 0 a 10 para um texto traz ruído, porque o meu 7 pode ser o seu 9; perguntar se o Prato A ($y_w$) supera o Prato B ($y_l$) gera muito mais acordo. No RLHF com PPO (usando o PPO da Aula 9.2), você treina primeiro um crítico automático (Reward Model) nesses pares e depois ajusta o chef (a política) para agradar ao crítico, preso por um elástico (penalidade KL) à receita original para conter truques que enganem o juiz. No RLAIF e no Constitutional AI, uma IA avaliadora julga os pares seguindo princípios escritos. Já o DPO resolve a política ótima em forma fechada e atualiza o chef direto pelos pares, sem treinar o crítico separado.',
+            'Pedir a pessoas que deem nota de 0 a 10 para um texto traz ruído, porque o meu 7 pode ser o seu 9; perguntar se o Prato A ($y_w$) supera o Prato B ($y_l$) gera muito mais acordo. No RLHF com PPO (usando o PPO da Aula 9.2), você treina primeiro um crítico automático (Reward Model) nesses pares e depois ajusta o chef (a política) para agradar ao crítico, preso por um elástico (penalidade KL) à receita original para conter truques que enganem o juiz. No RLAIF e no Constitutional AI, uma IA avaliadora julga os pares seguindo princípios escritos. Já o DPO resolve a política ótima em forma fechada e atualiza o chef direto pelos pares, sem treinar o crítico separado.',
           keyTakeaways: [
             'O modelo de Bradley-Terry transforma comparações par a par $(y_w \\succ y_l)$ num Reward Model escalar via perda logística binária.',
             'O RLHF com PPO maximiza a recompensa esperada menos $\\beta \\, \\mathbb{D}_{\\text{KL}}(\\pi_\\theta \\| \\pi_{\\text{ref}})$, restrição que segura *Reward Hacking* e perda de fluência.',
@@ -3268,7 +3268,7 @@ $$r(x, y) = \\beta \\log \\frac{\\pi^*(y \\mid x)}{\\pi_{\\text{ref}}(y \\mid x)
 
 A constante de partição $Z(x)$ não pode ser calculada na prática porque somaria sobre todas as respostas possíveis. Porém, quando você substitui $r(x, y_w)$ e $r(x, y_l)$ na diferença do modelo de Bradley-Terry, o termo $\\beta \\log Z(x)$ depende só de $x$ e cancela exatamente.
 
-Sobra uma perda supervisionada direta sobre $\\pi_\\theta$, sem Reward Model, sem Crítico e sem rollouts de RL. No uso prático, o DPO totalmente offline ainda pode sofrer desvio de distribuição e até derrubar a probabilidade absoluta tanto de $y_w$ quanto de $y_l$, desde que a margem aumente. Por isso usam-se variantes como DPO iterativo (online), SimPO ou combinações com RL online.`,
+Sobra uma perda supervisionada direta sobre $\\pi_\\theta$, sem Reward Model, sem Crítico e sem gerar respostas novas a cada passo, como no RL. No uso prático, o DPO totalmente offline ainda pode sofrer desvio de distribuição e até derrubar a probabilidade absoluta tanto de $y_w$ quanto de $y_l$, desde que a margem aumente. Por isso usam-se variantes como DPO iterativo (online), SimPO ou combinações com RL online.`,
             callout: {
               type: 'math',
               title: 'Peso adaptativo no gradiente do DPO',
@@ -3577,7 +3577,7 @@ No relatório do DeepSeek-R1 (2025), destilar traços de raciocínio de um profe
               'Pegue as razões no token $t$ das 4 trajetórias: $\\rho_{\\cdot,t} = [1{,}10, \\; 0{,}90, \\; 1{,}35, \\; 0{,}70]$ com recorte $[1 - \\varepsilon, 1 + \\varepsilon] = [0{,}80, \\; 1{,}20]$.',
               'Na trajetória 1 ($\\hat{A}_1 = +1, \\rho_{1,t} = 1{,}10$), o valor fica dentro da faixa $\\implies +1{,}10$. Na trajetória 2 ($\\hat{A}_2 = -1, \\rho_{2,t} = 0{,}90$), também fica dentro $\\implies -0{,}90$.',
               'Na trajetória 3 ($\\hat{A}_3 = +1, \\rho_{3,t} = 1{,}35$), $\\min(1{,}35, \\; 1{,}20) = +1{,}20$ trava a subida exagerada. Na trajetória 4 ($\\hat{A}_4 = -1, \\rho_{4,t} = 0{,}70$), comparamos $\\rho_{4,t} \\hat{A}_4 = -0{,}70$ com o recortado $0{,}80(-1) = -0{,}80 \\implies \\min(-0{,}70, -0{,}80) = -0{,}80$, zerando o gradiente para não derrubar demais a probabilidade.',
-              'A média do surrogate nesse token dá $\\frac{1{,}10 - 0{,}90 + 1{,}20 - 0{,}80}{4} = 0{,}1500$. Subtraindo $-\\beta \\cdot \\text{KL}$ chegamos ao objetivo, que o GRPO acumula sobre todos os tokens $t = 1, \\dots, |o_i|$ de cada resposta.',
+              'A média do objetivo recortado (*surrogate*) nesse token dá $\\frac{1{,}10 - 0{,}90 + 1{,}20 - 0{,}80}{4} = 0{,}1500$. Subtraindo $\\beta \\cdot \\text{KL}$, chegamos ao objetivo, que o GRPO acumula sobre todos os tokens $t = 1, \\dots, |o_i|$ de cada resposta.',
             ],
             conclusion:
               'Sem rede Crítica, o GRPO reforçou os tokens das respostas certas, rebaixou os das erradas e travou o passo nos casos $3$ e $4$ que saíram da faixa $[0{,}8, 1{,}2]$.',

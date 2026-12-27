@@ -212,7 +212,7 @@ def softmax(logits: np.ndarray) -> np.ndarray:
       {
         id: 'h100-read-log',
         description: 'Acompanhar a explosão dos gradientes em /var/log/train_run.log',
-        hint: 'Rode cat /var/log/train_run.log para ver a norma do gradiente subir até virar NaN.',
+        hint: 'Rode cat /var/log/train_run.log para ver a norma do gradiente subir até inf e a perda virar NaN.',
       },
       {
         id: 'h100-patch-cfg',
@@ -863,7 +863,7 @@ Front-end ativo: TARGET_SR=16000 | mono=True | n_fft=400 | hop=160 | n_mels=80
     difficulty: 'Fronteira',
     xp: 350,
     briefing:
-      'Duas falhas travaram a entrega do modelo de raciocínio e do agente MCP. Primeiro, o treino GRPO caiu em reward hacking porque kl_beta=0.0 deixou a política se afastar demais da referência. Segundo, o agente entrou em repetição sem fim usando 99% das duas H100 por falta de max_steps, e devolveu documentos antigos por não usar busca híbrida com RRF. Corrija as duas configurações e rode pytest.',
+      'Duas falhas travaram a entrega do modelo de raciocínio e do agente MCP. Primeiro, o treino GRPO caiu em reward hacking porque kl_beta=0.0 deixou a política se afastar demais da referência. Segundo, o agente entrou em repetição sem fim, ocupando 99% de uma das H100 por falta de max_steps, e devolveu documentos antigos por não usar busca híbrida com RRF. Corrija as duas configurações e rode pytest.',
     objectives: [
       {
         id: 'agent-read-log',

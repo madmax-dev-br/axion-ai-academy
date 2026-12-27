@@ -631,7 +631,7 @@ Os geradores de vídeo abertos com arquitetura publicada (como Wan, HunyuanVideo
 
 A primeira peça é o **3D Causal VAE**, que comprime o espaço ($8\\times$ por eixo, ou $64\\times$ em área) e também o tempo (em geral $4\\times$ ou $8\\times$). Convoluções causais no eixo temporal deixam o primeiro quadro independente dos seguintes, o que permite treinar o mesmo modelo com fotos estáticas ($T=1$) e vídeos longos juntos.
 
-A segunda peça são os **spacetime patches**: o volume latente $(T', H', W', C)$ vira cubos $(p_t, p_h, p_w)$, formando uma sequência única de $N = (T'/p_t)(H'/p_h)(W'/p_w)$ tokens. A terceira peça combina **3D RoPE** nos eixos $(t, y, x)$, preservando movimento de câmera em durações e resoluções variadas, com paralelismo de contexto. Como $N$ passa fácil de $30.000$ a $100.000$ tokens, treino e inferência dependem de FlashAttention, paralelismo de sequência (Ring Attention ou Ulysses) e atenção esparsa ou em janelas.`,
+A segunda peça são os **spacetime patches**: o volume latente $(T', H', W', C)$ vira cubos $(p_t, p_h, p_w)$, formando uma sequência única de $N = (T'/p_t)(H'/p_h)(W'/p_w)$ tokens. A terceira peça é o **3D RoPE**, que aplica rotações posicionais separadas nos eixos $(t, y, x)$ para o modelo saber onde e quando está cada token. Como $N$ passa fácil de $30.000$ a $100.000$ tokens, treino e inferência dependem de FlashAttention, paralelismo de sequência (Ring Attention ou Ulysses) e atenção esparsa ou em janelas.`,
             callout: {
               type: 'fun',
               title: 'Física implícita ou correlação visual',
@@ -1181,7 +1181,7 @@ LoRA (r=8 em 1024x1024): 16,384 vs 1,048,576 params (redução 64.0x)`,
 
 Para recuperar um sinal sem distorção quando ele contém frequências até $f_{\\max}$, o **teorema de Nyquist-Shannon** impõe uma regra direta: amostre a mais do que o dobro dessa frequência máxima.
 
-$$f_s > 2 f_{\\max} \\quad \\Longleftrightarrow \\quad f_{\\text{Nyquist}} = \\frac{f_s}{2}$$
+$$f_s > 2 f_{\\max} \\quad \\Longleftrightarrow \\quad f_{\\max} < f_{\\text{Nyquist}} = \\frac{f_s}{2}$$
 
 Qualquer som com frequência acima de $f_s / 2$ sofre **aliasing**: ele dobra para dentro da faixa audível como um apito falso que não estava lá, efeito parecido com a roda de um carro que parece girar para trás num filme a 24 quadros por segundo. Por isso, todo conversor analógico-digital passa o áudio por um filtro passa-baixa anti-aliasing antes de amostrar.`,
             callout: {
@@ -1454,7 +1454,7 @@ Como os tokens saem assim que cada sílaba acaba, arquiteturas Conformer com RNN
               type: 'tip',
               title: 'Qual arquitetura escolher em produção',
               content:
-                'Use CTC ou FastConformer quando precisar transcrever lotes enormes de áudio gastando pouco; escolha RNN-T ou TDT para legendas ao vivo com latência mínima; e prefira Encoder-Decoder no estilo Whisper para áudio multilíngue com ruído, pontuação completa e tradução direta.',
+                'Use CTC ou FastConformer quando precisar transcrever lotes enormes de áudio gastando pouco; escolha RNN-T para legendas ao vivo com latência mínima; e prefira Encoder-Decoder no estilo Whisper para áudio multilíngue com ruído, pontuação completa e tradução direta.',
             },
           },
           {
@@ -1716,7 +1716,7 @@ Um detalhe importante costuma gerar confusão: no RVQ padrão (como o EnCodec or
 
 Os **Audio LMs nativos** (como a família \`gpt-realtime\` da OpenAI Realtime API, sucessora do antigo GPT-4o Realtime, além do Gemini Live e do Moshi) recebem e emitem áudio direto num modelo unificado, gerando texto interno (inner monologue ou tokens intercalados) para preservar a capacidade de raciocínio enquanto falam. Em modo **full-duplex**, o fluxo do usuário e o do assistente correm em paralelo ao mesmo tempo, permitindo interrupções naturais (barge-in) e retornos curtos como "uhum" ou "entendi" com latência de poucas centenas de milissegundos.
 
-Na geração musical (MusicGen, Stable Audio, Suno, Udio e Lyria), a exigência sobe mais um degrau: áudio estéreo em $44.1\\text{–}48\\,\\text{kHz}$, vários instrumentos no mesmo compasso, vocais cantados entendíveis e forma musical coerente por 2 a 4 minutos (introdução, verso, refrão e ponte). Duas arquiteturas concentram a maior parte dos avanços. A primeira usa Transformers sobre tokens RVQ com **delay pattern** (estilo MusicGen), atrasando cada um dos $Q$ codebooks em 1 passo de tempo para prever todos os níveis em paralelo sem quebrar a dependência do codebook 1 até o $Q$. A segunda comprime o áudio estéreo com um VAE contínuo 1D e aplica Latent DiT com Flow Matching sobre sequências longas guiadas por letra, gênero e BPM.`,
+Na geração musical (MusicGen, Stable Audio, Suno, Udio e Lyria), a exigência sobe mais um degrau: áudio estéreo em $44.1\\text{–}48\\,\\text{kHz}$, vários instrumentos no mesmo compasso, vocais cantados entendíveis e forma musical coerente por 2 a 4 minutos (introdução, verso, refrão e ponte). Duas arquiteturas concentram a maior parte dos avanços. A primeira usa Transformers sobre tokens RVQ com **delay pattern** (estilo MusicGen), atrasando cada codebook 1 passo em relação ao anterior para prever todos os níveis em paralelo sem quebrar a dependência do codebook 1 até o $Q$. A segunda comprime o áudio estéreo com um VAE contínuo 1D e aplica Latent DiT com Flow Matching sobre sequências longas guiadas por letra, gênero e BPM.`,
             callout: {
               type: 'warning',
               title: 'Clonagem de voz, consentimento e marca d’água',
@@ -1953,7 +1953,7 @@ Delay Pattern (linhas=codebooks, colunas=passos do LM, -1=pad):
           keyTakeaways: [
             'O pré-treino contrastivo (CLIP e SigLIP) alinha imagem e texto num vetor global, enquanto VLMs atuais levam texto, visão e áudio para a mesma sequência do Transformer.',
             'Resolução nativa (NaViT e AnyRes) evita esmagar capturas de tela e documentos em quadrados $336 \\times 336$, preservando leitura de texto pequeno.',
-            'Contextos longos de 1 milhão de tokens comportam horas de vídeo e áudio juntos, mas pedem conta exata de orçamento de tokens e memória de KV-cache.',
+            'Contextos longos de 1 milhão de tokens comportam cerca de 1 hora de vídeo a 1 fps com áudio, mas pedem conta exata de orçamento de tokens e memória de KV-cache.',
             'Na saída any-to-any, competem modelos totalmente discretos (tokens VQ e RVQ) e arquiteturas híbridas que unem texto autorregressivo com difusão contínua (Transfusion) ou discreta (Show-o).',
           ],
         },
@@ -1978,7 +1978,7 @@ O primeiro é o **Early Fusion** desde o pré-treino (como no Chameleon, que pro
           },
           {
             title: 'Resolução nativa e conta de tokens em vídeo',
-            body: `Encolher uma tela de código $1920 \\times 1080$ para o quadrado $336 \\times 336$ do CLIP distorce a proporção e borra letras de $12\\,\\text{px}$. Os modelos multimodais atuais evitam isso combinando duas ideias. Com **NaViT** (Native Resolution ViT) e 2D ou M-RoPE, a rede mantém a proporção original de cada imagem, empacota fotos de tamanhos diferentes no mesmo lote (sequence packing) e grava as coordenadas $(t, y, x)$ direto nas rotações posicionais (Multimodal RoPE). Antes de entrar no Transformer principal, o **patch merging** (ou pixel shuffle) junta blocos vizinhos de $2 \\times 2$ patches num único token denso, cortando o custo em $4\\times$ sem perder legibilidade.
+            body: `Encolher uma tela de código $1920 \\times 1080$ para o quadrado $336 \\times 336$ do CLIP distorce a proporção e borra letras de $12\\,\\text{px}$. Os modelos multimodais atuais evitam isso combinando duas ideias. Com **NaViT** (Native Resolution ViT) e 2D ou M-RoPE, a rede mantém a proporção original de cada imagem, empacota fotos de tamanhos diferentes no mesmo lote (sequence packing) e grava as coordenadas $(t, y, x)$ direto nas rotações posicionais (Multimodal RoPE). O AnyRes chega a resultado parecido fatiando a imagem em blocos na resolução que o codificador aceita. Antes de entrar no Transformer principal, o **patch merging** (ou pixel shuffle) junta blocos vizinhos de $2 \\times 2$ patches num único token denso, cortando o custo em $4\\times$ sem perder legibilidade.
 
 Projetar um sistema multimodal exige fazer a conta de tokens antes de subir o servidor. Uma imagem $1024 \\times 512$ fatiada em patches $16 \\times 16$ gera $64 \\times 32 = 2048$ patches; após o merge $2 \\times 2$, vira $512$ tokens, menos que uma página de texto. Já 1 hora de vídeo ($3600\\,\\text{s}$) a $1\\,\\text{fps}$ com $256$ tokens por quadro soma $3600 \\times 256 = 921.600$ tokens visuais. Somando o áudio a $25\\,\\text{tokens/s}$ ($90.000$ tokens), chegamos a $1.011.600$ tokens, o que estoura uma janela rígida de $1.000.000$. Para caber em $1\\text{M}$ sobrando espaço para a pergunta, basta baixar um pouco a taxa de quadros ou o orçamento por quadro (com $240$ tokens por quadro, por exemplo, ficamos em $864.000 + 90.000 = 954.000$ tokens).`,
             callout: {
@@ -2111,7 +2111,7 @@ Total  -> 54602 tokens | KV-Cache estimado (FP16, 64L GQA) = 13.33 GB`,
           {
             myth: 'Para treinar um modelo multimodal basta juntar texto, imagem e áudio no mesmo Transformer sem ajustar as perdas.',
             reality:
-              'Vídeo e áudio contínuos têm redundância e variância de gradiente bem diferentes de texto discreto. Sem balancear os pesos das perdas e estabilizar a atenção (como z-loss e normalização de Q e K), o treino diverge com facilidade.',
+              'Vídeo e áudio contínuos têm redundância e variância de gradiente bem diferentes de texto discreto. Sem balancear os pesos das perdas e estabilizar a atenção (como normalização de Q e K), o treino diverge com facilidade.',
           },
         ],
         miniQuiz: [
@@ -2504,12 +2504,12 @@ Para controlar conta e tempo de resposta, duas técnicas ajudam muito. O **Promp
 
 Na hora de publicar mudanças, combine rollout progressivo (canary: $5\\% \\to 25\\% \\to 100\\%$), testes em sombra (shadow testing sobre tráfego real) e revisão semanal das falhas reais para colocá-las de volta no Golden Dataset.
 
-Com esta aula, você fechou o panorama de modelos multimodais, busca híbrida, agentes e avaliação. Esse desenho de produção (como um copiloto multimodal que junta áudio e visão, RAG híbrido, ferramentas MCP em sandbox e evals no CI/CD) entra em prática nas duas últimas semanas do curso. Na Semana 13, você aprofunda engenharia de prompt e contexto, monta um RAG completo (com Recall@k, MRR, nDCG e fidelidade) e constrói um agente com trace, memória, cliente e servidor MCP e permissões. Na Semana 14, entra a parte de MLOps (API, Docker, CI de evals, observabilidade, drift e custo), IA responsável (equidade medida, interpretabilidade, privacidade, LGPD, AI Act, PL 2338 e red teaming) e o projeto final guiado com trilhas, entregas e rubrica.`,
+Com esta aula, você fechou o panorama de modelos multimodais, busca híbrida, agentes e avaliação. Esse desenho de produção (como um copiloto multimodal que junta áudio e visão, RAG híbrido, ferramentas MCP em sandbox e evals no CI/CD) entra em prática nas duas últimas semanas do curso. Na Semana 13, você aprofunda engenharia de prompt e contexto, monta um RAG completo (com Recall@k, MRR, nDCG e fidelidade) e constrói um agente com trace, memória e permissões e vê as mensagens entre cliente e servidor MCP. Na Semana 14, entra a parte de MLOps (API, Docker, CI de evals, observabilidade, drift e custo), IA responsável (equidade medida, interpretabilidade, privacidade, LGPD, AI Act, PL 2338 e red teaming) e o projeto final guiado com trilhas, entregas e rubrica.`,
             callout: {
               type: 'tip',
               title: 'O ciclo contínuo de melhoria em produção',
               content:
-                'As equipes que avançam mais rápido em IA aplicada não são as que escrevem o maior prompt no dia 1, e sim as que encurtam o ciclo completo: produção, leitura do trace de falha, novo caso no eval, ajuste de RAG, ferramenta, prompt ou fine-tuning, validação estatística e novo deploy.',
+                'As equipes que avançam mais rápido em IA aplicada encurtam o ciclo completo: produção, leitura do trace de falha, novo caso no eval, ajuste de RAG, ferramenta, prompt ou fine-tuning, validação estatística e novo deploy.',
             },
           },
         ],

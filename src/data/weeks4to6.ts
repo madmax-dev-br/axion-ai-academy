@@ -62,7 +62,7 @@ O problema aparece na porta **XOR** (OU exclusivo), que devolve $1$ só quando a
 - $(0, 0) \\to 0$ e $(1, 1) \\to 0$ (uma diagonal do quadrado)
 - $(0, 1) \\to 1$ e $(1, 0) \\to 1$ (a outra diagonal)
 
-Tente escolher $w_1$, $w_2$ e $b$ para satisfazer $w_1 x_1 + w_2 x_2 + b$ nos quatro pontos ao mesmo tempo. Para $(0,0)$ dar $0$, você precisa de $b < 0$. Para $(0,1)$ e $(1,0)$ darem $1$, precisa de $w_2 + b \\ge 0$ e $w_1 + b \\ge 0$. Some essas duas últimas desigualdades e você chega em $w_1 + w_2 + 2b \\ge 0$. Como $b < 0$, subtrair $b$ dos dois lados obriga $w_1 + w_2 + b > 0$, forçando $(1,1)$ a sair $1$. Nenhuma escolha de pesos satisfaz os quatro pontos ao mesmo tempo.
+Tente escolher $w_1$, $w_2$ e $b$ para que $w_1 x_1 + w_2 x_2 + b$ tenha o sinal certo nos quatro pontos ao mesmo tempo. Para $(0,0)$ dar $0$, você precisa de $b < 0$. Para $(0,1)$ e $(1,0)$ darem $1$, precisa de $w_2 + b \\ge 0$ e $w_1 + b \\ge 0$. Some essas duas últimas desigualdades e você chega em $w_1 + w_2 + 2b \\ge 0$. Como $b < 0$, subtrair $b$ dos dois lados obriga $w_1 + w_2 + b > 0$, forçando $(1,1)$ a sair $1$. Nenhuma escolha de pesos satisfaz os quatro pontos ao mesmo tempo.
 
 A primeira ideia de quem vê esse limite costuma ser empilhar outra camada linear logo depois da primeira. Só que, sem uma função não linear no meio, a álgebra colapsa tudo de volta para uma única conta linear:
 
@@ -86,7 +86,7 @@ Aqui $\\mathbf{h}^{(0)} = \\mathbf{x} \\in \\mathbb{R}^{d_0}$ é a entrada, $W^{
 
 Cada camada oculta fabrica automaticamente novas coordenadas para os dados. No XOR, cada neurônio oculto traça seu corte no plano $(x_1, x_2)$ e zera os valores negativos com a função $\\operatorname{ReLU}(z) = \\max(0, z)$. Nessa nova representação $(h_1, h_2)$, os dois pontos da classe $1$, $(0,1)$ e $(1,0)$, caem no mesmo lugar $(1, 0)$, enquanto $(0,0) \\mapsto (0,0)$ e $(1,1) \\mapsto (2,1)$.
 
-Com essa mudança de coordenadas, os dois pontos da classe $0$ ficam alinhados em uma reta e o ponto da classe $1$ fica fora dela. Uma única camada linear no final separa tudo com erro zero. Em redes maiores, como Transformers e modelos de visão, blocos MLP repetem essa mesma dobra milhões de vezes até que a decisão final vire um corte linear simples.`,
+Com essa mudança de coordenadas, os dois pontos da classe $0$ ficam alinhados em uma reta e o ponto da classe $1$ fica fora dela. Uma única camada linear no final separa tudo com erro zero. Em redes maiores, como Transformers e modelos de visão, blocos MLP com milhares ou milhões de neurônios repetem essa dobra camada após camada, até que a decisão final vire um corte linear simples.`,
             callout: {
               type: 'math',
               title: 'Quantos parâmetros tem uma camada densa',
@@ -278,7 +278,7 @@ Previsões finais MLP: [0.001, 0.9923, 0.9948, 0.0082]`,
             options: [
               'Aumentando a dimensão dos dados para que cada ponto ocupe um eixo separado.',
               'Normalizando as entradas pela norma L2 para transformar o quadrado em círculo.',
-              'Levando $(0,1)$ e $(1,0)$ a $[1,0]^\\top$ e $(1,1)$ a $[2,1]^\\top$, liberando a reta.',
+              'Levando $(0,1)$ e $(1,0)$ a $[1,0]^\\top$ e $(1,1)$ a $[2,1]^\\top$, separáveis por uma reta.',
               'Usando pesos negativos na primeira camada para inverter o sinal das duas entradas.',
             ],
             correctIndex: 2,
@@ -822,7 +822,7 @@ Numérico -> dL/dw = 9.5000 | Erro abs = 1.77e-09`,
             ],
             correctIndex: 0,
             explanation:
-              'Como o backward precisa das ativações intermediárias, salvar apenas alguns checkpoints e recomputar os blocos entre eles cai a memória de $O(L)$ para $O(\\sqrt{L})$ ao custo de um pouco mais de computação.',
+              'Como o backward precisa das ativações intermediárias, salvar apenas alguns checkpoints e recomputar os blocos entre eles reduz a memória de $O(L)$ para $O(\\sqrt{L})$ ao custo de um pouco mais de computação.',
           },
         ],
         references: [
@@ -908,7 +908,7 @@ Com \`model.train()\` ligado, cada lote de treino executa cinco passos na mesma 
 4. \`loss.backward()\` calcula $\\nabla_\\theta \\mathcal{L}$ para todos os parâmetros via autograd.
 5. \`optimizer.step()\` aplica a atualização dos pesos usando a regra do otimizador, como \`AdamW\`.
 
-Na validação, duas mudanças são obrigatórias. Primeiro, chame \`model.eval()\` para desligar o Dropout (que zera ativações ao acaso no treino) e fazer a BatchNorm usar as médias acumuladas em vez das médias do lote atual (detalhes na Aula 5.1). Segundo, envolva o laço em \`with torch.no_grad():\` para impedir a montagem do grafo computacional, economizando memória e tempo.
+Na validação, duas mudanças são obrigatórias. Primeiro, chame \`model.eval()\` para desligar o Dropout (que zera ativações ao acaso no treino) e fazer a BatchNorm (camada que normaliza ativações) usar as médias acumuladas em vez das médias do lote atual (detalhes na Aula 5.1). Segundo, envolva o laço em \`with torch.no_grad():\` para impedir a montagem do grafo computacional, economizando memória e tempo.
 
 Para não perder a melhor versão da rede quando ela começa a decorar o treino (overfitting), combinamos duas práticas. Em vez de gravar o objeto Python inteiro com \`torch.save(model, ...)\`, salvamos um **checkpoint** com \`model.state_dict()\`, \`optimizer.state_dict()\`, o número da época e a melhor perda de validação. E aplicamos **early stopping** (parada antecipada): se a perda de validação ficar \`patience\` épocas seguidas sem melhorar, encerramos o treino e restauramos o melhor checkpoint salvo.`,
             callout: {
@@ -982,7 +982,7 @@ Por fim, imprima o formato (shape) das entradas, dos logits e dos rótulos na pr
           language: 'python',
           runtime: 'local',
           description:
-            'Script completo em PyTorch para rodar localmente ou no Google Colab (exige `torch`, que não roda no navegador). A saída abaixo ilustra uma execução típica; o validador do curso confere a sintaxe do código.',
+            'Script completo em PyTorch para rodar localmente ou no Google Colab (exige `torch`, que não roda no navegador). A saída abaixo é ilustrativa; o validador do curso confere a sintaxe do código.',
           code: `import torch
 import torch.nn as nn
 from torch.utils.data import Dataset, DataLoader, random_split
@@ -1259,7 +1259,7 @@ Checkpoint restaurado da época 12.`,
           'Use normalização, atalhos residuais e dropout para treinar redes com dezenas de camadas sem travar o gradiente.',
         durationMin: 45,
         intuition: {
-          hook: 'Colocar mais camadas em uma rede deveria ajudar ou, no mínimo, empatar com uma rede menor. Em 2015, pesquisadores viram o contrário acontecer: uma rede convolucional de 56 camadas teve erro maior do que a de 20 até nos próprios dados de treino. Não era falta de capacidade nem overfitting, e sim uma dificuldade concreta de otimização que três técnicas ajudaram a resolver.',
+          hook: 'Colocar mais camadas em uma rede deveria ajudar ou, no mínimo, empatar com uma rede menor. Em 2015, pesquisadores viram o contrário acontecer: uma rede convolucional de 56 camadas teve erro maior do que a de 20 até nos próprios dados de treino. Não era falta de capacidade nem overfitting, e sim uma dificuldade concreta de otimização, mesmo com BatchNorm. As conexões residuais resolveram esse problema; normalização e dropout completam a aula.',
           analogyTitle: '',
           analogyBody: '',
           keyTakeaways: [
@@ -1302,7 +1302,7 @@ $$\\mathbf{y} = \\mathbf{x} + \\mathcal{F}(\\mathbf{x}; \\theta)$$
 
 Se a identidade for a melhor resposta, basta ao otimizador empurrar os pesos de $\\mathcal{F}$ para perto de zero, o que é bem mais fácil do que reproduzir $\\mathbf{x}$ através de várias camadas não lineares. Além disso, o atalho aditivo abre um caminho direto para o gradiente na volta:
 
-$$\\frac{\\partial \\mathcal{L}}{\\partial \\mathbf{x}} = \\frac{\\partial \\mathcal{L}}{\\partial \\mathbf{y}} \\left( I + \\frac{\\partial \\mathcal{F}(\\mathbf{x})}{\\partial \\mathbf{x}} \\right) = \\underbrace{\\frac{\\partial \\mathcal{L}}{\\partial \\mathbf{y}}}_{\\text{via expressa intacta!}} + \\frac{\\partial \\mathcal{L}}{\\partial \\mathbf{y}} \\frac{\\partial \\mathcal{F}(\\mathbf{x})}{\\partial \\mathbf{x}}$$
+$$\\frac{\\partial \\mathcal{L}}{\\partial \\mathbf{x}} = \\frac{\\partial \\mathcal{L}}{\\partial \\mathbf{y}} \\left( I + \\frac{\\partial \\mathcal{F}(\\mathbf{x})}{\\partial \\mathbf{x}} \\right) = \\underbrace{\\frac{\\partial \\mathcal{L}}{\\partial \\mathbf{y}}}_{\\text{caminho direto}} + \\frac{\\partial \\mathcal{L}}{\\partial \\mathbf{y}} \\frac{\\partial \\mathcal{F}(\\mathbf{x})}{\\partial \\mathbf{x}}$$
 
 Mesmo quando as derivadas dentro de $\\mathcal{F}$ ficam pequenas, o termo identidade $I$ leva $\\frac{\\partial \\mathcal{L}}{\\partial \\mathbf{y}}$ direto até as camadas iniciais sem atenuar o sinal.
 
@@ -1815,7 +1815,7 @@ O principal cuidado ao usar um ViT é a resolução da imagem. Se você dobra a 
           },
           {
             title: 'CLIP e classificação zero-shot',
-            body: `Classificadores supervisionados do ImageNet ficam presos a uma lista fixa de 1.000 categorias. Em 2021, a OpenAI publicou o **CLIP** (Contrastive Language-Image Pre-training), treinado com 400 milhões de pares de imagem e legenda coletados da web, sem rótulos de tabela tradicional.
+            body: `Classificadores supervisionados do ImageNet ficam presos a uma lista fixa de 1.000 categorias. Em 2021, a OpenAI publicou o **CLIP** (Contrastive Language-Image Pre-training), treinado com 400 milhões de pares de imagem e legenda coletados da web, sem rótulos manuais tradicionais.
 
 O modelo combina dois encoders separados:
 1. Um encoder de imagem $f_I$ (em geral um ViT) que transforma cada foto em um vetor normalizado $\\mathbf{v}_i \\in \\mathbb{R}^D$, com $\\|\\mathbf{v}_i\\|_2 = 1$.
@@ -2049,7 +2049,7 @@ Por isso, em vez de partir de pesos aleatórios, pegamos uma rede já treinada (
             title: 'Congelar, descongelar e ajustar ResNet e ViT',
             body: `Na prática, costumamos encadear duas etapas de adaptação.
 
-Na primeira etapa, chamada de **linear probing** (extração de atributos), congelamos todos os pesos do backbone com \`param.requires_grad = False\` e treinamos apenas a nova cabeça classificadora. Como essa cabeça nasce com pesos aleatórios, seus primeiros gradientes são grandes e desorientados. Manter o backbone travado impede que esses gradientes degradem filtros úteis. Com poucas centenas de imagens, essa fase sozinha costuma bater uma rede treinada com pesos aleatórios.
+Na primeira etapa, chamada de **linear probing** (extração de atributos), congelamos todos os pesos do backbone com \`param.requires_grad = False\` e treinamos apenas a nova cabeça classificadora. Como essa cabeça nasce com pesos aleatórios, seus primeiros gradientes são grandes e desorientados. Manter o backbone travado impede que esses gradientes degradem filtros úteis. Com poucas centenas de imagens, essa fase sozinha costuma bater uma rede treinada a partir de pesos aleatórios.
 
 Na segunda etapa, fazemos o **fine-tuning**. Depois que a cabeça estabilizou, descongelamos os blocos finais (ou a rede inteira) usando no backbone uma taxa de aprendizado de $5\\times$ a $20\\times$ menor do que na cabeça (taxas diferenciais). Em ViTs, é comum estender essa ideia com **layer-wise LR decay** (decaimento por camada), multiplicando a taxa por um fator $\\gamma \\in (0, 1)$ a cada bloco que recuamos rumo à entrada.
 
@@ -2943,7 +2943,7 @@ $$\\frac{\\partial \\mathbf{h}_T}{\\partial \\mathbf{h}_k} = \\prod_{t=k+1}^{T} 
 
 A mesma matriz $W_{hh}$ acaba multiplicada $(T - k)$ vezes, sempre acompanhada da derivada do $\\tanh$, que é $\\le 1$. O comportamento de potências repetidas de $W_{hh}$ depende do seu **raio espectral** $\\rho(W_{hh}) = \\max_i |\\lambda_i|$, o maior módulo entre os autovalores da matriz (Pascanu et al., 2012).
 
-Quando $\\rho(W_{hh}) > 1$ no regime linear, surgem direções em que o gradiente cresce de forma exponencial até virar \`NaN\` (**exploding gradients**). Há aqui um detalhe importante de álgebra linear: ter o maior valor singular $\\sigma_{\\max}(W_{hh}) > 1$ é condição necessária, mas não suficiente, para a explosão. A matriz não simétrica $\\begin{bmatrix} 0 & 2 \\\\ 0 & 0 \\end{bmatrix}$, por exemplo, tem $\\sigma_{\\max} = 2 > 1$, mas seu quadrado já é zero e seus autovalores valem $0$. Na prática, contemos explosões com **gradient clipping**: se $\\|\\mathbf{g}\\|_2 > \\theta$, encolhemos o vetor preservando a direção com $\\mathbf{g} \\leftarrow \\frac{\\theta}{\\|\\mathbf{g}\\|_2}\\mathbf{g}$.
+Quando $\\rho(W_{hh}) > 1$ no regime linear, surgem direções em que o gradiente cresce de forma exponencial até virar \`NaN\` (**exploding gradients**). Ter o maior valor singular $\\sigma_{\\max}(W_{hh}) > 1$ é condição necessária, mas não suficiente, para a explosão. A matriz não simétrica $\\begin{bmatrix} 0 & 2 \\\\ 0 & 0 \\end{bmatrix}$, por exemplo, tem $\\sigma_{\\max} = 2 > 1$, mas seu quadrado já é zero e seus autovalores valem $0$. Na prática, contemos explosões com **gradient clipping**: se $\\|\\mathbf{g}\\|_2 > \\theta$, encolhemos o vetor preservando a direção com $\\mathbf{g} \\leftarrow \\frac{\\theta}{\\|\\mathbf{g}\\|_2}\\mathbf{g}$.
 
 No sentido oposto, se $\\sigma_{\\max}(W_{hh}) < 1$ (condição suficiente, pois $|\\tanh'| \\le 1$) ou se o fator efetivo $\\rho$ junto com as derivadas do $\\tanh$ ficar abaixo de $1$, o gradiente vindo de passos distantes despenca exponencialmente para zero (**vanishing gradients**). A rede continua aprendendo relações curtas, mas perde o sinal de longo prazo.`,
             callout: {

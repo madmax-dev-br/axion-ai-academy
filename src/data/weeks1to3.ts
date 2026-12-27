@@ -68,7 +68,7 @@ Na programação comum, você escreve as regras. No aprendizado de máquina, voc
               type: 'tip',
               title: 'Quando não usar aprendizado de máquina',
               content:
-                'Para calcular o imposto de uma nota fiscal, 15 linhas de código comum resolvem e nunca erram. Machine Learning faz sentido quando ninguém consegue escrever as regras na mão, como entender voz com sotaque, pegar fraudes sutis ou traduzir textos.',
+                'Para calcular o imposto de uma nota fiscal, 15 linhas de código comum resolvem com regras fixas. Machine Learning faz sentido quando ninguém consegue escrever as regras na mão, como entender voz com sotaque, pegar fraudes sutis ou traduzir textos.',
             },
           },
           {
@@ -99,7 +99,7 @@ A primeira é um modelo parametrizado $\\hat{y} = f_{\\theta}(x)$. Pense numa me
 
 A segunda é a **função de perda** (loss) $\\mathcal{L}(\\hat{y}, y)$. Ela dá uma nota numérica para a distância entre a previsão $\\hat{y}$ e o alvo $y$. Perda perto de $0$ quer dizer acerto; perda alta quer dizer erro grande. No aprendizado não supervisionado e por reforço, esse placar dá lugar a outros objetivos, como compactar grupos ou acumular recompensas.
 
-A terceira é o **otimizador**, o algoritmo que olha para a perda e decide para qual lado girar cada botão de $\\theta$ para diminuir o erro na rodada seguinte. O curso inteiro existe para dominar essas três peças. Nas próximas aulas da Semana 1, vamos transformar dados comuns ($x$) em vetores e matrizes que essa função consegue calcular.`,
+A terceira é o **otimizador**, o algoritmo que olha para a perda e decide para qual lado girar cada botão de $\\theta$ para diminuir o erro na rodada seguinte.  Nas próximas aulas da Semana 1, vamos transformar dados comuns ($x$) em vetores e matrizes que essa função consegue calcular.`,
             callout: {
               type: 'math',
               title: 'O que liga 1957 aos modelos de hoje',
@@ -306,7 +306,7 @@ Entrada [1, 1] -> z=+0.0 -> pred=1 (alvo=1)`,
           hook: 'Quem escuta Chico Buarque costuma receber sugestões de Caetano Veloso, e um buscador sabe que "cachorro" combina mais com "filhote" do que com "geladeira". Palavras e músicas não trazem números escritos nelas. Para o computador comparar significado, cada item primeiro vira uma lista de coordenadas no espaço.',
           analogyTitle: 'Um mapa de sabores',
           analogyBody:
-            'Coloque comidas num gráfico com dois eixos de 0 a 10: o horizontal mede o quanto o prato é doce, e o vertical mede o quanto é crocante. O brigadeiro fica em $(9, 1)$, a batata chips em $(1, 9)$ e o pé-de-moleque em $(8, 8)$. Comidas parecidas caem próximas nesse mapa. Um vetor de embedding faz o mesmo com 1.536 eixos aprendidos dos dados, guardando nuances de assunto, tom e contexto em coordenadas numéricas.',
+            'Coloque comidas num gráfico com dois eixos de 0 a 10: o horizontal mede o quanto o prato é doce, e o vertical mede o quanto é crocante. O brigadeiro fica em $(9, 1)$, a batata chips em $(1, 9)$ e o pé-de-moleque em $(8, 8)$. Comidas parecidas caem próximas nesse mapa. Um embedding, a lista de números que representa um texto, faz o mesmo com 1.536 eixos aprendidos dos dados, guardando nuances de assunto, tom e contexto em coordenadas numéricas.',
           keyTakeaways: [
             'Um vetor $\\mathbf{v} \\in \\mathbb{R}^d$ (lista de $d$ números reais, vista na Semana 0) guarda dados no código e pode ser lido como uma seta saindo da origem.',
             'O produto escalar ($\\mathbf{u} \\cdot \\mathbf{v}$) mede o alinhamento entre dois vetores e aparece dentro da atenção dos Transformers.',
@@ -361,7 +361,7 @@ Mais à frente, nos Transformers, o mecanismo de Self-Attention decide quais pal
 - Documento A (uma nota curta): menciona "futebol" 2 vezes e "gol" 1 vez $\\to \\mathbf{a} = [2, 1]$.
 - Documento B (um livro): menciona "futebol" 200 vezes e "gol" 100 vezes $\\to \\mathbf{b} = [200, 100]$.
 
-Os dois textos tratam do mesmo assunto na mesma proporção, porque $\\mathbf{b} = 100 \\cdot \\mathbf{a}$ e ambos apontam na mesma direção ($\\theta = 0^\\circ$). Mesmo assim, a distância euclidiana $\\|\\mathbf{a} - \\mathbf{b}\\|_2$ dá cerca de $\\approx 221.4$, um número alto que faria o buscador achar os textos distantes.
+Os dois textos tratam do mesmo assunto na mesma proporção, porque $\\mathbf{b} = 100 \\cdot \\mathbf{a}$ e ambos apontam na mesma direção ($\\theta = 0^\\circ$). Mesmo assim, a distância euclidiana $\\|\\mathbf{a} - \\mathbf{b}\\|_2$ dá $\\approx 221.4$, um número alto que faria o buscador achar os textos distantes.
 
 A **similaridade de cosseno** corrige isso dividindo o produto escalar pelas normas dos dois vetores. O resultado fica sempre no intervalo $[-1, +1]$: vale $+1$ para a mesma direção ($\\theta = 0^\\circ$), vale $0$ quando os vetores são perpendiculares ($\\theta = 90^\\circ$, sem sobreposição linear) e vale $-1$ em direções exatamente opostas ($\\theta = 180^\\circ$).
 
@@ -886,7 +886,7 @@ Bibliotecas como PyTorch e JAX montam um grafo com cada operação executada. No
               type: 'warning',
               title: 'Quando os gradientes somem ou estouram',
               content:
-                'Como o backpropagation multiplica dezenas de derivadas em sequência, se cada camada tiver derivada perto de $0.2$, em 20 camadas o sinal cai para $0.2^{20} \\approx 10^{-14}$ (vanishing gradient, travando as primeiras camadas). Se for $2.0$, sobe para $2^{20} > 1.000.000$ (exploding gradient, gerando `NaN`). Conexões residuais e normalização evitam esses extremos.',
+                'Como o backpropagation multiplica dezenas de derivadas em sequência, se cada camada tiver derivada perto de $0.2$, em 20 camadas o sinal cai para $0.2^{20} \\approx 10^{-14}$ (vanishing gradient, travando as primeiras camadas). Se for $2.0$, sobe para $2^{20} > 1.000.000$ (exploding gradient, gerando `NaN`). Conexões residuais e normalização ajudam a evitar esses extremos.',
             },
           },
         ],
@@ -932,7 +932,7 @@ Bibliotecas como PyTorch e JAX montam um grafo com cada operação executada. No
             title: 'Um passo de forward, regra da cadeia e ajuste de peso',
             steps: [
               'Considere o neurônio linear $\\hat{y} = z = w \\cdot x$ com erro quadrático $L = (\\hat{y} - y)^2$. Use entrada $x = 2$, alvo $y = 10$, peso inicial $w = 3$ e taxa $\\eta = 0.1$.',
-              'No forward pass, calculamos a previsão $\\hat{y} = 3 \\times 2 = 6$ e o erro $L = (6 - 10)^2 = (-4)^2 = 16$, ainda abaixo do alvo $10$.',
+              'No forward pass, calculamos a previsão $\\hat{y} = 3 \\times 2 = 6$, abaixo do alvo $10$, e o erro $L = (6 - 10)^2 = (-4)^2 = 16$.',
               'No backward pass, calculamos cada derivada local: $\\frac{\\partial L}{\\partial \\hat{y}} = 2(\\hat{y} - y) = 2(6 - 10) = -8$; como $\\hat{y} = z$, $\\frac{\\partial \\hat{y}}{\\partial z} = 1$; e $\\frac{\\partial z}{\\partial w} = x = 2$.',
               'Pela regra da cadeia, multiplicamos os três valores: $\\frac{\\partial L}{\\partial w} = (-8) \\cdot (1) \\cdot (2) = -16$. O sinal negativo indica que aumentar $w$ reduz o erro.',
               'Atualizamos o peso: $w_{\\text{novo}} = w - \\eta \\frac{\\partial L}{\\partial w} = 3 - (0.1)(-16) = 3 + 1.6 = 4.6$.',
@@ -1104,7 +1104,7 @@ Em palavras: a chance atualizada da hipótese depois de ver a pista (posteriori)
 
 Três distribuições cobrem boa parte dos modelos do curso. A distribuição de **Bernoulli** $\\text{Bern}(p)$ modela uma moeda com dois resultados, $1$ com chance $p$ e $0$ com chance $1 - p$. Ela descreve toda classificação binária, como separar spam de e-mail comum ou fraude de compra legítima.
 
-A distribuição **Categórica** estende a moeda para $K$ opções mutuamente exclusivas que somam $\\sum_{k=1}^K p_k = 1$. Quando um LLM escolhe o próximo token entre dezenas de milhares de palavras, a camada final aplica a função Softmax para produzir uma distribuição Categórica sobre todo o vocabulário.
+A distribuição **Categórica** estende a moeda para $K$ opções mutuamente exclusivas que somam $\\sum_{k=1}^K p_k = 1$. Quando um LLM escolhe o próximo token entre dezenas de milhares de tokens possíveis, a camada final aplica a função Softmax para produzir uma distribuição Categórica sobre todo o vocabulário.
 
 Já a distribuição **Gaussiana** (ou Normal) $\\mathcal{N}(\\mu, \\sigma^2)$ forma a curva em sino controlada pela média $\\mu$ e pela variância $\\sigma^2$:
 $$p(x) = \\frac{1}{\\sqrt{2\\pi\\sigma^2}} \\exp\\!\\left(-\\frac{(x - \\mu)^2}{2\\sigma^2}\\right)$$
@@ -1174,7 +1174,7 @@ Como otimizadores costumam minimizar uma perda, invertemos o sinal e criamos a *
               symbol: '\\hat{\\theta}_{\\text{MLE}}',
               meaning: 'Estimador de máxima verossimilhança dos parâmetros',
               intuition:
-                'Os valores de $\\theta$ que deixam os dados observados o menos improvável possível.',
+                'Os valores de $\\theta$ que dão a maior probabilidade possível aos dados observados.',
             },
             {
               symbol: '\\arg\\max_{\\theta}',
@@ -1341,14 +1341,14 @@ A **entropia de Shannon** $H(P)$ é a média ponderada dessa surpresa sobre todo
 
 $$H(P) = -\\sum_{i=1}^{K} P(i) \\log_2 P(i)$$
 
-Uma moeda justa $[0.5, 0.5]$ atinge a entropia máxima de $1.0$ bit. Já uma moeda viciada $[0.99, 0.01]$ tem entropia perto de $\\approx 0.08$ bits, porque quase sempre dá o mesmo lado.
+Uma moeda justa $[0.5, 0.5]$ atinge a entropia máxima de $1.0$ bit. Já uma moeda viciada $[0.99, 0.01]$ tem entropia de $\\approx 0.08$ bits, porque quase sempre dá o mesmo lado.
 
 Em modelos de linguagem, avaliamos a **perplexidade** aplicando a exponencial na mesma base usada na cross-entropy média por token ($H_{\\text{CE}}$): $\\text{PPL} = 2^{H_{\\text{CE}}}$ quando $H_{\\text{CE}}$ está em bits ($\\log_2$), ou $\\text{PPL} = e^{H_{\\text{CE}}}$ quando está em nats ($\\ln$). As duas contas dão o mesmo valor. Uma perplexidade de $10$ significa que, na média, o modelo hesita tanto quanto escolher no escuro entre $10$ tokens igualmente prováveis.`,
             callout: {
               type: 'fun',
               title: 'Por que Shannon chamou a medida de entropia',
               content:
-                'Shannon estava em dúvida entre chamar $H(P)$ de informação ou incerteza. O matemático John von Neumann recomendou entropia por dois motivos: a fórmula já existia na termodinâmica e, como pouca gente entendia bem o termo, Shannon levaria vantagem nas discussões.',
+                'Conta-se que Shannon estava em dúvida entre chamar $H(P)$ de informação ou incerteza. O matemático John von Neumann recomendou entropia por dois motivos: a fórmula já existia na termodinâmica e, como pouca gente entendia bem o termo, Shannon levaria vantagem nas discussões.',
             },
           },
           {
@@ -1979,7 +1979,7 @@ O erro mais traiçoeiro nessa etapa é o **Data Leakage** (vazamento de dados), 
               'Nos dois casos o Modelo B ganha com folga ($3.0$ contra $101.0$ na L2 e $3.0$ contra $11.0$ na L1).',
             ],
             conclusion:
-              'A penalidade cobra o preço escondido de pesos exagerados e leva o otimizador a escolher modelos mais simples e estáveis em dados novos.',
+              'A penalidade encarece pesos grandes e leva o otimizador a escolher modelos mais simples e estáveis em dados novos.',
           },
         },
         codeExample: {
@@ -2157,7 +2157,7 @@ Nas paredes íngremes, os gradientes trocam de sinal o tempo todo e se cancelam 
               type: 'fun',
               title: 'A mecânica por trás do Momentum',
               content:
-                'A comparação com uma bola rolando não é figura de linguagem: a fórmula do Momentum é uma discretização da segunda lei de Newton para uma partícula com massa num campo de potencial $L(\\theta)$ sob atrito viscoso regulado por $\\beta$.',
+                'A comparação com uma bola rolando vem da física: a fórmula do Momentum é uma discretização da segunda lei de Newton para uma partícula com massa num campo de potencial $L(\\theta)$ sob atrito viscoso regulado por $\\beta$.',
             },
           },
           {
@@ -2708,20 +2708,20 @@ Brier   = 0.0387`,
         },
         sections: [
           {
-            title: 'K-Means para agrupar em torno de centróides',
+            title: 'K-Means para agrupar em torno de centroides',
             body: `O **agrupamento** (clustering) divide $N$ registros em grupos onde itens do mesmo grupo ficam parecidos entre si e distantes dos demais. O método mais usado é o **K-Means** (algoritmo de Lloyd). Você escolhe o total $K$ de grupos e repete dois passos até os grupos pararem de mudar:
 1. Cada ponto $\\mathbf{x}_i$ entra no grupo $C_k$ cujo centroide $\\boldsymbol{\\mu}_k$ tem a menor distância euclidiana ao quadrado, $\\|\\mathbf{x}_i - \\boldsymbol{\\mu}_k\\|_2^2$.
 2. Cada centroide $\\boldsymbol{\\mu}_k$ vai para a média aritmética dos pontos que ficaram em $C_k$.
 
 Cada rodada mantém ou reduz a **inércia**, que é a soma das distâncias ao quadrado de cada ponto até seu centroide. Três cuidados evitam resultados ruins:
 - Padronize as colunas com Z-score antes de rodar: como o K-Means usa distância euclidiana, uma coluna em reais ($0$ a $50.000$) dominaria uma coluna em anos ($18$ a $80$).
-- Cuide da inicialização: centróides iniciais ruins prendem o algoritmo num mínimo local fraco. A estratégia \`k-means++\` espalha os pontos de partida; no scikit-learn atual, o padrão \`n_init='auto'\` com \`k-means++\` roda só uma tentativa, mas passar \`n_init=10\` faz 10 rodadas e fica com a menor inércia.
+- Cuide da inicialização: centroides iniciais ruins prendem o algoritmo num mínimo local fraco. A estratégia \`k-means++\` espalha os pontos de partida; no scikit-learn atual, o padrão \`n_init='auto'\` com \`k-means++\` roda só uma tentativa, mas passar \`n_init=10\` faz 10 rodadas e fica com a menor inércia.
 - Escolha $K$ combinando o problema de negócio, o método do cotovelo (onde a queda da inércia perde força, já que com $K = N$ ela vira zero) e o coeficiente de silhueta (entre $-1$ e $+1$, comparando a proximidade ao próprio grupo e ao grupo vizinho).`,
             callout: {
               type: 'warning',
               title: 'Formatos de grupo em que o K-Means funciona melhor',
               content:
-                'O K-Means separa os centróides por fronteiras lineares (células de Voronoi), rendendo melhor em grupos parecidos com esferas de tamanhos semelhantes. Para arcos, anéis concêntricos ou bases com muito ruído, use um método por densidade como o DBSCAN.',
+                'O K-Means separa os centroides por fronteiras lineares (células de Voronoi), rendendo melhor em grupos parecidos com esferas de tamanhos semelhantes. Para arcos, anéis concêntricos ou bases com muito ruído, use um método por densidade como o DBSCAN.',
             },
           },
           {
@@ -2763,7 +2763,7 @@ Assim, o DBSCAN encontra quantos grupos existem sozinho, acompanha formatos curv
             title: 'Detectar anomalias sem exemplos rotulados',
             body: `Uma **anomalia** (outlier) é um registro raro bem distante do comportamento habitual, como uma turbina vibrando fora de faixa, um pico estranho de acessos ou uma transferência atípica. Como fraudes e falhas novas podem nunca ter ocorrido antes, métodos não supervisionados ajudam a levantar alertas sem depender de rótulos prévios.
 
-Três abordagens aparecem com frequência na prática. A primeira olha distância e densidade: pontos longe de todos os centróides do K-Means ou marcados como \`-1\` pelo DBSCAN. A segunda mede o erro de reconstrução no PCA: ajustamos um PCA com $r < d$ componentes nos dados normais e reconstruímos cada linha por $\\hat{\\mathbf{x}} = \\bar{\\mathbf{x}} + (\\mathbf{x} - \\bar{\\mathbf{x}}) V_r V_r^\\top$; dados normais seguem as correlações e têm erro $\\|\\mathbf{x} - \\hat{\\mathbf{x}}\\|_2$ baixo, enquanto anomalias quebram esse padrão e geram erro alto.
+Três abordagens aparecem com frequência na prática. A primeira olha distância e densidade: pontos longe de todos os centroides do K-Means ou marcados como \`-1\` pelo DBSCAN. A segunda mede o erro de reconstrução no PCA: ajustamos um PCA com $r < d$ componentes nos dados normais e reconstruímos cada linha por $\\hat{\\mathbf{x}} = \\bar{\\mathbf{x}} + (\\mathbf{x} - \\bar{\\mathbf{x}}) V_r V_r^\\top$; dados normais seguem as correlações e têm erro $\\|\\mathbf{x} - \\hat{\\mathbf{x}}\\|_2$ baixo, enquanto anomalias quebram esse padrão e geram erro alto.
 
 A terceira é o **Isolation Forest**, que cria várias árvores fazendo cortes em colunas e valores aleatórios. Pontos normais ficam no meio de nuvens densas e precisam de muitos cortes até sobrar sozinhos numa folha; anomalias estão isoladas e se separam em poucos cortes, ficando bem perto da raiz.`,
             callout: {
@@ -2797,7 +2797,7 @@ A terceira é o **Isolation Forest**, que cria várias árvores fazendo cortes e
               symbol: 'J',
               meaning: 'Inércia (soma das distâncias quadráticas dentro dos grupos)',
               intuition:
-                'Indica o quanto os pontos ficam apertados em volta de seus centróides.',
+                'Indica o quanto os pontos ficam apertados em volta de seus centroides.',
             },
             {
               symbol: 'X_c',
@@ -2823,9 +2823,9 @@ A terceira é o **Isolation Forest**, que cria várias árvores fazendo cortes e
             steps: [
               'Com $K = 2$, pegue 5 pontos em 2D: $A=(0,0)$, $B=(0,2)$, $C=(3,1)$, $D=(9,0)$ e $E=(9,2)$, começando com $\\boldsymbol{\\mu}_1^{(0)} = (0,0)$ e $\\boldsymbol{\\mu}_2^{(0)} = (3,1)$.',
               'Iteração 1 (atribuição pela distância ao quadrado $d^2$): $A$ fica a $0$ vs $10 \\to C_1$; $B$ a $4$ vs $10 \\to C_1$; $C$ a $10$ vs $0 \\to C_2$; $D$ a $81$ vs $37 \\to C_2$; $E$ a $85$ vs $37 \\to C_2$. Formamos $C_1 = \\{A, B\\}$ e $C_2 = \\{C, D, E\\}$.',
-              'Iteração 1 (novos centróides): $\\boldsymbol{\\mu}_1^{(1)} = \\left(\\frac{0+0}{2}, \\frac{0+2}{2}\\right) = (0, 1)$ e $\\boldsymbol{\\mu}_2^{(1)} = \\left(\\frac{3+9+9}{3}, \\frac{1+0+2}{3}\\right) = (7, 1)$, com inércia $J^{(1)} = 1 + 1 + 16 + 5 + 5 = 28$.',
+              'Iteração 1 (novos centroides): $\\boldsymbol{\\mu}_1^{(1)} = \\left(\\frac{0+0}{2}, \\frac{0+2}{2}\\right) = (0, 1)$ e $\\boldsymbol{\\mu}_2^{(1)} = \\left(\\frac{3+9+9}{3}, \\frac{1+0+2}{3}\\right) = (7, 1)$, com inércia $J^{(1)} = 1 + 1 + 16 + 5 + 5 = 28$.',
               'Iteração 2 (nova atribuição): comparando com $(0,1)$ e $(7,1)$, o ponto $C=(3,1)$ tem $d^2(C, \\boldsymbol{\\mu}_1) = 3^2 + 0^2 = 9$ contra $d^2(C, \\boldsymbol{\\mu}_2) = (-4)^2 + 0^2 = 16$. Assim $C$ passa para $C_1$, ficando $C_1 = \\{A, B, C\\}$ e $C_2 = \\{D, E\\}$.',
-              'Iteração 2 (novos centróides): $\\boldsymbol{\\mu}_1^{(2)} = \\left(\\frac{0+0+3}{3}, \\frac{0+2+1}{3}\\right) = (1, 1)$ e $\\boldsymbol{\\mu}_2^{(2)} = \\left(\\frac{9+9}{2}, \\frac{0+2}{2}\\right) = (9, 1)$.',
+              'Iteração 2 (novos centroides): $\\boldsymbol{\\mu}_1^{(2)} = \\left(\\frac{0+0+3}{3}, \\frac{0+2+1}{3}\\right) = (1, 1)$ e $\\boldsymbol{\\mu}_2^{(2)} = \\left(\\frac{9+9}{2}, \\frac{0+2}{2}\\right) = (9, 1)$.',
               'Inércia e parada: $J^{(2)} = d^2(A,(1,1)) + d^2(B,(1,1)) + d^2(C,(1,1)) + d^2(D,(9,1)) + d^2(E,(9,1)) = 2 + 2 + 4 + 1 + 1 = 10$. Numa terceira checagem nenhum ponto muda ($C$ está a $d^2=4$ de $(1,1)$ contra $36$ de $(9,1)$), então o algoritmo convergiu.',
             ],
             conclusion:
@@ -2904,7 +2904,7 @@ IsolationForest -> anomalias totais=3 | rótulos das 2 anomalias=[-1, -1]`,
           {
             myth: 'Uma única execução do K-Means sempre encontra o agrupamento de menor inércia possível.',
             reality:
-              'A inércia do K-Means não é convexa e depende dos centróides iniciais. No scikit-learn atual, o padrão do `KMeans` com `k-means++` (`n_init=\'auto\'`) roda só uma tentativa; passar `n_init=10` faz 10 rodadas e fica com a menor inércia, evitando mínimos locais fracos.',
+              'A inércia do K-Means não é convexa e depende dos centroides iniciais. No scikit-learn atual, o padrão do `KMeans` com `k-means++` (`n_init=\'auto\'`) roda só uma tentativa; passar `n_init=10` faz 10 rodadas e fica com a menor inércia, o que ajuda a escapar de mínimos locais ruins.',
           },
         ],
         miniQuiz: [
@@ -2919,13 +2919,13 @@ IsolationForest -> anomalias totais=3 | rótulos das 2 anomalias=[-1, -1]`,
             ],
             correctIndex: 1,
             explanation:
-              'Uma coluna na casa dos milhares (como renda) gera distâncias ao quadrado e variância muito maiores que uma coluna em dezenas (como idade), dominando tanto os centróides quanto o primeiro componente do PCA.',
+              'Uma coluna na casa dos milhares (como renda) gera distâncias ao quadrado e variância muito maiores que uma coluna em dezenas (como idade), dominando tanto os centroides quanto o primeiro componente do PCA.',
           },
           {
             question:
               'Como o Isolation Forest identifica uma anomalia sem precisar de rótulos?',
             options: [
-              'Mede a distância de cada linha aos centróides do K-Means e marca os $5\\%$ que demoram mais.',
+              'Mede a distância de cada linha aos centroides do K-Means e marca os $5\\%$ que demoram mais.',
               'Ajusta uma regressão logística na tabela e escolhe linhas com probabilidade perto de $0{,}5$.',
               'Conta os falsos negativos de cada exemplo na matriz de confusão de uma floresta de decisão.',
               'Faz cortes aleatórios em árvores: pontos isolados se separam em poucos cortes; densos exigem muitos.',
@@ -2951,10 +2951,10 @@ IsolationForest -> anomalias totais=3 | rótulos das 2 anomalias=[-1, -1]`,
         exercises: [
           {
             prompt:
-              'Faça 1 iteração do K-Means ($K = 2$) no papel com os 4 pontos $P_1=(0,0)$, $P_2=(2,0)$, $P_3=(6,4)$ e $P_4=(8,4)$, partindo de $\\boldsymbol{\\mu}_1^{(0)} = (0, 2)$ e $\\boldsymbol{\\mu}_2^{(0)} = (6, 2)$. Diga quais grupos se formam, quais são os novos centróides $\\boldsymbol{\\mu}_1^{(1)}, \\boldsymbol{\\mu}_2^{(1)}$ e qual é a inércia final $J$.',
+              'Faça 1 iteração do K-Means ($K = 2$) no papel com os 4 pontos $P_1=(0,0)$, $P_2=(2,0)$, $P_3=(6,4)$ e $P_4=(8,4)$, partindo de $\\boldsymbol{\\mu}_1^{(0)} = (0, 2)$ e $\\boldsymbol{\\mu}_2^{(0)} = (6, 2)$. Diga quais grupos se formam, quais são os novos centroides $\\boldsymbol{\\mu}_1^{(1)}, \\boldsymbol{\\mu}_2^{(1)}$ e qual é a inércia final $J$.',
             hint: 'Calcule as distâncias ao quadrado $d^2 = (x_1 - \\mu_x)^2 + (x_2 - \\mu_y)^2$ até cada centroide inicial, tire a média de cada grupo e some as novas distâncias ao quadrado.',
             solution:
-              '1. Atribuição inicial ($d^2$ até $\\boldsymbol{\\mu}_1^{(0)}=(0,2)$ e $\\boldsymbol{\\mu}_2^{(0)}=(6,2)$):\n   - $P_1=(0,0)$: $0^2+(-2)^2=4$ vs $(-6)^2+(-2)^2=40 \\implies C_1$.\n   - $P_2=(2,0)$: $2^2+(-2)^2=8$ vs $(-4)^2+(-2)^2=20 \\implies C_1$.\n   - $P_3=(6,4)$: $6^2+2^2=40$ vs $0^2+2^2=4 \\implies C_2$.\n   - $P_4=(8,4)$: $8^2+2^2=68$ vs $2^2+2^2=8 \\implies C_2$.\n   Grupos: $C_1 = \\{P_1, P_2\\}$ e $C_2 = \\{P_3, P_4\\}$.\n2. Atualização dos centróides:\n   - $\\boldsymbol{\\mu}_1^{(1)} = ((0+2)/2, (0+0)/2) = (1, 0)$.\n   - $\\boldsymbol{\\mu}_2^{(1)} = ((6+8)/2, (4+4)/2) = (7, 4)$.\n3. Inércia $J$ depois de atualizar: cada ponto fica a distância $1$ na horizontal e $0$ na vertical do seu centroide ($d^2 = 1$). Assim, $J = 1 + 1 + 1 + 1 = 4$. Numa nova checagem nenhum ponto troca de grupo, então o algoritmo já parou.',
+              '1. Atribuição inicial ($d^2$ até $\\boldsymbol{\\mu}_1^{(0)}=(0,2)$ e $\\boldsymbol{\\mu}_2^{(0)}=(6,2)$):\n   - $P_1=(0,0)$: $0^2+(-2)^2=4$ vs $(-6)^2+(-2)^2=40 \\implies C_1$.\n   - $P_2=(2,0)$: $2^2+(-2)^2=8$ vs $(-4)^2+(-2)^2=20 \\implies C_1$.\n   - $P_3=(6,4)$: $6^2+2^2=40$ vs $0^2+2^2=4 \\implies C_2$.\n   - $P_4=(8,4)$: $8^2+2^2=68$ vs $2^2+2^2=8 \\implies C_2$.\n   Grupos: $C_1 = \\{P_1, P_2\\}$ e $C_2 = \\{P_3, P_4\\}$.\n2. Atualização dos centroides:\n   - $\\boldsymbol{\\mu}_1^{(1)} = ((0+2)/2, (0+0)/2) = (1, 0)$.\n   - $\\boldsymbol{\\mu}_2^{(1)} = ((6+8)/2, (4+4)/2) = (7, 4)$.\n3. Inércia $J$ depois de atualizar: cada ponto fica a distância $1$ na horizontal e $0$ na vertical do seu centroide ($d^2 = 1$). Assim, $J = 1 + 1 + 1 + 1 = 4$. Numa nova checagem nenhum ponto troca de grupo, então o algoritmo já parou.',
           },
           {
             prompt:
