@@ -264,17 +264,31 @@ export const TransformerXRayPlayground: React.FC = () => {
                     <td className="font-mono font-semibold text-primary pr-2 py-1">{tok}</td>
                     {attnMatrix[i].map((w, j) => {
                       const masked = causalMask && j > i;
+                      const clampedW = Math.max(0, Math.min(1, w));
+                      const isHighWeight = clampedW >= 0.55;
+                      const bgAlpha = isHighWeight
+                        ? 0.82 + ((clampedW - 0.55) / 0.45) * 0.18
+                        : 0.06 + (clampedW / 0.55) * 0.54;
+                      const textClass = masked
+                        ? 'text-muted'
+                        : isHighWeight
+                        ? 'text-white font-bold'
+                        : clampedW > 0.28
+                        ? 'text-primary font-semibold'
+                        : 'text-primary';
                       return (
                         <td
                           key={j}
-                          style={{
-                            backgroundColor: masked
-                              ? 'rgba(15, 23, 42, 0.5)'
-                              : `rgba(99, 102, 241, ${Math.max(0.08, w * 0.95)})`,
-                          }}
-                          className="rounded-md p-2 text-center font-mono transition"
+                          style={
+                            masked
+                              ? undefined
+                              : { backgroundColor: `rgba(67, 56, 202, ${bgAlpha.toFixed(3)})` }
+                          }
+                          className={`rounded-md p-2 text-center font-mono transition ${
+                            masked ? 'bg-elevated' : ''
+                          }`}
                         >
-                          <span className={masked ? 'text-slate-600' : w > 0.28 ? 'text-white font-bold' : 'text-slate-200'}>
+                          <span className={textClass}>
                             {masked ? '−∞' : `${(w * 100).toFixed(0)}%`}
                           </span>
                         </td>
