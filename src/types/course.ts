@@ -254,6 +254,22 @@ export interface ExamQuestion {
   explanation: string;
 }
 
+export interface GlossaryEntry {
+  id: string;
+  term: string;
+  category: string;
+  weekId: number;
+  definition: string; // supports $math$ and inline markdown
+}
+
+export interface FlashcardSm2Entry {
+  repetitions: number;
+  interval: number;
+  easeFactor: number;
+  nextReview: number;
+  lastXpDate?: string; // YYYY-MM-DD local date of last XP award
+}
+
 export interface UserProgress {
   completedLessons: string[];
   passedQuizzes: Record<string, number>; // lessonId -> score
@@ -261,18 +277,14 @@ export interface UserProgress {
   completedVmObjectives: Record<string, string[]>; // vmId -> objectiveIds[]
   validatedClusterVms: string[];
   visitedPlaygrounds: PlaygroundId[];
-  flashcardSm2: Record<
-    string,
-    {
-      repetitions: number;
-      interval: number;
-      easeFactor: number;
-      nextReview: number;
-    }
-  >;
+  flashcardSm2: Record<string, FlashcardSm2Entry>;
   examBestScore: number | null;
   examPassed: boolean;
   capstoneScores?: Record<string, number>; // criterionId -> pontos
+  certificateIssuedAt?: string; // ISO timestamp da primeira emissão válida
+  lastWeekId?: number;
+  lastLessonId?: string;
+  labCodeDrafts?: Record<string, string>; // labId -> código salvo no navegador
   learnerName: string;
   xp: number;
 }

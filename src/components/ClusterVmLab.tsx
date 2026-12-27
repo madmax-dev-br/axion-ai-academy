@@ -9,6 +9,7 @@ import {
   HelpCircle,
   ChevronRight,
   Award,
+  Info,
 } from 'lucide-react';
 import type { ClusterVm } from '../types/course';
 import {
@@ -22,7 +23,13 @@ interface ClusterVmLabProps {
   initialVmId?: string;
   completedObjectives: Record<string, string[]>;
   validatedVms: string[];
-  onObjectiveResolved: (vmId: string, objectiveId: string, totalObjectives: number, xp: number) => void;
+  onSelectVm?: (vmId: string) => void;
+  onObjectiveResolved: (
+    vmId: string,
+    objectiveId: string,
+    totalObjectives: number,
+    xp: number
+  ) => void;
 }
 
 interface TermLine {
@@ -36,10 +43,11 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
   initialVmId,
   completedObjectives,
   validatedVms,
+  onSelectVm,
   onObjectiveResolved,
 }) => {
-  const [selectedId, setSelectedId] = useState<string>(initialVmId || vms[0]?.id || 'vm-math-01');
-  const currentVm = vms.find((v) => v.id === selectedId) || vms[0];
+  const [selectedId, setSelectedId] = useState<string>(initialVmId ?? vms[0]?.id ?? '');
+  const currentVm = vms.find((v) => v.id === selectedId) ?? vms[0];
 
   const [statesByVm, setStatesByVm] = useState<Record<string, ClusterVmRuntimeState>>(() => {
     const init: Record<string, ClusterVmRuntimeState> = {};
@@ -60,14 +68,19 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
   useEffect(() => {
     if (initialVmId && vms.some((v) => v.id === initialVmId)) {
       setSelectedId(initialVmId);
+    } else if (!selectedId && vms[0]) {
+      setSelectedId(vms[0].id);
     }
-  }, [initialVmId, vms]);
+  }, [initialVmId, vms, selectedId]);
 
-  const vmState = statesByVm[currentVm?.id] || (currentVm ? createInitialVmState(currentVm) : null);
-  const lines = historyByVm[currentVm?.id] || [
+  const vmState =
+    (currentVm ? statesByVm[currentVm.id] : null) ||
+    (currentVm ? createInitialVmState(currentVm) : null);
+
+  const lines = (currentVm ? historyByVm[currentVm.id] : undefined) || [
     {
-      kind: 'sys',
-      text: `Conectado via SSH a ml-engineer@${currentVm?.hostname} (${currentVm?.ip}) — ${currentVm?.gpuSummary}\nDigite 'help' para ver comandos ou clique em um comando sugerido abaixo.`,
+      kind: 'sys' as const,
+      text: `Simulador guiado (saídas pré-gravadas) · Cenário ${currentVm?.hostname} (${currentVm?.gpuSummary})\nDigite 'help' para listar os comandos simulados ou clique em um comando sugerido ao lado.`,
     },
   ];
 
@@ -79,6 +92,11 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
 
   const doneObjIds = completedObjectives[currentVm.id] || [];
   const isVmValidated = validatedVms.includes(currentVm.id);
+
+  const handleSelectVm = (id: string) => {
+    setSelectedId(id);
+    onSelectVm?.(id);
+  };
 
   const runCommand = (raw: string) => {
     const trimmed = raw.trim();
@@ -119,7 +137,7 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
       [currentVm.id]: [
         {
           kind: 'sys',
-          text: `Snapshot da VM ${currentVm.hostname} restaurado para o estado inicial.`,
+          text: `Cenário simulado ${currentVm.hostname} restaurado para o estado inicial.`,
         },
       ],
     }));
@@ -150,7 +168,15 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* VM Selector Cards */}
+      {/* Transparency Banner (A9) */}
+      <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 px-4 py-3 text-xs text-amber-100 flex items-start gap-2.5">
+        <Info className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
+        <p className="leading-relaxed">
+          <strong>Simulador guiado de cluster (saídas pré-gravadas):</strong> este terminal simula um sistema de arquivos e saídas de <code className="font-mono text-amber-300">nvidia-smi</code>, logs e patches para treinar diagnóstico de incidentes. Ele não executa uma VM Linux real; para execução real, use os <strong>Labs Python (Pyodide)</strong> ou o <strong>Container Docker local</strong>.
+        </p>
+      </div>
+
+      {/* Scenario Selector Cards */}
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {vms.map((vm) => {
           const active = vm.id === currentVm.id;
@@ -158,8 +184,10 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
           const validated = validatedVms.includes(vm.id);
           return (
             <button
+              type="button"
               key={vm.id}
-              onClick={() => setSelectedId(vm.id)}
+              aria-pressed={active}
+              onClick={() => handleSelectVm(vm.id)}
               className={`text-left rounded-2xl p-3.5 border transition ${
                 active
                   ? 'bg-indigo-600/15 border-indigo-500 ring-1 ring-indigo-500/40'
@@ -170,7 +198,9 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 font-mono text-xs font-bold text-primary">
-                  <Server className={`h-4 w-4 ${validated ? 'text-emerald-400' : 'text-cyan-400'}`} />
+                  <Server
+                    className={`h-4 w-4 ${validated ? 'text-emerald-400' : 'text-cyan-400'}`}
+                  />
                   {vm.hostname}
                 </div>
                 <span className="text-[10px] font-mono text-muted">{vm.weekRange}</span>
@@ -180,7 +210,11 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
                 <span className="text-muted flex items-center gap-1">
                   <Cpu className="h-3 w-3" /> {vm.gpuSummary}
                 </span>
-                <span className={validated ? 'text-emerald-400 font-bold' : 'text-indigo-400 font-mono'}>
+                <span
+                  className={
+                    validated ? 'text-emerald-400 font-bold' : 'text-indigo-400 font-mono'
+                  }
+                >
                   {doneCount}/{vm.objectives.length}
                 </span>
               </div>
@@ -189,18 +223,20 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
         })}
       </div>
 
-      {/* Mission & Interactive Linux Terminal */}
+      {/* Mission & Simulated Linux Terminal */}
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Mission Objectives */}
         <div className="lg:col-span-4 space-y-4 rounded-2xl bg-surface p-5 border border-subtle">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="text-[11px] font-mono text-cyan-400">{currentVm.ip} · {currentVm.os}</div>
+              <div className="text-[11px] font-mono text-cyan-400">
+                Cenário simulado · {currentVm.os}
+              </div>
               <h3 className="text-base font-bold text-primary mt-0.5">{currentVm.role}</h3>
             </div>
             {isVmValidated && (
               <span className="flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-1 text-[10px] font-bold text-emerald-400">
-                <Award className="h-3 w-3" /> Concluída
+                <Award className="h-3 w-3" /> Concluído
               </span>
             )}
           </div>
@@ -210,9 +246,11 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-                Missões de Validação (+{currentVm.xp} XP)
+                Etapas do Diagnóstico (+{currentVm.xp} XP)
               </span>
               <button
+                type="button"
+                aria-expanded={showHints}
                 onClick={() => setShowHints((h) => !h)}
                 className="flex items-center gap-1 text-[11px] font-semibold text-amber-400 hover:text-amber-300"
               >
@@ -256,11 +294,12 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
 
           <div className="pt-2 border-t border-subtle">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-2">
-              Comandos Rápidos (clique para rodar)
+              Comandos Sugeridos (clique para rodar)
             </div>
             <div className="flex flex-wrap gap-1.5">
               {currentVm.suggestedCommands.map((cmd, idx) => (
                 <button
+                  type="button"
                   key={idx}
                   onClick={() => runCommand(cmd)}
                   className="rounded-lg bg-elevated hover:bg-subtle px-2.5 py-1 font-mono text-[11px] text-cyan-400 border border-subtle transition text-left"
@@ -272,7 +311,7 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
           </div>
         </div>
 
-        {/* Stateful Terminal */}
+        {/* Stateful Simulated Terminal */}
         <div className="lg:col-span-8 flex flex-col rounded-2xl bg-[#070a11] border border-subtle overflow-hidden">
           <div className="flex items-center justify-between bg-[#101624] px-4 py-2.5 border-b border-slate-800">
             <div className="flex items-center gap-2 text-xs font-mono text-slate-300">
@@ -282,17 +321,21 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/80" />
               </div>
               <Terminal className="h-3.5 w-3.5 text-emerald-400" />
-              <span>ssh ml-engineer@{currentVm.hostname}</span>
+              <span>simulador://{currentVm.hostname} (pré-gravado)</span>
             </div>
             <button
+              type="button"
               onClick={handleResetVm}
               className="flex items-center gap-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 px-2.5 py-1 text-[11px] font-mono text-slate-300"
             >
-              <RotateCcw className="h-3 w-3" /> Reset Snapshot
+              <RotateCcw className="h-3 w-3" /> Resetar cenário
             </button>
           </div>
 
-          <div className="flex-1 h-[430px] overflow-y-auto p-4 space-y-2.5 font-mono text-[12.5px] leading-relaxed">
+          <div
+            className="flex-1 h-[430px] overflow-y-auto p-4 space-y-2.5 font-mono text-[12.5px] leading-relaxed"
+            aria-live="polite"
+          >
             {lines.map((line, idx) => (
               <div key={idx}>
                 {line.kind === 'sys' && (
@@ -323,10 +366,12 @@ export const ClusterVmLab: React.FC<ClusterVmLabProps> = ({
               value={cmdInput}
               onChange={(e) => setCmdInput(e.target.value)}
               onKeyDown={handleKeyDown}
+              aria-label="Comando no simulador guiado de cluster"
               placeholder="Digite um comando (ex: ls, nvidia-smi, cat ..., patches, pytest)"
               className="flex-1 bg-transparent text-white placeholder-slate-500 focus:outline-none"
             />
             <button
+              type="button"
               onClick={() => runCommand(cmdInput)}
               className="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1 text-xs font-sans font-semibold text-white"
             >

@@ -20,6 +20,10 @@ interface PythonVmLabProps {
   labs: PythonLab[];
   initialLabId?: string;
   passedLabs: string[];
+  savedCodeDrafts?: Record<string, string>;
+  onSelectLab?: (labId: string) => void;
+  onSaveCodeDraft: (labId: string, code: string) => void;
+  onClearCodeDraft: (labId: string) => void;
   onLabPassed: (labId: string, xp: number) => void;
 }
 
@@ -27,12 +31,15 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
   labs,
   initialLabId,
   passedLabs,
+  savedCodeDrafts,
+  onSelectLab,
+  onSaveCodeDraft,
+  onClearCodeDraft,
   onLabPassed,
 }) => {
-  const [selectedId, setSelectedId] = useState<string>(initialLabId || labs[0]?.id || 'lab-w1');
-  const currentLab = labs.find((l) => l.id === selectedId) || labs[0];
+  const [selectedId, setSelectedId] = useState<string>(initialLabId ?? labs[0]?.id ?? '');
+  const currentLab = labs.find((l) => l.id === selectedId) ?? labs[0];
 
-  const [codeMap, setCodeMap] = useState<Record<string, string>>({});
   const [hintLevel, setHintLevel] = useState<number>(0);
   const [result, setResult] = useState<RunResult | null>(null);
   const [execError, setExecError] = useState<string | null>(null);
@@ -42,8 +49,10 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
   useEffect(() => {
     if (initialLabId && labs.some((l) => l.id === initialLabId)) {
       setSelectedId(initialLabId);
+    } else if (!selectedId && labs[0]) {
+      setSelectedId(labs[0].id);
     }
-  }, [initialLabId, labs]);
+  }, [initialLabId, labs, selectedId]);
 
   useEffect(() => {
     setHintLevel(0);
@@ -51,11 +60,22 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
     setExecError(null);
   }, [selectedId]);
 
-  if (!currentLab) return null;
+  if (!currentLab) {
+    return (
+      <div className="rounded-2xl bg-surface p-8 text-center text-sm text-secondary border border-subtle">
+        Nenhum laboratório Python disponível.
+      </div>
+    );
+  }
 
-  const code = codeMap[currentLab.id] ?? currentLab.starterCode;
+  const code = savedCodeDrafts?.[currentLab.id] ?? currentLab.starterCode;
   const setCode = (val: string) => {
-    setCodeMap((prev) => ({ ...prev, [currentLab.id]: val }));
+    onSaveCodeDraft(currentLab.id, val);
+  };
+
+  const handleSelectLab = (id: string) => {
+    setSelectedId(id);
+    onSelectLab?.(id);
   };
 
   const handleRun = async () => {
@@ -97,6 +117,7 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
 
   const isBusy = vm.status === 'booting' || vm.status === 'running';
   const isPassed = passedLabs.includes(currentLab.id);
+  const hasDraft = savedCodeDrafts?.[currentLab.id] !== undefined && savedCodeDrafts[currentLab.id] !== currentLab.starterCode;
 
   return (
     <div className="space-y-5">
@@ -104,7 +125,7 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface p-4 border border-subtle">
         <div className="flex items-center gap-3">
           <div
-            className={`flex h-10 w-10 items-center justify-center rounded-xl border ${
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
               vm.status === 'ready'
                 ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
                 : vm.status === 'error'
@@ -115,8 +136,10 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
             <Cpu className={`h-5 w-5 ${isBusy ? 'animate-spin' : ''}`} />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-primary">VM Python 3.12 + NumPy (WebAssembly Real)</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-bold text-primary">
+                Python 3.12 Real no Navegador (Pyodide WebAssembly)
+              </span>
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                   vm.status === 'ready'
@@ -145,18 +168,20 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
         <div className="flex items-center gap-2">
           {vm.status === 'idle' && (
             <button
+              type="button"
               onClick={() => vm.boot().catch(() => {})}
               className="rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 text-xs font-semibold transition"
             >
-              Pré-carregar VM
+              Pré-carregar Python
             </button>
           )}
           <button
+            type="button"
             onClick={vm.restartVm}
             className="flex items-center gap-1.5 rounded-xl bg-elevated hover:bg-subtle px-3 py-2 text-xs font-semibold text-secondary border border-subtle transition"
-            title="Reiniciar máquina virtual Python"
+            title="Reiniciar ambiente Python"
           >
-            <RefreshCw className="h-3.5 w-3.5" /> Reiniciar VM
+            <RefreshCw className="h-3.5 w-3.5" /> Reiniciar
           </button>
         </div>
       </div>
@@ -168,8 +193,10 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
           const active = lab.id === currentLab.id;
           return (
             <button
+              type="button"
               key={lab.id}
-              onClick={() => setSelectedId(lab.id)}
+              aria-pressed={active}
+              onClick={() => handleSelectLab(lab.id)}
               className={`shrink-0 flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold border transition ${
                 active
                   ? 'bg-indigo-600 text-white border-indigo-500 shadow-lg shadow-indigo-600/20'
@@ -198,8 +225,12 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
                 <span>·</span>
                 <span className="text-amber-400">+{currentLab.xp} XP</span>
               </div>
-              <h3 className="mt-1 text-lg font-bold text-primary">{currentLab.title}</h3>
-              <p className="text-xs text-secondary mt-0.5">{currentLab.subtitle}</p>
+              <h3 className="mt-1 text-lg font-bold text-primary">
+                <InlineMathText text={currentLab.title} />
+              </h3>
+              <p className="text-xs text-secondary mt-0.5">
+                <InlineMathText text={currentLab.subtitle} />
+              </p>
             </div>
             {isPassed && (
               <span className="shrink-0 flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-1 text-[11px] font-bold text-emerald-400">
@@ -220,7 +251,9 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
           </div>
 
           <div className="space-y-2">
-            <div className="text-xs font-semibold uppercase tracking-wider text-muted">Requisitos do Lab</div>
+            <div className="text-xs font-semibold uppercase tracking-wider text-muted">
+              Requisitos do Lab
+            </div>
             <ul className="space-y-1.5 text-xs text-secondary">
               {currentLab.requirements.map((req, idx) => (
                 <li key={idx} className="flex items-start gap-2">
@@ -233,20 +266,22 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
 
           {/* Progressive Hints */}
           <div className="space-y-2 pt-2 border-t border-subtle">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <button
+                type="button"
                 onClick={() => setHintLevel((h) => Math.min(currentLab.hints.length, h + 1))}
                 disabled={hintLevel >= currentLab.hints.length}
                 className="flex items-center gap-1.5 text-xs font-semibold text-amber-400 hover:text-amber-300 disabled:opacity-40"
               >
                 <Lightbulb className="h-3.5 w-3.5" />
                 {hintLevel === 0
-                  ? 'Pedir Dica (1/' + currentLab.hints.length + ')'
+                  ? `Pedir Dica (1/${currentLab.hints.length})`
                   : hintLevel < currentLab.hints.length
                   ? `Próxima Dica (${hintLevel + 1}/${currentLab.hints.length})`
                   : 'Todas as dicas reveladas'}
               </button>
               <button
+                type="button"
                 onClick={() => setCode(currentLab.solutionCode)}
                 className="flex items-center gap-1 text-xs font-semibold text-indigo-400 hover:text-indigo-300"
               >
@@ -275,17 +310,24 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
               <div className="flex items-center gap-2 text-xs font-mono text-secondary">
                 <Code2 className="h-4 w-4 text-cyan-400" />
                 <span>{currentLab.id}.py</span>
-                <span className="text-muted">· Python 3.12 + NumPy</span>
+                <span className="text-muted">· salvo automaticamente</span>
+                {hasDraft && (
+                  <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 text-[10px] text-indigo-300">
+                    rascunho
+                  </span>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => setCode(currentLab.starterCode)}
+                  type="button"
+                  onClick={() => onClearCodeDraft(currentLab.id)}
                   className="flex items-center gap-1 rounded-lg bg-surface hover:bg-subtle px-2.5 py-1.5 text-xs text-secondary border border-subtle"
                   title="Restaurar código inicial"
                 >
                   <RotateCcw className="h-3.5 w-3.5" /> Resetar
                 </button>
                 <button
+                  type="button"
                   onClick={handleRun}
                   disabled={isBusy}
                   className="flex items-center gap-1.5 rounded-lg bg-elevated hover:bg-subtle px-3 py-1.5 text-xs font-semibold text-primary border border-strong disabled:opacity-50"
@@ -293,6 +335,7 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
                   <Play className="h-3.5 w-3.5 text-cyan-400" /> Executar
                 </button>
                 <button
+                  type="button"
                   onClick={handleValidate}
                   disabled={isBusy}
                   className="flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow disabled:opacity-50"
@@ -305,6 +348,7 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
               value={code}
               onChange={(e) => setCode(e.target.value)}
               onKeyDown={handleKeyDown}
+              aria-label={`Editor de código do laboratório ${currentLab.id}`}
               spellCheck={false}
               rows={17}
               className="w-full bg-[#0a0e17] text-slate-100 font-mono text-[13px] leading-relaxed p-4 focus:outline-none resize-y"
@@ -312,10 +356,13 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
           </div>
 
           {/* Output + Automated Test Results */}
-          <div className="rounded-2xl bg-[#0a0e17] border border-subtle p-4 space-y-3 font-mono text-xs">
+          <div
+            className="rounded-2xl bg-[#0a0e17] border border-subtle p-4 space-y-3 font-mono text-xs"
+            aria-live="polite"
+          >
             <div className="flex items-center justify-between text-slate-400 border-b border-slate-800 pb-2">
               <span className="flex items-center gap-1.5 font-semibold text-slate-200">
-                <Terminal className="h-3.5 w-3.5 text-emerald-400" /> Saída da VM Python
+                <Terminal className="h-3.5 w-3.5 text-emerald-400" /> Saída Python (Pyodide)
               </span>
               {result && <span className="text-[11px] text-slate-400">{result.durationMs} ms</span>}
             </div>
@@ -329,7 +376,7 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
             {!result && !execError && (
               <div className="text-slate-500 py-3">
                 Clique em <span className="text-cyan-400">Executar</span> para rodar seu script ou em{' '}
-                <span className="text-emerald-400">Validar Lab</span> para executar a suíte de asserções matemáticas reais na VM.
+                <span className="text-emerald-400">Validar Lab</span> para executar a suíte real de testes em Python (suporta NumPy, pandas, scikit-learn e matplotlib).
               </div>
             )}
 
@@ -347,9 +394,10 @@ export const PythonVmLab: React.FC<PythonVmLabProps> = ({
 
             {result?.tests && result.tests.length > 0 && (
               <div className="space-y-2 pt-2 border-t border-slate-800">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-sans font-bold text-sm text-slate-100">
-                    Relatório de Validação ({result.tests.filter((t) => t.passed).length}/{result.tests.length} testes)
+                    Relatório de Validação ({result.tests.filter((t) => t.passed).length}/
+                    {result.tests.length} testes)
                   </span>
                   {result.allPassed && (
                     <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400 font-sans">

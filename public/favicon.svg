@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="axion-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4f46e5" />
+      <stop offset="52%" stop-color="#7c3aed" />
+      <stop offset="100%" stop-color="#06b6d4" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#axion-bg)" />
+  <path
+    d="M32 14L17 48H24.2L27.4 40.4H36.6L39.8 48H47L32 14ZM29.7 34.6L32 28.8L34.3 34.6H29.7Z"
+    fill="#ffffff"
+  />
+  <circle cx="32" cy="14" r="3.2" fill="#a5f3fc" />
+  <circle cx="17" cy="48" r="2.6" fill="#c7d2fe" />
+  <circle cx="47" cy="48" r="2.6" fill="#a5f3fc" />
+</svg>

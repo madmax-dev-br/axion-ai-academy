@@ -1,29 +1,38 @@
-# AXION IA — Curso Completo de Inteligência Artificial (Do Zero à Fronteira)
+# AXION IA — Curso Completo de Inteligência Artificial (Do Zero à Produção)
 
-🔗 **Site publicado (GitHub Pages):** https://madmax-dev-br.github.io/axion-ai-academy/
+**Site publicado (GitHub Pages):** https://madmax-dev-br.github.io/axion-ai-academy/
 
-Plataforma educacional interativa e densa de **12 semanas (36 aulas)** cobrindo Inteligência Artificial desde aritmética, vetores e cálculo do zero absoluto até **Transformers, RoPE, MoE, KV Cache, Quantização, RLHF/DPO/GRPO, Difusão/Flow Matching, Áudio IA (DSP/FFT/Mel/Whisper/Codecs Neurais/TTS), Multimodalidade Nativa e Agentes com RAG & MCP**.
+Plataforma educacional aberta e interativa em português com **15 semanas (0 a 14)** e **57 aulas**, desenhada para quem começa sabendo apenas aritmética e quer chegar à engenharia de sistemas modernos de Inteligência Artificial: nivelamento em Python/NumPy e notação matemática, álgebra linear, cálculo, probabilidade, Machine Learning tabular com pandas e scikit-learn, Deep Learning e PyTorch, visão computacional, NLP, Transformers, inferência e quantização, aprendizado por reforço e alinhamento (RLHF/DPO/GRPO), difusão e flow matching, áudio IA, multimodalidade, RAG, agentes/MCP, MLOps, IA responsável e projeto capstone.
 
 ## O que está incluído
 
-- **12 Semanas · 36 Aulas Profundas e Didáticas**:
-  - Explicação intuitiva sem jargões para iniciantes absolutos
-  - Matemática rigorosa renderizada em **KaTeX** com **Decodificador de Símbolos** e **Exemplos Numéricos Feitos na Mão**
-  - Código real em Python/NumPy, armadilhas comuns (mitos vs realidade) e mini-quizzes interativos
-- **Máquinas Virtuais Funcionando para Validar**:
-  - **VM Python 3.12 + NumPy (Pyodide WebAssembly)** rodando diretamente no navegador com **12 laboratórios práticos** (1 por semana) e suíte automatizada de testes unitários matemáticos
-  - **Cluster Linux/GPU Interativo (6 VMs)**: terminais stateful com filesystem, `nvidia-smi`, `grep`, pipes (`|`), `patches`, `python3` e `pytest` para depurar incidentes reais (Data Leakage, NaN/Exploding Gradients em H100, OOM de KV Cache no vLLM, CFG/Flow Matching, Sample-Rate/Mel no Whisper e Reward Hacking GRPO/Agentes)
-  - **Laboratório Docker Local (`docker-lab/`)**: container Linux Debian real com Python 3.12 + NumPy + SciPy + Pytest para validação local offline
-- **6 Playgrounds Visuais Interativos em Tempo Real**:
-  1. Transformação Linear 2D & Corrida de Otimizadores (SGD vs Momentum vs Adam)
+- **15 Semanas (0 a 14) · 57 Aulas Estruturadas**:
+  - Intuição inicial sem jargões e definições no primeiro uso
+  - Matemática renderizada em **KaTeX** com decodificador de símbolos e exemplos numéricos resolvidos passo a passo
+  - Código Python editável e executável direto na página da aula via **Pyodide WebAssembly** (com comparação lado a lado com a saída esperada; exemplos que dependem de PyTorch ou ambiente externo são sinalizados para execução no Google Colab ou local)
+  - Armadilhas comuns (mito vs. realidade), exercícios com dica e solução completa, referências primárias e mini-quizzes com alternativas embaralhadas a cada tentativa
+- **Prática & Ambientes de Execução**:
+  - **15 Laboratórios Python Reais (Pyodide WebAssembly)** rodando diretamente no navegador com carregamento automático de pacotes (`numpy`, `pandas`, `scikit-learn`, `matplotlib`), testes unitários automatizados e salvamento automático de rascunhos no `localStorage`
+  - **6 Simuladores Guiados de Cluster Linux/GPU (saídas pré-gravadas)**: terminais interativos com sistema de arquivos e saídas simuladas (`nvidia-smi`, `grep`, pipes `|`, `patches`, `pytest`) para praticar diagnóstico de incidentes de ML — são simuladores educacionais, não VMs reais
+  - **Laboratório Docker Local Real (`docker-lab/`)**: container Linux Debian real com Python 3.12, NumPy, SciPy e Pytest para validação local offline
+- **6 Playgrounds Visuais Interativos**:
+  1. Transformação Linear 2D & Corrida de Otimizadores (SGD, Momentum, Adam)
   2. Rede Neural MLP treinando ao vivo no navegador (XOR, Círculos, Espiral)
-  3. Raio-X do Transformer (Self-Attention + Máscara Causal + Amostragem Top-k/Top-p + BPE)
-  4. Estúdio de Áudio IA com **Web Audio API real** (som audível, PCM, Nyquist/Aliasing, FFT, Mel-Espectrograma e Codec Neural RVQ)
+  3. Raio-X do Transformer (Self-Attention, máscara causal, amostragem Top-k/Top-p e BPE)
+  4. Estúdio de Áudio IA com **Web Audio API real** (som audível, PCM, Nyquist/Aliasing, FFT, Mel-Espectrograma e Codec RVQ)
   5. Simulador de Difusão (DDPM) & Flow Matching com CFG Scale
-  6. Calculadora de GPU VRAM, KV Cache (MHA vs GQA), Quantização e Leis de Escala Chinchilla
-- **60 Flashcards 3D com Repetição Espaçada (SM-2)** + **Folha de Fórmulas (32 equações em KaTeX)**
-- **Exame Final de Certificação (24 questões)** + **Certificado Imprimível**
-- **Modo Estúdio (Escuro) & Modo Caderno (Claro)** com progresso persistido no `localStorage`.
+  6. Calculadora de GPU VRAM, KV Cache (MHA vs. GQA), Quantização e Leis de Escala Chinchilla
+- **Ferramentas de Estudo & Busca**:
+  - **Flashcards 3D com Repetição Espaçada (SM-2)** operáveis por teclado
+  - **Folha de Fórmulas em KaTeX** e **Glossário pesquisável** cobrindo as 15 semanas
+  - **Busca global (`Ctrl+K` / `⌘K`)** por aulas, conceitos, glossário, fórmulas e labs
+- **Exame Final, Autoavaliação de Capstone & Certificado Autodeclarado**:
+  - Exame com embaralhamento de alternativas por tentativa (aprovação com ≥ 75%, distinção com ≥ 90%)
+  - Rubrica de autoavaliação do Capstone na Semana 14
+  - Certificado imprimível liberado apenas após concluir todas as aulas, aprovação no exame (≥ 75%) e autoavaliação do capstone (≥ 70 pontos). Trata-se de um documento autodeclarado gerado localmente no navegador, sem verificação externa
+- **Navegação & Persistência**:
+  - Rotas por hash (`#/aula/...`, `#/lab/...`, `#/playground/...`, `#/exame`) compatíveis com GitHub Pages, recarga e botão voltar
+  - Modo Escuro e Modo Claro, salvamento da última aula aberta e dos códigos dos labs, além de exportação, importação validada e reset com confirmação do progresso local
 
 ## Executar localmente
 
@@ -32,10 +41,11 @@ npm install
 npm run dev
 ```
 
-## Build de produção
+## Build de produção e validação
 
 ```bash
 npm run build
+npm run validar
 ```
 
 ## Laboratório Docker Linux Local (Opcional)

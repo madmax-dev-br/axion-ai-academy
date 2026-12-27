@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import {
   TrendingDown,
   Network,
@@ -6,17 +6,42 @@ import {
   AudioWaveform,
   Wand2,
   Cpu,
+  Loader2,
 } from 'lucide-react';
 import type { PlaygroundId } from '../types/course';
-import { MathGradientPlayground } from './playgrounds/MathGradientPlayground';
-import { NeuralNetPlayground } from './playgrounds/NeuralNetPlayground';
-import { TransformerXRayPlayground } from './playgrounds/TransformerXRayPlayground';
-import { AudioAiStudio } from './playgrounds/AudioAiStudio';
-import { DiffusionFlowPlayground } from './playgrounds/DiffusionFlowPlayground';
-import { ScalingKvCalculator } from './playgrounds/ScalingKvCalculator';
+
+const MathGradientPlayground = lazy(() =>
+  import('./playgrounds/MathGradientPlayground').then((m) => ({
+    default: m.MathGradientPlayground,
+  }))
+);
+const NeuralNetPlayground = lazy(() =>
+  import('./playgrounds/NeuralNetPlayground').then((m) => ({
+    default: m.NeuralNetPlayground,
+  }))
+);
+const TransformerXRayPlayground = lazy(() =>
+  import('./playgrounds/TransformerXRayPlayground').then((m) => ({
+    default: m.TransformerXRayPlayground,
+  }))
+);
+const AudioAiStudio = lazy(() =>
+  import('./playgrounds/AudioAiStudio').then((m) => ({ default: m.AudioAiStudio }))
+);
+const DiffusionFlowPlayground = lazy(() =>
+  import('./playgrounds/DiffusionFlowPlayground').then((m) => ({
+    default: m.DiffusionFlowPlayground,
+  }))
+);
+const ScalingKvCalculator = lazy(() =>
+  import('./playgrounds/ScalingKvCalculator').then((m) => ({
+    default: m.ScalingKvCalculator,
+  }))
+);
 
 interface PlaygroundsHubProps {
   initialPlayground?: PlaygroundId;
+  onSelectPlayground?: (id: PlaygroundId) => void;
   onVisitPlayground: (id: PlaygroundId) => void;
 }
 
@@ -37,6 +62,7 @@ const PLAYGROUND_LIST: {
 
 export const PlaygroundsHub: React.FC<PlaygroundsHubProps> = ({
   initialPlayground = 'math-gradient',
+  onSelectPlayground,
   onVisitPlayground,
 }) => {
   const [active, setActive] = useState<PlaygroundId>(initialPlayground);
@@ -49,17 +75,22 @@ export const PlaygroundsHub: React.FC<PlaygroundsHubProps> = ({
     onVisitPlayground(active);
   }, [active, onVisitPlayground]);
 
+  const handleSelect = (id: PlaygroundId) => {
+    setActive(id);
+    onSelectPlayground?.(id);
+  };
+
   return (
     <div className="space-y-6">
       <div>
         <span className="text-xs font-mono uppercase tracking-widest text-indigo-400">
-          Aprender Brincando com Matemática Real
+          Experimentação Visual com Matemática Real
         </span>
         <h2 className="mt-1 text-2xl sm:text-3xl font-extrabold text-primary">
-          Playgrounds Interativos de IA
+          Playgrounds Interativos de IA ({PLAYGROUND_LIST.length})
         </h2>
         <p className="mt-1 text-sm text-secondary max-w-2xl">
-          Todos os simuladores abaixo rodam matemática de verdade em tempo real no navegador — incluindo treinamento real de redes neurais e síntese de áudio audível via Web Audio API.
+          Todos os simuladores abaixo rodam cálculos em tempo real no navegador — incluindo treinamento ao vivo de redes neurais e síntese de áudio audível via Web Audio API.
         </p>
       </div>
 
@@ -69,8 +100,10 @@ export const PlaygroundsHub: React.FC<PlaygroundsHubProps> = ({
           const isSelected = active === pg.id;
           return (
             <button
+              type="button"
               key={pg.id}
-              onClick={() => setActive(pg.id)}
+              aria-pressed={isSelected}
+              onClick={() => handleSelect(pg.id)}
               className={`rounded-2xl p-3 text-left border transition ${
                 isSelected
                   ? 'bg-indigo-600/15 border-indigo-500 ring-1 ring-indigo-500/40'
@@ -88,12 +121,21 @@ export const PlaygroundsHub: React.FC<PlaygroundsHubProps> = ({
       </div>
 
       <div className="rounded-3xl bg-elevated/40 p-4 sm:p-6 border border-subtle">
-        {active === 'math-gradient' && <MathGradientPlayground />}
-        {active === 'neural-net' && <NeuralNetPlayground />}
-        {active === 'transformer-xray' && <TransformerXRayPlayground />}
-        {active === 'scaling-kv' && <ScalingKvCalculator />}
-        {active === 'diffusion-flow' && <DiffusionFlowPlayground />}
-        {active === 'audio-studio' && <AudioAiStudio />}
+        <Suspense
+          fallback={
+            <div className="py-16 flex items-center justify-center gap-2 text-sm text-secondary">
+              <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
+              <span>Carregando playground interativo...</span>
+            </div>
+          }
+        >
+          {active === 'math-gradient' && <MathGradientPlayground />}
+          {active === 'neural-net' && <NeuralNetPlayground />}
+          {active === 'transformer-xray' && <TransformerXRayPlayground />}
+          {active === 'scaling-kv' && <ScalingKvCalculator />}
+          {active === 'diffusion-flow' && <DiffusionFlowPlayground />}
+          {active === 'audio-studio' && <AudioAiStudio />}
+        </Suspense>
       </div>
     </div>
   );

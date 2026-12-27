@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -11,9 +11,11 @@ import {
   Sparkles,
   Terminal,
   Trophy,
+  Database,
 } from 'lucide-react';
 import type { AppTab, PlaygroundId, UserProgress, Week } from '../types/course';
 import { getRankForXp } from '../hooks/useCourseProgress';
+import { InlineMathText } from './MathText';
 
 interface HomeDashboardProps {
   weeks: Week[];
@@ -25,10 +27,16 @@ interface HomeDashboardProps {
   onNavigate: (tab: AppTab) => void;
   onLaunchPlayground: (pgId: PlaygroundId) => void;
   onLaunchPythonLab: (labId: string) => void;
+  onOpenProgressManager: () => void;
 }
 
 const PHASE_STYLES: Record<string, { badge: string; border: string; glow: string }> = {
-  'Fundações': {
+  Nivelamento: {
+    badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
+    border: 'hover:border-emerald-500/60',
+    glow: 'from-emerald-500/10 to-transparent',
+  },
+  Fundações: {
     badge: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/35',
     border: 'hover:border-indigo-500/60',
     glow: 'from-indigo-500/10 to-transparent',
@@ -48,6 +56,11 @@ const PHASE_STYLES: Record<string, { badge: string; border: string; glow: string
     border: 'hover:border-amber-500/60',
     glow: 'from-amber-500/10 to-transparent',
   },
+  'Aplicações & Produção': {
+    badge: 'bg-rose-500/15 text-rose-300 border-rose-500/35',
+    border: 'hover:border-rose-500/60',
+    glow: 'from-rose-500/10 to-transparent',
+  },
 };
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({
@@ -60,34 +73,45 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onNavigate,
   onLaunchPlayground,
   onLaunchPythonLab,
+  onOpenProgressManager,
 }) => {
   const rank = getRankForXp(progress.xp);
   const rankPct = rank.nextXp
     ? Math.min(100, Math.round(((progress.xp - rank.minXp) / (rank.nextXp - rank.minXp)) * 100))
     : 100;
 
-  // Find next uncompleted lesson to resume
-  const nextLessonInfo = (() => {
+  // Prefer last opened lesson if valid; otherwise next uncompleted lesson; otherwise first lesson
+  const resumeInfo = useMemo(() => {
+    if (progress.lastLessonId) {
+      for (const w of weeks) {
+        const found = w.lessons.find((l) => l.id === progress.lastLessonId);
+        if (found) return { week: w, lesson: found, isLastOpened: true };
+      }
+    }
     for (const w of weeks) {
       for (const l of w.lessons) {
         if (!progress.completedLessons.includes(l.id)) {
-          return { week: w, lesson: l };
+          return { week: w, lesson: l, isLastOpened: false };
         }
       }
     }
-    return weeks[0]?.lessons[0] ? { week: weeks[0], lesson: weeks[0].lessons[0] } : null;
-  })();
+    return weeks[0]?.lessons[0]
+      ? { week: weeks[0], lesson: weeks[0].lessons[0], isLastOpened: false }
+      : null;
+  }, [weeks, progress.lastLessonId, progress.completedLessons]);
 
-  const overallLessonPct = Math.round(
-    (progress.completedLessons.length / Math.max(1, totalLessons)) * 100
+  const validLessonIds = useMemo(
+    () => new Set(weeks.flatMap((w) => w.lessons.map((l) => l.id))),
+    [weeks]
   );
+  const completedValidCount = progress.completedLessons.filter((id) =>
+    validLessonIds.has(id)
+  ).length;
+  const overallLessonPct = Math.round((completedValidCount / Math.max(1, totalLessons)) * 100);
 
-  const phases = [
-    'Fundações',
-    'Deep Learning',
-    'LLMs & Transformers',
-    'Multimodal, Áudio & Fronteira',
-  ] as const;
+  const phases = useMemo(() => Array.from(new Set(weeks.map((w) => w.phase))), [weeks]);
+  const firstWeekId = weeks[0]?.id ?? 0;
+  const lastWeekId = weeks[weeks.length - 1]?.id ?? 0;
 
   return (
     <div className="space-y-8">
@@ -100,40 +124,43 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="lg:col-span-7 space-y-5">
             <div className="inline-flex items-center gap-2 rounded-full bg-indigo-500/15 border border-indigo-500/35 px-3.5 py-1 text-xs font-semibold text-indigo-300">
               <Sparkles className="h-3.5 w-3.5" />
-              Trilha Completa · 12 Semanas · Do Zero Absoluto à Fronteira 2026
+              Trilha Completa · {weeks.length} Semanas ({firstWeekId} a {lastWeekId}) · {totalLessons} Aulas
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-primary leading-[1.08]">
-              Domine Inteligência Artificial{' '}
+              Aprenda Inteligência Artificial{' '}
               <span className="bg-gradient-to-r from-indigo-400 via-cyan-400 to-emerald-400 bg-clip-text text-transparent">
-                por dentro da matemática e do código.
+                da aritmética à produção.
               </span>
             </h1>
 
             <p className="text-sm sm:text-base text-secondary leading-relaxed max-w-2xl">
-              Um curso denso, divertido e sem caixa-preta: comece do zero absoluto em vetores e derivadas e avance até <strong>Transformers, RoPE, MoE, KV Cache, DPO/GRPO, Difusão, Flow Matching, Áudio IA (FFT/Mel/Whisper/RVQ) e Agentes Multimodais</strong> — validando tudo em <strong>Máquinas Virtuais Python e Linux/GPU</strong> direto no navegador.
+              Um curso aberto e estruturado em português: comece no nivelamento de Python e notação matemática e avance até Machine Learning tabular, PyTorch, visão computacional, Transformers, inferência, RL/alinhamento, difusão, áudio IA, RAG, agentes MCP e MLOps — praticando em <strong>labs Python reais no navegador (Pyodide)</strong>, <strong>simuladores guiados de cluster (saídas pré-gravadas)</strong> e <strong>container Docker local</strong>.
             </p>
 
             <div className="flex flex-wrap gap-3 pt-1">
-              {nextLessonInfo && (
+              {resumeInfo && (
                 <button
-                  onClick={() => onOpenWeek(nextLessonInfo.week.id, nextLessonInfo.lesson.id)}
+                  type="button"
+                  onClick={() => onOpenWeek(resumeInfo.week.id, resumeInfo.lesson.id)}
                   className="inline-flex items-center gap-2 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-3 text-sm font-bold shadow-lg shadow-indigo-600/25 transition"
                 >
                   <Play className="h-4 w-4 fill-current" />
-                  {progress.completedLessons.length === 0
-                    ? 'Começar do Zero (Semana 1)'
-                    : `Continuar: Aula ${nextLessonInfo.lesson.number}`}
+                  {completedValidCount === 0 && !resumeInfo.isLastOpened
+                    ? `Começar pela Semana ${resumeInfo.week.id}`
+                    : `Continuar: Aula ${resumeInfo.lesson.number}`}
                 </button>
               )}
               <button
+                type="button"
                 onClick={() => onNavigate('vm')}
                 className="inline-flex items-center gap-2 rounded-2xl bg-elevated hover:bg-subtle text-primary px-5 py-3 text-sm font-bold border border-strong transition"
               >
                 <Terminal className="h-4 w-4 text-emerald-400" />
-                Abrir Máquinas Virtuais
+                Labs Python & Simuladores
               </button>
               <button
+                type="button"
                 onClick={() => onNavigate('playgrounds')}
                 className="inline-flex items-center gap-2 rounded-2xl bg-elevated hover:bg-subtle text-primary px-5 py-3 text-sm font-bold border border-subtle transition"
               >
@@ -145,7 +172,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
           {/* Learner Progress & Rank Card */}
           <div className="lg:col-span-5 rounded-2xl bg-elevated/90 backdrop-blur border border-subtle p-5 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div>
                 <div className="text-[11px] font-mono uppercase tracking-wider text-muted">
                   Patente Atual
@@ -176,29 +203,29 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <div className="rounded-xl bg-surface p-3 border border-subtle">
                 <div className="text-[11px] text-muted">Aulas Concluídas</div>
                 <div className="mt-1 font-mono text-lg font-bold text-primary">
-                  {progress.completedLessons.length}
+                  {completedValidCount}
                   <span className="text-xs font-normal text-muted">/{totalLessons}</span>
                 </div>
                 <div className="text-[10px] text-indigo-400">{overallLessonPct}% da trilha</div>
               </div>
               <div className="rounded-xl bg-surface p-3 border border-subtle">
-                <div className="text-[11px] text-muted">VMs Python Validadas</div>
+                <div className="text-[11px] text-muted">Labs Python Reais</div>
                 <div className="mt-1 font-mono text-lg font-bold text-emerald-400">
                   {progress.passedPythonLabs.length}
                   <span className="text-xs font-normal text-muted">/{totalPythonLabs}</span>
                 </div>
-                <div className="text-[10px] text-secondary">Pyodide + NumPy</div>
+                <div className="text-[10px] text-secondary">Pyodide WebAssembly</div>
               </div>
               <div className="rounded-xl bg-surface p-3 border border-subtle">
-                <div className="text-[11px] text-muted">VMs Linux/GPU</div>
+                <div className="text-[11px] text-muted">Simuladores Cluster</div>
                 <div className="mt-1 font-mono text-lg font-bold text-cyan-400">
                   {progress.validatedClusterVms.length}
                   <span className="text-xs font-normal text-muted">/{totalClusterVms}</span>
                 </div>
-                <div className="text-[10px] text-secondary">Cluster Engenharia</div>
+                <div className="text-[10px] text-secondary">Guiado (pré-gravado)</div>
               </div>
               <div className="rounded-xl bg-surface p-3 border border-subtle">
-                <div className="text-[11px] text-muted">Certificação</div>
+                <div className="text-[11px] text-muted">Exame Final</div>
                 <div className="mt-1 font-mono text-lg font-bold text-amber-400">
                   {progress.examBestScore !== null ? `${progress.examBestScore}%` : '—'}
                 </div>
@@ -207,6 +234,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 </div>
               </div>
             </div>
+
+            <button
+              type="button"
+              onClick={onOpenProgressManager}
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-surface hover:bg-subtle px-3 py-2 text-xs font-semibold text-secondary hover:text-primary border border-subtle transition"
+            >
+              <Database className="h-3.5 w-3.5 text-indigo-400" />
+              Exportar, importar ou zerar progresso local
+            </button>
           </div>
         </div>
       </section>
@@ -216,29 +252,29 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         {[
           {
             icon: BookOpen,
-            title: '36 Aulas com Matemática Clara',
-            desc: 'Analogias sem jargão, fórmulas em KaTeX com decodificador de símbolos e exemplos resolvidos na mão.',
+            title: `${totalLessons} Aulas com Matemática Clara`,
+            desc: 'Analogias diretas, fórmulas em KaTeX com decodificador de símbolos, exemplos numéricos, exercícios e referências.',
             color: 'text-indigo-400',
             onClick: () => onNavigate('curriculum'),
           },
           {
             icon: Terminal,
-            title: '12 VMs Python + 6 VMs GPU',
-            desc: 'Rode código Python + NumPy real no navegador, passe em testes automatizados e depure nós H100/vLLM/Whisper.',
+            title: `${totalPythonLabs} Labs Python + ${totalClusterVms} Simuladores`,
+            desc: 'Python real no navegador (Pyodide), container Docker local real e simuladores guiados de cluster (saídas pré-gravadas).',
             color: 'text-emerald-400',
             onClick: () => onNavigate('vm'),
           },
           {
             icon: Layers,
             title: '6 Playgrounds Interativos',
-            desc: 'Treine redes neurais ao vivo, ouça síntese de áudio real com FFT/Mel e anime difusão + atenção.',
+            desc: 'Treine redes neurais ao vivo, ouça síntese de áudio real com FFT/Mel e visualize difusão, atenção e KV cache.',
             color: 'text-cyan-400',
             onClick: () => onLaunchPlayground('audio-studio'),
           },
           {
             icon: Trophy,
-            title: '60 Flashcards SM-2 & Exame',
-            desc: 'Fixe fórmulas com repetição espaçada, consulte a folha de fórmulas e emita seu certificado.',
+            title: 'Flashcards, Fórmulas & Glossário',
+            desc: 'Revisão espaçada SM-2, folha de fórmulas em KaTeX, glossário pesquisável e exame final completo.',
             color: 'text-amber-400',
             onClick: () => onNavigate('study'),
           },
@@ -246,6 +282,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           const Icon = card.icon;
           return (
             <button
+              type="button"
               key={card.title}
               onClick={card.onClick}
               className="group text-left rounded-2xl bg-surface p-5 border border-subtle hover:border-strong transition"
@@ -260,7 +297,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         })}
       </section>
 
-      {/* 12-Week Curriculum Roadmap grouped by Phase */}
+      {/* Dynamic Curriculum Roadmap grouped by Phase */}
       <section className="space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
@@ -268,10 +305,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               Mapa Curricular Completo
             </span>
             <h2 className="mt-1 text-2xl font-extrabold text-primary">
-              Trilha de 12 Semanas — Da Aritmética aos Modelos de Fronteira
+              Trilha de {weeks.length} Semanas — Da Aritmética à Produção
             </h2>
           </div>
           <button
+            type="button"
             onClick={() => onNavigate('exam')}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-400 hover:text-amber-300"
           >
@@ -298,7 +336,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       progress.completedLessons.includes(l.id)
                     ).length;
                     const labDone = progress.passedPythonLabs.includes(week.pythonLabId);
-                    const allLessonsDone = doneInWeek === week.lessons.length && week.lessons.length > 0;
+                    const allLessonsDone =
+                      doneInWeek === week.lessons.length && week.lessons.length > 0;
 
                     return (
                       <div
@@ -325,10 +364,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
                           <div>
                             <h3 className="text-base font-bold text-primary leading-snug">
-                              {week.title}
+                              <InlineMathText text={week.title} />
                             </h3>
                             <p className="mt-1 text-xs text-secondary line-clamp-2">
-                              {week.subtitle}
+                              <InlineMathText text={week.subtitle} />
                             </p>
                           </div>
 
@@ -336,22 +375,24 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                             {week.lessons.map((lesson) => {
                               const done = progress.completedLessons.includes(lesson.id);
                               return (
-                                <li
-                                  key={lesson.id}
-                                  onClick={() => onOpenWeek(week.id, lesson.id)}
-                                  className="flex items-center gap-2 cursor-pointer hover:text-primary transition py-0.5"
-                                >
-                                  <CheckCircle2
-                                    className={`h-3.5 w-3.5 shrink-0 ${
-                                      done ? 'text-emerald-400' : 'text-slate-600'
-                                    }`}
-                                  />
-                                  <span className="truncate">
-                                    <span className="font-mono text-[11px] text-muted mr-1">
-                                      {lesson.number}
+                                <li key={lesson.id}>
+                                  <button
+                                    type="button"
+                                    onClick={() => onOpenWeek(week.id, lesson.id)}
+                                    className="w-full text-left flex items-center gap-2 hover:text-primary transition py-0.5"
+                                  >
+                                    <CheckCircle2
+                                      className={`h-3.5 w-3.5 shrink-0 ${
+                                        done ? 'text-emerald-400' : 'text-slate-600'
+                                      }`}
+                                    />
+                                    <span className="truncate">
+                                      <span className="font-mono text-[11px] text-muted mr-1">
+                                        {lesson.number}
+                                      </span>
+                                      <InlineMathText text={lesson.title} />
                                     </span>
-                                    {lesson.title}
-                                  </span>
+                                  </button>
                                 </li>
                               );
                             })}
@@ -359,18 +400,24 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                         </div>
 
                         <div className="relative mt-4 pt-3 border-t border-subtle flex items-center justify-between gap-2">
-                          <button
-                            onClick={() => onLaunchPythonLab(week.pythonLabId)}
-                            className={`text-[11px] font-mono px-2.5 py-1 rounded-lg border transition ${
-                              labDone
-                                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
-                                : 'bg-elevated border-subtle text-cyan-400 hover:border-cyan-500/50'
-                            }`}
-                          >
-                            {labDone ? '✓ VM Validada' : '⚡ Lab VM'}
-                          </button>
+                          {week.pythonLabId ? (
+                            <button
+                              type="button"
+                              onClick={() => onLaunchPythonLab(week.pythonLabId)}
+                              className={`text-[11px] font-mono px-2.5 py-1 rounded-lg border transition ${
+                                labDone
+                                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
+                                  : 'bg-elevated border-subtle text-cyan-400 hover:border-cyan-500/50'
+                              }`}
+                            >
+                              {labDone ? '✓ Lab Python OK' : '⚡ Lab Python'}
+                            </button>
+                          ) : (
+                            <span />
+                          )}
 
                           <button
+                            type="button"
                             onClick={() => onOpenWeek(week.id)}
                             className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:text-indigo-400 transition"
                           >

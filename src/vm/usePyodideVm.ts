@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import type { TestCaseResult, WorkerRequest, WorkerResponse } from './pyodideWorker';
 
 export type VmStatus = 'idle' | 'booting' | 'ready' | 'running' | 'error';
@@ -11,163 +11,238 @@ export interface RunResult {
   allPassed?: boolean;
 }
 
-export function usePyodideVm() {
-  const [status, setStatus] = useState<VmStatus>('idle');
-  const [statusMessage, setStatusMessage] = useState<string>('VM em espera (clique para ligar ou executar)');
-  const workerRef = useRef<Worker | null>(null);
-  const pendingRef = useRef<
-    Map<
-      string,
-      {
-        resolve: (res: RunResult) => void;
-        reject: (err: Error) => void;
-        timer: number;
-      }
-    >
-  >(new Map());
+interface PendingRequest {
+  resolve: (res: RunResult) => void;
+  reject: (err: Error) => void;
+  timer: number;
+}
 
-  const createWorker = useCallback(() => {
-    const worker = new Worker(new URL('./pyodideWorker.ts', import.meta.url), {
-      type: 'module',
-    });
+interface VmSnapshot {
+  status: VmStatus;
+  statusMessage: string;
+}
 
-    worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
-      const msg = event.data;
-      if (msg.type === 'status') {
-        setStatus('booting');
-        setStatusMessage(msg.message || 'Inicializando VM...');
-        return;
-      }
-      if (msg.type === 'ready') {
-        setStatus('ready');
-        setStatusMessage(msg.message || 'VM Python 3.12 + NumPy online');
-        const pending = pendingRef.current.get(msg.id);
-        if (pending) {
-          window.clearTimeout(pending.timer);
-          pendingRef.current.delete(msg.id);
-          pending.resolve({ stdout: '', stderr: '', durationMs: 0 });
-        }
-        return;
-      }
-      if (msg.type === 'result') {
-        setStatus('ready');
-        setStatusMessage('VM Python 3.12 + NumPy online');
-        const pending = pendingRef.current.get(msg.id);
-        if (pending) {
-          window.clearTimeout(pending.timer);
-          pendingRef.current.delete(msg.id);
-          pending.resolve({
-            stdout: msg.stdout || '',
-            stderr: msg.stderr || '',
-            durationMs: msg.durationMs || 0,
-            tests: msg.tests,
-            allPassed: msg.allPassed,
-          });
-        }
-        return;
-      }
-      if (msg.type === 'error') {
-        setStatus('error');
-        setStatusMessage(msg.message || 'Falha ao inicializar VM Pyodide.');
-        const pending = pendingRef.current.get(msg.id);
-        if (pending) {
-          window.clearTimeout(pending.timer);
-          pendingRef.current.delete(msg.id);
-          pending.reject(new Error(msg.message || 'Erro na VM Python'));
-        }
-      }
-    };
+// Shared singleton Pyodide worker so aulas and Python labs reuse the warm runtime
+let sharedWorker: Worker | null = null;
+const pendingMap = new Map<string, PendingRequest>();
+let snapshot: VmSnapshot = {
+  status: 'idle',
+  statusMessage: 'Python em espera (clique em Executar ou Pré-carregar)',
+};
+const listeners = new Set<(snap: VmSnapshot) => void>();
 
-    worker.onerror = (err) => {
-      setStatus('error');
-      setStatusMessage(err.message || 'Erro inesperado no Web Worker da VM.');
-    };
+function notify(next: VmSnapshot) {
+  snapshot = next;
+  listeners.forEach((fn) => fn(snapshot));
+}
 
-    workerRef.current = worker;
-    return worker;
-  }, []);
+function rejectAllPending(message: string) {
+  const err = new Error(message);
+  pendingMap.forEach(({ timer, reject }) => {
+    window.clearTimeout(timer);
+    reject(err);
+  });
+  pendingMap.clear();
+}
 
-  const ensureWorker = useCallback(() => {
-    if (workerRef.current) return workerRef.current;
-    return createWorker();
-  }, [createWorker]);
+function createSharedWorker(): Worker {
+  const worker = new Worker(new URL('./pyodideWorker.ts', import.meta.url), {
+    type: 'module',
+  });
 
-  const sendRequest = useCallback(
-    (payload: Omit<WorkerRequest, 'id'>, timeoutMs = 45000): Promise<RunResult> => {
-      const worker = ensureWorker();
-      const id = `req-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-
-      if (payload.type === 'init') {
-        setStatus('booting');
-      } else {
-        setStatus((prev) => (prev === 'ready' ? 'running' : 'booting'));
-      }
-
-      return new Promise<RunResult>((resolve, reject) => {
-        const timer = window.setTimeout(() => {
-          pendingRef.current.delete(id);
-          // Kill runaway worker (e.g., infinite loop) and let user restart cleanly
-          worker.terminate();
-          workerRef.current = null;
-          setStatus('error');
-          setStatusMessage('Tempo limite excedido (possível loop infinito). VM reiniciada.');
-          reject(new Error('Tempo limite excedido na VM (timeout). Verifique loops infinitos no seu código.'));
-        }, timeoutMs);
-
-        pendingRef.current.set(id, { resolve, reject, timer });
-        worker.postMessage({ ...payload, id } satisfies WorkerRequest);
+  worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
+    const msg = event.data;
+    if (msg.type === 'status') {
+      const nextStatus: VmStatus =
+        snapshot.status === 'ready' || snapshot.status === 'running' ? 'running' : 'booting';
+      notify({
+        status: nextStatus,
+        statusMessage: msg.message || 'Preparando ambiente Python...',
       });
-    },
-    [ensureWorker]
-  );
-
-  const boot = useCallback(async () => {
-    if (status === 'ready') return;
-    await sendRequest({ type: 'init' }, 60000);
-  }, [sendRequest, status]);
-
-  const runCode = useCallback(
-    async (code: string) => {
-      return sendRequest({ type: 'run', code }, 30000);
-    },
-    [sendRequest]
-  );
-
-  const validateLab = useCallback(
-    async (code: string, testCode: string) => {
-      return sendRequest({ type: 'validate', code, testCode }, 35000);
-    },
-    [sendRequest]
-  );
-
-  const restartVm = useCallback(() => {
-    if (workerRef.current) {
-      workerRef.current.terminate();
-      workerRef.current = null;
+      return;
     }
-    pendingRef.current.forEach(({ timer, reject }) => {
-      window.clearTimeout(timer);
-      reject(new Error('VM reiniciada pelo usuário.'));
+    if (msg.type === 'ready') {
+      notify({
+        status: 'ready',
+        statusMessage: msg.message || 'Python 3.12 (Pyodide) online',
+      });
+      const pending = pendingMap.get(msg.id);
+      if (pending) {
+        window.clearTimeout(pending.timer);
+        pendingMap.delete(msg.id);
+        pending.resolve({ stdout: '', stderr: '', durationMs: 0 });
+      }
+      return;
+    }
+    if (msg.type === 'result') {
+      notify({
+        status: 'ready',
+        statusMessage: 'Python 3.12 (Pyodide) online',
+      });
+      const pending = pendingMap.get(msg.id);
+      if (pending) {
+        window.clearTimeout(pending.timer);
+        pendingMap.delete(msg.id);
+        pending.resolve({
+          stdout: msg.stdout || '',
+          stderr: msg.stderr || '',
+          durationMs: msg.durationMs || 0,
+          tests: msg.tests,
+          allPassed: msg.allPassed,
+        });
+      }
+      return;
+    }
+    if (msg.type === 'error') {
+      const errMsg = msg.message || 'Falha ao executar na VM Python (Pyodide).';
+      notify({
+        status: 'error',
+        statusMessage: errMsg,
+      });
+      const pending = pendingMap.get(msg.id);
+      if (pending) {
+        window.clearTimeout(pending.timer);
+        pendingMap.delete(msg.id);
+        pending.reject(new Error(errMsg));
+      }
+    }
+  };
+
+  worker.onerror = (err) => {
+    const errMsg =
+      err.message ||
+      'Erro inesperado no Web Worker Python (verifique conexão para baixar Pyodide/pacotes).';
+    if (sharedWorker === worker) {
+      worker.terminate();
+      sharedWorker = null;
+    }
+    notify({
+      status: 'error',
+      statusMessage: errMsg,
     });
-    pendingRef.current.clear();
-    setStatus('idle');
-    setStatusMessage('VM reiniciada. Pronta para boot.');
-  }, []);
+    rejectAllPending(errMsg);
+  };
+
+  worker.onmessageerror = () => {
+    const errMsg = 'Falha ao serializar resposta do Web Worker Python.';
+    if (sharedWorker === worker) {
+      worker.terminate();
+      sharedWorker = null;
+    }
+    notify({
+      status: 'error',
+      statusMessage: errMsg,
+    });
+    rejectAllPending(errMsg);
+  };
+
+  sharedWorker = worker;
+  return worker;
+}
+
+function ensureWorker(): Worker {
+  if (sharedWorker) return sharedWorker;
+  return createSharedWorker();
+}
+
+function sendSharedRequest(
+  payload: Omit<WorkerRequest, 'id'>,
+  timeoutMs = 90000
+): Promise<RunResult> {
+  let worker: Worker;
+  try {
+    worker = ensureWorker();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    notify({ status: 'error', statusMessage: msg });
+    return Promise.reject(new Error(msg));
+  }
+
+  const id = `req-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const nextStatus: VmStatus =
+    payload.type === 'init'
+      ? 'booting'
+      : snapshot.status === 'ready'
+      ? 'running'
+      : 'booting';
+  notify({
+    status: nextStatus,
+    statusMessage:
+      nextStatus === 'running'
+        ? 'Executando código Python...'
+        : 'Inicializando kernel Python (Pyodide)...',
+  });
+
+  return new Promise<RunResult>((resolve, reject) => {
+    const timer = window.setTimeout(() => {
+      pendingMap.delete(id);
+      if (sharedWorker) {
+        sharedWorker.terminate();
+        sharedWorker = null;
+      }
+      const timeoutMsg =
+        'Tempo limite excedido na execução Python (possível loop infinito ou demora na rede). Ambiente reiniciado.';
+      notify({ status: 'error', statusMessage: timeoutMsg });
+      rejectAllPending(timeoutMsg);
+      reject(new Error(timeoutMsg));
+    }, timeoutMs);
+
+    pendingMap.set(id, { resolve, reject, timer });
+    try {
+      worker.postMessage({ ...payload, id } satisfies WorkerRequest);
+    } catch (err) {
+      window.clearTimeout(timer);
+      pendingMap.delete(id);
+      const msg = err instanceof Error ? err.message : String(err);
+      notify({ status: 'error', statusMessage: msg });
+      reject(new Error(msg));
+    }
+  });
+}
+
+function restartSharedVm() {
+  if (sharedWorker) {
+    sharedWorker.terminate();
+    sharedWorker = null;
+  }
+  rejectAllPending('Ambiente Python reiniciado pelo usuário.');
+  notify({
+    status: 'idle',
+    statusMessage: 'Ambiente Python reiniciado. Pronto para novo boot.',
+  });
+}
+
+export function usePyodideVm() {
+  const [snap, setSnap] = useState<VmSnapshot>(snapshot);
 
   useEffect(() => {
+    listeners.add(setSnap);
+    setSnap(snapshot);
     return () => {
-      if (workerRef.current) {
-        workerRef.current.terminate();
-        workerRef.current = null;
-      }
-      pendingRef.current.forEach(({ timer }) => window.clearTimeout(timer));
-      pendingRef.current.clear();
+      listeners.delete(setSnap);
     };
+  }, []);
+
+  const boot = useCallback(async () => {
+    if (snapshot.status === 'ready') return;
+    await sendSharedRequest({ type: 'init' }, 90000);
+  }, []);
+
+  const runCode = useCallback(async (code: string) => {
+    return sendSharedRequest({ type: 'run', code }, 90000);
+  }, []);
+
+  const validateLab = useCallback(async (code: string, testCode: string) => {
+    return sendSharedRequest({ type: 'validate', code, testCode }, 90000);
+  }, []);
+
+  const restartVm = useCallback(() => {
+    restartSharedVm();
   }, []);
 
   return {
-    status,
-    statusMessage,
+    status: snap.status,
+    statusMessage: snap.statusMessage,
     boot,
     runCode,
     validateLab,

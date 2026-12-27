@@ -26,6 +26,7 @@ export interface WorkerResponse {
 
 interface PyodideInstance {
   loadPackage: (pkg: string | string[]) => Promise<void>;
+  loadPackagesFromImports: (code: string) => Promise<void>;
   runPythonAsync: (code: string) => Promise<unknown>;
   globals: {
     set: (key: string, val: unknown) => void;
@@ -53,7 +54,7 @@ async function bootPyodide(reqId: string): Promise<PyodideInstance> {
     self.postMessage({
       id: reqId,
       type: 'status',
-      message: 'Inicializando máquina virtual Python e carregando NumPy...',
+      message: 'Inicializando ambiente Python e carregando NumPy...',
     } satisfies WorkerResponse);
 
     const instance: PyodideInstance = await mod.loadPyodide({
@@ -74,7 +75,9 @@ async function bootPyodide(reqId: string): Promise<PyodideInstance> {
 }
 
 const HARNESS_RUN = `
-import io, sys, json, traceback
+import io, os, sys, json, traceback
+
+os.environ.setdefault("MPLBACKEND", "Agg")
 
 def _axion_exec(user_code, test_code=None):
     stdout_buf = io.StringIO()
@@ -85,7 +88,7 @@ def _axion_exec(user_code, test_code=None):
     tests_out = []
     all_passed = False
     try:
-        exec(compile(user_code, "<lab_aluno.py>", "exec"), ns)
+        exec(compile(user_code, "<codigo_aluno.py>", "exec"), ns)
         if test_code:
             exec(compile(test_code, "<axion_tests.py>", "exec"), ns)
             validation_tests = ns.get("VALIDATION_TESTS", [])
@@ -153,10 +156,30 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       self.postMessage({
         id,
         type: 'ready',
-        message: 'VM Python 3.12 + NumPy pronta!',
+        message: 'Python 3.12 (Pyodide) pronto!',
       } satisfies WorkerResponse);
       return;
     }
+
+    const combinedCode = type === 'validate' ? `${code ?? ''}\n${testCode ?? ''}` : (code ?? '');
+    if (combinedCode.trim()) {
+      self.postMessage({
+        id,
+        type: 'status',
+        message: 'Verificando e carregando pacotes Python necessários (NumPy, pandas, scikit-learn, matplotlib)...',
+      } satisfies WorkerResponse);
+      try {
+        await py.loadPackagesFromImports(combinedCode);
+      } catch {
+        // Deixa o interpretador Python reportar ModuleNotFoundError caso o módulo não exista no Pyodide
+      }
+    }
+
+    self.postMessage({
+      id,
+      type: 'status',
+      message: 'Executando código Python...',
+    } satisfies WorkerResponse);
 
     const t0 = performance.now();
     py.globals.set('_axion_user_code', code ?? '');

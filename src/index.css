@@ -48,6 +48,17 @@
   .font-editorial {
     font-family: 'Instrument Serif', Georgia, serif;
   }
+
+  /* Accessible keyboard focus indicator across all interactive controls */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
 }
 
 /* Surface helpers that react to light/dark themes */
